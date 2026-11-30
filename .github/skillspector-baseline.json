@@ -268,5 +268,23 @@
     "id": "SC2",
     "file": "scripts/aos-doctor.mjs",
     "reason": "The hit is a read-only diagnostic message suggesting curl to install uv if missing; it does not execute curl."
+  },
+  {
+    "skill": "global_config/gogate",
+    "id": "TM1",
+    "file": "SKILL.md",
+    "reason": "The TM1 hit is the literal `git reset --hard` inside the table documenting the `destructive` scope; it describes what the gate protects, not an instruction to run it."
+  },
+  {
+    "skill": "global_config/aos-project-init",
+    "id": "PE3",
+    "file": "assets/AGENTS.template.md",
+    "reason": "The .env hit is the Local map section listing where secrets live (e.g. ~/.aos/secrets.env); it names the place, not the content, and is documentation only."
+  },
+  {
+    "skill": "global_config/aos-project-init",
+    "id": "AR3",
+    "file": "assets/openwikiignore.template",
+    "reason": "The hit is the comment explaining why openwiki/ must not be ignored; it is documentation of OpenWiki 0.9 read-back behavior, not an instruction to bypass the filter."
   }
 ]
