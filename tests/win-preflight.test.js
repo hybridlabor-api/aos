@@ -1,9 +1,10 @@
 'use strict';
 // winPreflight is pure given env, run and fs: no process is spawned and no registry is read here.
-const { test, describe } = require('node:test');
+const { test, describe, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { winPreflight, reportWinPreflight, parsePyList, uvOffPath } = require('../lib/win-preflight');
+const childProcess = require('node:child_process');
+const { winPreflight, reportWinPreflight, parsePyList, uvOffPath, defaultRun } = require('../lib/win-preflight');
 
 const ENV = { USERPROFILE: 'C:\\Users\\u', LOCALAPPDATA: 'C:\\Users\\u\\AppData\\Local', APPDATA: 'C:\\Users\\u\\AppData\\Roaming', SystemRoot: 'C:\\Windows', PATH: 'C:\\bin', PATHEXT: '.EXE;.CMD' };
 const UV_ON_PATH = 'C:\\bin\\uv.exe';
@@ -160,6 +161,19 @@ describe('winPreflight', () => {
             return inner(file, args);
         };
         assert.deepEqual(ids(check(run)), ['codepage']);
+    });
+
+    test('defaultRun starts nothing for a bare name missing from PATH or a relative path', () => {
+        const started = [];
+        mock.method(childProcess, 'spawnSync', (file) => { started.push(file); return { status: 0, stdout: '', stderr: '' }; });
+        try {
+            const env = { PATH: 'Z:\\no-such-dir' };
+            assert.deepEqual(defaultRun('py', ['-0p'], env), { status: null, stdout: '', stderr: '' });
+            assert.deepEqual(defaultRun('.\\py.exe', ['-0p'], env), { status: null, stdout: '', stderr: '' });
+            assert.deepEqual(started, []);
+        } finally {
+            mock.restoreAll();
+        }
     });
 
     test('reportWinPreflight prints one warning with every fix, and nothing when clean', () => {
