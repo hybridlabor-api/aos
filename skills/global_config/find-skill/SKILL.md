@@ -26,3 +26,14 @@ aos store search <words>
 2. Open `SKILL.md` of that skill. For an installed skill it is in your harness skills directory.
 3. If the skill is not installed (lean skill library: only router skills are installed), run `aos store install <name>` (add `--dry-run` first to see the plan; `--harness=claude` limits it to one harness), then read `~/.aos/library/skills/<name>/SKILL.md` right away. The current session can use the skill without a restart.
 4. If two rows look alike, or nothing fits, do not guess: use `ask-tim`, which maps the main flows and explains which of several overlapping skills to pick.
+
+## No AOS skill covers this topic
+
+If the search finds no fitting row (for example legal or niche research):
+
+1. Say so plainly: "No AOS skill covers <topic>."
+2. Offer two options and wait for a choice:
+   - **A.** Do it with the general tools of this harness.
+   - **B.** Search an external skill source for a matching skill.
+3. Never install anything without the human's explicit yes. Option B only lists candidates; each install needs its own yes.
+4. State any external skill's license as **unverified** until its license file has been read.

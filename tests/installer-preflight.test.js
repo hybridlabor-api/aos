@@ -169,3 +169,39 @@ describe('checkSystemPrereqs (installer preflight)', () => {
         assert.equal(warnings.length, 0);
     });
 });
+
+describe('memB install gates (python preflight, vbs guard, WebUI pins)', () => {
+    const { membPreflight, assertVbsSafe, pickPython, WEBUI_PINS } = require(path.join(REPO, 'installer.js'));
+    const noHome = path.join(REPO, 'no-such-home-for-test');
+    const onlyPython = (ver) => (cmd, args) => {
+        if (/python3\.12$/.test(cmd) || cmd === 'python3') return `Python ${ver}`;
+        throw new Error('not found');
+    };
+
+    test('pickPython rejects an interpreter older than 3.10', () => {
+        assert.equal(pickPython(undefined, { home: noHome, platform: 'darwin', run: () => 'Python 3.9.6' }), null);
+        assert.deepEqual(pickPython(undefined, { home: noHome, platform: 'darwin', run: onlyPython('3.12.1') }).version, [3, 12]);
+    });
+
+    test('membPreflight skips with a reason when no Python >= 3.10 and no uv', () => {
+        const res = membPreflight({ home: noHome, platform: 'darwin', run: () => { throw new Error('missing'); }, hasUv: false });
+        assert.equal(res.ok, false);
+        assert.match(res.reason, /no Python >= 3\.10 and no uv/);
+    });
+
+    test('membPreflight passes with uv alone or with a usable Python', () => {
+        assert.equal(membPreflight({ home: noHome, platform: 'darwin', run: () => { throw new Error('missing'); }, hasUv: true }).ok, true);
+        assert.equal(membPreflight({ home: noHome, platform: 'darwin', run: onlyPython('3.11.4'), hasUv: false }).ok, true);
+    });
+
+    test('assertVbsSafe refuses a double quote or line break and accepts plain paths', () => {
+        assert.throws(() => assertVbsSafe('C:\\Users\\a"b\\x'), /double quote/);
+        assert.throws(() => assertVbsSafe('C:\\ok', 'C:\\bad\nline'), /line break/);
+        assert.doesNotThrow(() => assertVbsSafe('C:\\Users\\some user\\AppData\\Roaming'));
+    });
+
+    test('memB WebUI pins fastapi and uvicorn to the planned ranges', () => {
+        assert.match(WEBUI_PINS, /"fastapi>=0\.110,<1"/);
+        assert.match(WEBUI_PINS, /"uvicorn>=0\.29,<1"/);
+    });
+});

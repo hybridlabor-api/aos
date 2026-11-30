@@ -1,4 +1,6 @@
 version: 1
+# SINGLE SET of agy model ids: gemini-3.8-* below (lines ~13, 19, 27) plus docs/delegation-routing.md.
+# Unverified against the current agy (no live `agy models` check). Update all of them together.
 # Model ids are the SHORT ids agy reports in `agy models` (left column) --
 # e.g. "gemini-3.8-flash-medium", not "Gemini 3.8 Flash (Medium)" and not
 # "gemini-flash-3.8". Verify with `agy models` after any agy upgrade; the

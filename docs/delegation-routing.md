@@ -1,5 +1,9 @@
 # Delegation routing: which channel for which job
 
+## agy model ids: single place to update
+
+The `gemini-3.8-*` ids below are the one set to update when agy ids change: `mcps/mcsc/packages/core/rulebook.default.yaml` (lines ~13, 19, 27), this file (the `--model` example in the agy row) and the comment in `mcps/mcsc/packages/core/src/capabilities/registry.js` (~line 18). They are **unverified** against the current agy (no live `agy models` check); verify with `agy models` before relying on them.
+
 AOS works without AO. Pick the channel by the job, not by habit.
 
 | Job | Channel | Why |

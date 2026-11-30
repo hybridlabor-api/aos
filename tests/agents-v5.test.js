@@ -29,6 +29,8 @@ const NEW_AGENTS = [
     'devils-advocate',
     'reviewer-1',
     'reviewer-2',
+    'billing-stripe',
+    'devops-deploy',
 ];
 // Note: pcb-design-assistant, event-manager-assistant, video-motion-assistant,
 // live-media-operator, and godmode-media-eventtech are now in pack-specific AGENTS.md files

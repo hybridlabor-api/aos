@@ -159,6 +159,24 @@ Ported from [affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT) — see
 
 ---
 
+## 💳 billing-stripe
+- **Role**: Stripe billing specialist: products, prices, checkout, subscriptions, webhooks, test-mode checks. Use for any Stripe billing change. Works in Stripe test mode by default and reviews billing code before it reaches live mode.
+- **Primary Skills**:
+  - `stripe-best-practices`
+  - `clean-code`
+- **Output Artifact**: edits the billing code directly; live-mode changes need the user's GO
+
+---
+
+## 🚢 devops-deploy
+- **Role**: DevOps specialist: server and cloud deploys, CI pipelines, rollback, env and secret handling. Use for deploy, CI or release infra. Plans and reviews rollouts; the existing deploy skills do the execution.
+- **Primary Skills**:
+  - `bdb-deploy`
+  - `godmode-shipping`
+- **Output Artifact**: rollout and rollback plan returned inline; live deploys need the user's GO
+
+---
+
 ## 🔧 go-build-resolver
 - **Role**: Resolves Go build, vet, and compilation errors with minimal changes. Use when Go builds fail — relevant to `bdb-synapse`, which ships a Go binary.
 - **Primary Skills**:

@@ -48,13 +48,13 @@ First file wins, no merge: `.aos/pipeline.json` in the project, then `.aos/proje
 | Claude Code | `model:` in `.claude/agents/<slug>.md` | `fable`, `opus`, `claude-opus-5-5` | non-empty, no whitespace |
 | OpenCode | `model:` in `.opencode/agents/<slug>.md` | `provider/model`, custom providers included | `provider/model`, no whitespace |
 | Codex | `model = "..."` in `~/.codex/agents/<slug>.toml` | `gpt-5.5` | non-empty, no whitespace |
-| Antigravity | `model:` in the frontmatter of `~/.gemini/config/agents/<slug>/agent.md` | `inherit`, `flash`, `pro` (documented tiers) | non-empty, no whitespace |
+| Antigravity | `model:` in the frontmatter of `~/.gemini/config/agents/<slug>/agent.md` | `inherit`, `flash`, `pro` (documented tiers); a concrete id is accepted | non-empty, no whitespace; a non-tier value is a warning |
 
 `aos-doctor` reads the project and home `pipeline.json` (offline, no provider lists) and fails with file, role, harness and value for an unusable entry. AOS never replaces a bad override with another model.
 
 Scope: overrides are applied when AOS compiles agent files (project install, `setup-subagents --sync`). The personas that ship as files (the 7 pipeline agents plus the auxiliary agents in `.agents/AGENTS.md`) are copied to `~/.claude/agents` by the manifest copy; right after it the installer inserts the `claude` override from `pipeline.json` and records the new hash in the install manifest, so the next update sees an unedited file, restores the shipped bytes and applies the override again. A file you edited, or one that already has a `model:` line, is left alone.
 
-The doctor treats an antigravity value outside `inherit|flash|pro` as an error, because those are the only values the agy docs list and others silently fail to register. The compilers still pass an antigravity string through (agy may add ids).
+For antigravity, `inherit|flash|pro` are the only documented values. A concrete id (for example a future Gemini model id) is passed through by the compilers and accepted by the doctor, but the doctor emits a **warning**, not an error, because concrete ids may silently fail to register in agy (see the finding below). Whitespace, empty and non-string values stay errors. No model id is verified against a live agy by AOS.
 
 ## Findings (verified 2026-10-06)
 
@@ -65,7 +65,7 @@ The doctor treats an antigravity value outside `inherit|flash|pro` as an error, 
 
 **Antigravity** (https://antigravity.google/docs/subagents/, https://github.com/google-antigravity/antigravity-cli/issues/1150)
 - Custom subagent field `model`: not required; "Model tier used when invoked (inherit, flash, or pro)"; default `inherit` (parent's model). So the field is optional and omitting it inherits.
-- Issue #1150: concrete ids "cause the subagent to silently fail to register (`subagent not found or not allowed to be invoked`)". Free-form antigravity overrides are passed through as asked, but only `inherit`, `flash`, `pro` are documented as accepted today.
+- Issue #1150: concrete ids "cause the subagent to silently fail to register (`subagent not found or not allowed to be invoked`)". Free-form antigravity overrides are passed through as asked, but only `inherit`, `flash`, `pro` are documented as accepted today. The doctor warns on anything else (`lib/agent-models.js` `modelWarning`).
 - The compiler writes `~/.gemini/config/agents/<slug>/agent.md` (Markdown with YAML frontmatter `subagent: true` / `inheritMcp: true`, an `# <Name>` H1 and the system prompt) and a `model:` line only for an explicit `models.antigravity` override in pipeline.json; without one the agent inherits the session model. `aos-doctor` validates the value (`inherit`, `flash`, `pro` are the documented tiers). The agy changelog lists `mainAgent`, `subagent`, `hidden`, `inheritMcp` and `commandExecutionPolicy` as frontmatter fields, the subagent docs add `model`.
 
 **Codex, OpenCode**: no model is written without an override (commit e2522a4; `compileCodexAgents`, `compileOpenCodeAgents`, tests in `tests/agent-models.test.js`).

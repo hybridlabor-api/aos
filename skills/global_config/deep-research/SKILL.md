@@ -33,6 +33,14 @@ Use this skill when:
 - Performing due diligence
 - Need detailed, cited research reports
 
+## Research method
+
+1. **Scope first.** Ask only when the question is genuinely ambiguous. A single fact gets a direct answer or at most two sources. A broad topic is split into 3 to 5 non-overlapping sub-questions (2 to 3 on slow or high-effort models).
+2. **Parallel tracks, bounded.** Give each research subagent one sub-question, a distinct angle or time frame, and a budget of 8 to 12 search or tool steps. Use a browser tool, if the harness has one, only for pages that need full rendering or a login. Without subagents, run the tracks one after another yourself.
+3. **Primary sources.** Check each claim against the original source (filing, paper, official docs, dataset), not against search snippets. Keep exact quotes or raw output for every key number. A subagent that hits its budget returns verified findings and the open gaps instead of looping.
+4. **No stragglers.** Read results as they arrive. If one track stalls while the others finish, stop it and continue with what you have. Run one follow-up pass only for gaps that matter. Start a separate verification subagent only for high-stakes or number-heavy reports.
+5. **Report.** Cite inline, open with a two-sentence summary, and add an Unresolved section wherever sources conflict or data is missing.
+
 ## Requirements
 
 - Python 3.8+

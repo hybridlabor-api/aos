@@ -63,6 +63,22 @@ describe('agent model resolution', () => {
     });
 });
 
+describe('antigravity model policy', () => {
+    const { modelProblem, modelWarning } = require('../lib/agent-models.js');
+    test('tiers and concrete ids are both accepted by the format check', () => {
+        for (const v of ['inherit', 'flash', 'pro', 'gemini-future-id']) assert.strictEqual(modelProblem('antigravity', v), null, v);
+    });
+    test('only non-tier values warn; tiers never do', () => {
+        for (const v of ['inherit', 'flash', 'pro']) assert.strictEqual(modelWarning('antigravity', v), null, v);
+        assert.match(modelWarning('antigravity', 'gemini-future-id'), /silently fail to register/);
+        assert.strictEqual(modelWarning('claude', 'fable'), null);
+    });
+    test('whitespace and non-strings remain errors', () => {
+        assert.notStrictEqual(modelProblem('antigravity', 'pro 1'), null);
+        assert.notStrictEqual(modelProblem('antigravity', 5), null);
+    });
+});
+
 describe('compilers write a model only for an override', () => {
     test('no override: no model line in any harness file', () => {
         const d = tmp();

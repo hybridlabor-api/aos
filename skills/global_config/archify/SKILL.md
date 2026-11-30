@@ -1,7 +1,7 @@
 ---
 name: archify
 description: >-
-  Build architecture, workflow, sequence, data-flow and state diagrams as explorable standalone HTML. Use to visualize systems; accepts Mermaid input.
+  Build architecture, workflow, sequence, data-flow, state and tech-stack diagrams as standalone HTML, incl. editorial style. Accepts Mermaid input.
 category: engineering-method
 license: MIT
 metadata:
@@ -65,6 +65,7 @@ Lifecycle note: phase columns `0..4` occupy the main rail; event/terminal column
 | `sequence` | API call chains, request lifecycles, async traces, returns |
 | `dataflow` | Pipelines, ETL/ELT, lineage, governance, consumers |
 | `lifecycle` | State/status transitions, retries, waiting and terminal states |
+| `stack-diagram` | Layered tech stack with components per layer, hand-authored SVG. Read `references/stack-diagram.md` (also has the optional editorial style) |
 
 When ambiguous, run `node bin/archify.mjs guide "<scenario>" --json`. Scenario proof examples are structural references, not facts to copy.
 

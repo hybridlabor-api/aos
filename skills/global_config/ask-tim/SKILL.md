@@ -358,6 +358,13 @@ When do you use a `godmode-*` skill versus a narrower skill?
 
 If none of the intents above match your task, look for the closest general library skill in the catalog. 
 
+### No AOS skill covers this topic
+
+1. Say so plainly: "No AOS skill covers <topic>."
+2. Offer two options and wait for a choice: **A.** do it with the general tools of this harness; **B.** search an external skill source (see `find-skill`).
+3. Never install anything without the human's explicit yes, and only for the exact skill named.
+4. State any external skill's license as **unverified** until its license file has been read.
+
 **Remember:** This file helps discover skills, but **`CLAUDE.md`** is the canonical source of truth for the primary Skill Routing by Domain table and the exact rules for Agent Counts (subagents vs teams vs solo). Do not rely on `ask-tim` to dictate pipeline definitions—always defer to `CLAUDE.md`.
 
 

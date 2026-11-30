@@ -482,9 +482,21 @@ const MEMB_MIN_PYTHON = [3, 10];
 const CLAUDE_POINTER_LINE = '**See [AGENTS.md](AGENTS.md) for the definitive rules — they apply to all harnesses.**';
 const CLAUDE_POINTER = `# AOS Rules\n\n${CLAUDE_POINTER_LINE}\n`;
 const CLAUDE_PREFIX = '**Read [AGENTS.md](AGENTS.md) first.**\n\n';
-const MEMB_PYTHON_FIX = 'memB needs Python >= 3.10; install uv (https://docs.astral.sh/uv/) or python 3.12, then run: aos package install memb';
+// shortcut: ranges from the release plan, not yet checked against memB's requirements.txt; re-verify on the next memB bump.
+const WEBUI_PINS = '"fastapi>=0.110,<1" "uvicorn>=0.29,<1"';
+const MEMB_PYTHON_FIX ='memB needs Python >= 3.10; install uv (https://docs.astral.sh/uv/) or python 3.12, then run: aos package install memb';
 const parsePyVersion = (s) => { const m = /(\d+)\.(\d+)(?:\.\d+)?/.exec(String(s || '')); return m ? [Number(m[1]), Number(m[2])] : null; };
 const pyAtLeast = (v, min) => Boolean(v) && (v[0] > min[0] || (v[0] === min[0] && v[1] >= min[1]));
+// VBScript string literals end at a double quote, so such a path is refused rather than escaped.
+function assertVbsSafe(...values) {
+    for (const v of values) if (/["\r\n]/.test(String(v))) throw new Error(`path with a double quote or line break cannot go into a startup script: ${v}`);
+}
+// memB is skipped, not failed, when neither a Python >= 3.10 nor uv is available (ensurePythonVenv can install 3.12 through uv).
+function membPreflight(opts = {}) {
+    if (pickPython(MEMB_MIN_PYTHON, opts)) return { ok: true };
+    const hasUv = opts.hasUv !== undefined ? opts.hasUv : (() => { try { execFileSync(uvBin(), ['--version'], { stdio: 'ignore', windowsHide: true }); return true; } catch (e) { return false; } })();
+    return hasUv ? { ok: true } : { ok: false, reason: 'no Python >= 3.10 and no uv on PATH' };
+}
 
 // First interpreter that is >= min: versioned names (newest first) before plain python3, PATH before the usual install dirs.
 // opts.run(cmd, args) -> stdout (throws if the command is missing) is a test seam.
@@ -3465,6 +3477,13 @@ async function installDeja() {
 
 async function installMemB(interactive, deps = {}) {
     const seam = { membDir: path.join(moduleBasePath(), 'memB'), download: downloadOrUpdateModule, installDeja, ensureVenv: ensurePythonVenv, runPip: runPipWithRetry, reconcile: reconcileMembVenv, ...deps };
+    if (!DRY_RUN) {
+        const pre = membPreflight();
+        if (!pre.ok) {
+            log.warn(`memB skipped: ${pre.reason}. Next step: ${MEMB_PYTHON_FIX}`);
+            throw new Error(`skipped: ${pre.reason}`);
+        }
+    }
     let installWebUI = true;
     if (interactive && !isAutoYes) {
         installWebUI = pick(await askConfirm({
@@ -3548,7 +3567,7 @@ async function installMemB(interactive, deps = {}) {
             if (reconcile.status === 'failed') log.warn('memB requirements reconcile failed; inspect the venv before starting the daemon.');
 
             if (installWebUI && fs.existsSync(serverPy)) {
-                seam.runPip(installCmd('fastapi uvicorn'), { cwd: membDir, stdio: 'ignore' }, 'pip fastapi+uvicorn for memB WebUI', 2, 120000);
+                seam.runPip(installCmd(WEBUI_PINS), { cwd: membDir, stdio: 'ignore' }, 'pip fastapi+uvicorn for memB WebUI', 2, 120000);
             }
 
             // A partially upgraded venv can contain pydantic while missing or
@@ -3561,7 +3580,7 @@ async function installMemB(interactive, deps = {}) {
             if (!verifyPythonImports(venvPython, membDir, importCheck)) {
                 log.warn('memB Python dependencies are inconsistent; repairing pydantic and pydantic-core.');
                 const repairPackages = installWebUI && fs.existsSync(serverPy)
-                    ? '--force-reinstall "pydantic>=2.7.3" "pydantic-core>=2.18.4" fastapi uvicorn'
+                    ? `--force-reinstall "pydantic>=2.7.3" "pydantic-core>=2.18.4" ${WEBUI_PINS}`
                     : '--force-reinstall "pydantic>=2.7.3" "pydantic-core>=2.18.4"';
                 const repaired = seam.runPip(
                     installCmd(repairPackages),
@@ -3657,6 +3676,7 @@ async function installMemB(interactive, deps = {}) {
             const workingDir = path.join(membDir, 'src', 'backend');
             const vbsContent = `Set WshShell = CreateObject("WScript.Shell")\r\nWshShell.CurrentDirectory = "${workingDir}"\r\nWshShell.Run """${venvPython}"" ""${serverPy}""", 0, False\r\n`;
             try {
+                assertVbsSafe(venvPython, serverPy, workingDir);
                 fs.mkdirSync(startupDir, { recursive: true });
                 fs.writeFileSync(vbsPath, vbsContent, 'utf-8');
                 spawn('wscript.exe', [vbsPath], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
@@ -3666,7 +3686,7 @@ async function installMemB(interactive, deps = {}) {
                 } else {
                     log.warn('memB WebUI Windows daemon did not respond on Port 8088 within timeout. You may need to start it manually or check for port conflicts.');
                 }
-            } catch (e) { logDebug(e, 'windows memb daemon setup'); }
+            } catch (e) { log.warn(`memB WebUI startup entry not registered (install continues): ${e.message}`); logDebug(e, 'windows memb daemon setup'); }
         }
     }
     // Memory import job (supervised by launchd / systemd): only exists when the user set a time (`aos memory set-time`).
@@ -3829,6 +3849,7 @@ async function installSynapse() {
             const vbsPath = path.join(startupDir, 'com.bdb.synapse.vbs');
             const vbsContent = `Set WshShell = CreateObject("WScript.Shell")\r\nWshShell.CurrentDirectory = "${synapseDir}"\r\nWshShell.Run """${batPath}""", 0, False\r\n`;
             try {
+                assertVbsSafe(synapseDir, batPath);
                 fs.writeFileSync(batPath, batContent, 'utf-8');
                 fs.writeFileSync(vbsPath, vbsContent, 'utf-8');
                 spawn('wscript.exe', [vbsPath], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
@@ -3843,7 +3864,7 @@ async function installSynapse() {
                 } else {
                     log.warn(`Synapse 3D Windows daemon did not respond on Port 7781 within timeout. Check ${stderrLog} for the actual error before assuming it's just slow to start.`);
                 }
-            } catch (e) { logDebug(e, 'windows synapse daemon setup'); }
+            } catch (e) { log.warn(`Synapse 3D startup entry not registered (install continues): ${e.message}`); logDebug(e, 'windows synapse daemon setup'); }
         }
     } else {
         log.warn(describeMissingSynapseBinary(synapseDir));
@@ -4053,6 +4074,7 @@ async function installOpenWikiVisualizer() {
         const vbsPath = path.join(startupDir, 'com.bdb.openwiki-visualize.vbs');
         const vbsContent = `Set WshShell = CreateObject("WScript.Shell")\r\nWshShell.CurrentDirectory = "${homeDir}"\r\nWshShell.Run """${batPath}""", 0, False\r\n`;
         try {
+            assertVbsSafe(homeDir, batPath);
             fs.writeFileSync(batPath, batContent, 'utf-8');
             fs.writeFileSync(vbsPath, vbsContent, 'utf-8');
             spawn('wscript.exe', [vbsPath], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
@@ -4064,7 +4086,7 @@ async function installOpenWikiVisualizer() {
             } else {
                 log.warn(`OpenWiki Visualizer Windows daemon did not respond on Port 4321 within timeout. Check ${stderrLog} for the actual error before assuming it's just slow to start.`);
             }
-        } catch (e) { logDebug(e, 'windows openwiki visualizer daemon setup'); }
+        } catch (e) { log.warn(`OpenWiki Visualizer startup entry not registered (install continues): ${e.message}`); logDebug(e, 'windows openwiki visualizer daemon setup'); }
     }
 }
 
@@ -9546,6 +9568,9 @@ module.exports = {
     reconcileMembVenv,
     installMemB,
     pickPython,
+    membPreflight,
+    assertVbsSafe,
+    WEBUI_PINS,
     ensurePythonVenv,
     getInstallManifestPath,
     loadInstallManifest,

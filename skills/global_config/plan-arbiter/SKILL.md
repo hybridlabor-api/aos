@@ -96,6 +96,27 @@ Use this tie-break order:
 4. Better validation and rollback story.
 5. Lower token/time cost for execution once quality is acceptable.
 
+## Council Mode (optional)
+
+Use only when the user asks for a council or the decision is hard to reverse.
+Run it after Normalize and before implementation.
+
+1. Pick 3 to 5 named perspectives from the task context, for example user,
+   maintainer, security, operations, skeptic. Name roles only, never real people.
+2. Each perspective reads the normalized plans and returns one verdict
+   (proceed, change or stop) and one risk, in at most 3 lines.
+3. Merge the verdicts:
+   - **Proceed:** most perspectives say proceed and no unresolved security or
+     data-loss risk remains.
+   - **Change:** a fixable risk is named; add its fix as a required step in the
+     execution plan.
+   - **Stop:** most perspectives say stop, or a risk cannot be mitigated within
+     scope.
+4. List one council line per perspective under Verification in the handoff.
+
+The council is advisory on top of Cross-Review; the tie-break order still decides
+between plans.
+
 ## Handoff
 
 Return a compact decision memo:

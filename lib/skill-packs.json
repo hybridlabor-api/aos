@@ -296,6 +296,12 @@
         "firecrawl",
         "firecrawl-sdk"
       ]
+    },
+    "frontend-design-opt-in": {
+      "description": "Opt-in only, not in any default pack: Gemini-derived web design direction with screenshot check",
+      "skills": [
+        "gemini-frontend-design"
+      ]
     }
   },
   "mergeCandidates": [

@@ -83,7 +83,8 @@ future prompt in this project.
 **Synapse.** A spatial map earns its keep on a codebase too large to hold in
 your head. Ask; do not default it on.
 
-**AGENTS.md.** If missing, offer the template. If a real `CLAUDE.md` already
+**AGENTS.md.** If missing, offer the template (the AOS repo folder `templates/project`
+holds AGENTS, CLAUDE, REMOTESPACE and WORKSPACE templates). If a real `CLAUDE.md` already
 holds content, merge it into `AGENTS.md` first and only then replace it with a
 pointer. Never silently replace it.
 

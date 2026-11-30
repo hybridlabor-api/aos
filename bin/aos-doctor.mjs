@@ -37,7 +37,7 @@ const updateCheck = req('../lib/update-check.js');
 const { pluginSkills, pluginAgents, claudeConfigDir } = req('../lib/plugin-evidence.js');
 const { doctorPluginRow: pmDoctorRow } = req('../lib/plugin-migration.js');
 const { readGoBuildInfo } = req('../lib/go-buildinfo.js');
-const { HARNESSES, modelProblem } = req('../lib/agent-models.js');
+const { HARNESSES, modelProblem, modelWarning } = req('../lib/agent-models.js');
 const { HOOK_SCRIPTS } = req('../lib/v5/profile.js');
 const { codexAosHookHash, codexTrustedHashes, CODEX_RULES_HEADER } = req('../lib/uninstall-records.js');
 const { btmNotLoadedAgents, agentLoadStatus, btmFixHint } = req('../lib/launchagent-btm.mjs');
@@ -1163,10 +1163,14 @@ function checkAgentModels() {
         for (const harness of cfg.harness ? [cfg.harness] : HARNESSES) entries.push([harness, cfg.model, 'model']);
       }
       for (const [harness, value, field] of entries) {
-        const problem = modelProblem(harness, value, { strictAgy: true });
+        const problem = modelProblem(harness, value);
         if (problem) add('agents', `Agent model ${role}/${harness}`, false,
           `${tilde(file)}: role "${role}", harness "${harness}", ${field} = ${JSON.stringify(value)}: ${problem}`,
           `Correct or remove ${field} for role "${role}" in ${tilde(file)}; AOS never substitutes another model.`);
+        const warning = modelWarning(harness, value);
+        if (warning) add('agents', `Agent model ${role}/${harness}`, false,
+          `${tilde(file)}: role "${role}", harness "${harness}", ${field} = ${JSON.stringify(value)}: ${warning}`,
+          `Prefer inherit, flash or pro for role "${role}" in ${tilde(file)}; verify the id with agy before relying on it.`, true);
       }
     }
   }

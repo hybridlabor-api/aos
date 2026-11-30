@@ -53,13 +53,20 @@ test('legacy model without harness is checked against every harness', () => {
     assert.deepStrictEqual(res.map((r) => r.name).sort(), ['Agent model reviewer/antigravity', 'Agent model reviewer/opencode']);
 });
 
-test('antigravity accepts only inherit|flash|pro and the error cites docs/agent-models.md', () => {
+test('antigravity tiers pass silently; a concrete id is a warning, not an error, citing docs/agent-models.md', () => {
     assert.deepStrictEqual(run({ architect: { models: { antigravity: 'flash' } } }), []);
-    const [e] = run({ architect: { harness: 'antigravity', model: 'gemini-3.8-flash-high' } });
+    const [w] = run({ architect: { harness: 'antigravity', model: 'gemini-3.8-flash-high' } });
+    assert.strictEqual(w.ok, false);
+    assert.strictEqual(w.warningOnly, true);
+    assert.match(w.detail, /inherit\|flash\|pro/);
+    assert.match(w.detail, /silently fail to register/);
+    assert.match(w.detail, /docs\/agent-models\.md/);
+});
+
+test('a concrete antigravity id from a whitespace or non-string value is still an error', () => {
+    const [e] = run({ architect: { models: { antigravity: 'pro 1' } } });
     assert.strictEqual(e.ok, false);
     assert.notStrictEqual(e.warningOnly, true);
-    assert.match(e.detail, /inherit\|flash\|pro/);
-    assert.match(e.detail, /docs\/agent-models\.md/);
 });
 
 test('an old --init-default file: tier warns, its gemini model errors, claude/codex models pass', () => {
@@ -71,7 +78,8 @@ test('an old --init-default file: tier warns, its gemini model errors, claude/co
     const tiers = res.filter((r) => r.name.startsWith('Agent tier'));
     assert.strictEqual(tiers.length, 3);
     assert.ok(tiers.every((r) => !r.ok && r.warningOnly === true && /Remove "tier"/.test(r.fix)));
-    assert.deepStrictEqual(res.filter((r) => !r.ok && !r.warningOnly).map((r) => r.name), ['Agent model techlead/antigravity']);
+    assert.deepStrictEqual(res.filter((r) => !r.ok && !r.warningOnly).map((r) => r.name), []);
+    assert.ok(res.some((r) => r.name === 'Agent model techlead/antigravity' && r.warningOnly === true));
 });
 
 test('a role key matching no agent warns (inert override)', () => {

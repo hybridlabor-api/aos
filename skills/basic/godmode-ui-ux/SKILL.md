@@ -76,6 +76,7 @@ Color/Font bans (ONLY when no brand is defined):
 - No oversaturated accent colors (saturation < 80%)
 
 Full ban reference: → references/anti-slop-rules.md
+Detect pass over a UI diff or page (10 items, grep or screenshot per item, pass/fail line each): → references/anti-slop-checklist.md
 
 ## 2. Design Tokens (Machine-Readable)
 
@@ -87,6 +88,7 @@ All design values MUST come from design-tokens.json (DTCG format).
 - Radius: Nested mathematical scale (6, 12, 16, 24, 40)
 
 Never guess spacing values. Never use arbitrary hex colors.
+Export existing CSS custom properties or Tailwind theme values to a DTCG `tokens.json` (mapping, example, validation): → references/dtcg-export.md
 
 ## 3. Motion & Physics
 

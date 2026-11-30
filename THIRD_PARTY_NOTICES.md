@@ -839,3 +839,16 @@ SOFTWARE.
 - the library README names the new skill.
 
 Method, scoring rubric and card contents are unchanged. The upstream `NOTICE` file ships alongside. The upstream README, README.ru.md and header images are not vendored.
+
+---
+
+## google-gemini/demolab
+
+- **Upstream:** <https://github.com/google-gemini/demolab> (commit `6a5e364114af46a31afd64f833a41e3d83271da6`)
+- **License:** Apache-2.0 (Apache License, Version 2.0)
+- **Author:** Google Gemini (per upstream `SKILL.md` metadata)
+
+Attribution: the skills below are adapted from google-gemini/demolab, licensed under the Apache License, Version 2.0.
+
+- `skills/global_config/deep-research/SKILL.md`: the budget (8 to 12 steps per subagent), primary-source verification, straggler and Unresolved rules from upstream `skills/deep-research/SKILL.md` were merged into the existing AOS skill, rewritten in our own words. Harness-specific subagent names are mapped to generic wording.
+- `skills/global_config/gemini-frontend-design/SKILL.md`: adapted from upstream `skills/gemini-frontend-design/SKILL.md`, condensed and made brand-neutral. Shipped as an opt-in pack (`frontend-design-opt-in` in `lib/skill-packs.json`), not in any default pack.
