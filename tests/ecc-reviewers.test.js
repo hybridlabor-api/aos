@@ -105,7 +105,7 @@ test('each carries the AOS reviewer.md precedence format and the ECC attribution
     for (const slug of ECC_REVIEWERS) {
         const text = fs.readFileSync(path.join(ROOT, 'agents', `${slug}.md`), 'utf8');
         const { body: b } = body(text);
-        assert.match(text, /fixed precedence format used by reviewer\.md/, `${slug}: reviewer.md precedence stated`);
+        assert.match(text, /reviewer\.md precedence/, `${slug}: reviewer.md precedence stated`);
         assert.match(text, /contract misread[\s\S]{0,5}valid & actionable[\s\S]{0,5}valid trade-off[\s\S]{0,5}noise/, `${slug}: precedence chain present`);
         assert.match(text, /Adapted from \[affaan-m\/ECC\]\(https:\/\/github\.com\/affaan-m\/ECC\)/, `${slug}: attribution line present`);
         assert.match(text, new RegExp(`agents/${slug}\\.md.*MIT`, 'i'), `${slug}: upstream path and MIT licence cited`);

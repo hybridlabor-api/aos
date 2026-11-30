@@ -1,6 +1,6 @@
 ---
 name: fabric-multigraph
-description: Small throwaway multi-agent fan-out (parallel workers plus a review pass) in any project. Use for "spawn a few parallel agents", "fan out" or "quick worker team". No graph.md, state.json or persistent files.
+description: Small throwaway multi-agent fan-out (parallel workers plus a review pass), lighter than /fabric-graph. Use for "spawn a few parallel agents", "fan out" or "quick worker team". No graph.md, state.json or persistent files.
 category: bdb-core
 ---
 
