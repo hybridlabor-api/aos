@@ -1,10 +1,6 @@
 ---
 name: grill-me
-description: >-
-  A relentless interview to sharpen a plan or design before committing to an
-  approach. Use on any "grill me" or "grill this plan" trigger phrase, when the
-  user asks to stress-test a decision, plan or design, and before handing a
-  finished plan off to a fabric run or a plan-canvas review.
+description: Relentless interview to sharpen a plan or design before committing. Use on "grill me" or "grill this plan", to stress-test a decision, or before handing a plan to a fabric run or plan-canvas review.
 category: engineering-method
 ---
 

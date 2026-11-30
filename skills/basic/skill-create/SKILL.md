@@ -1,10 +1,6 @@
 ---
 name: skill-create
-description: >-
-  Use when the user wants to capture a real repo's working patterns as a
-  reusable skill — analyzes the local git log and diffs the agent runs itself
-  and drafts a new SKILL.md describing the team's coding patterns, into a
-  scratch/output path the user names. Never overwrites an existing skill.
+description: Draft a SKILL.md from a repo's real working patterns, using its git log and diffs, into a path the user names. Use to capture repo patterns as a reusable skill. Never overwrites an existing skill.
 category: bdb-core
 ---
 

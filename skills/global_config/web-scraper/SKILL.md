@@ -1,6 +1,6 @@
 ---
 name: web-scraper
-description: Web scraping inteligente multi-estrategia. Extrai dados estruturados de paginas web (tabelas, listas, precos). Paginacao, monitoramento e export CSV/JSON.
+description: Multi-strategy web scraping of tables, lists and prices, with pagination and CSV or JSON export. Use to extract page data.
 category: library
 risk: safe
 source: community

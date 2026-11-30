@@ -1,6 +1,6 @@
 ---
 name: bdb-touchdesigner-mcp
-description: Utilizes the TouchDesigner MCP servers (tdmcp and touchdesigner-mcp) to create TOP/CHOP chains, script operators, inspect parameters, and debug node networks.
+description: Drives TouchDesigner via MCP. Builds TOP/CHOP chains, scripts operators, debugs node networks. Use for TouchDesigner work.
 category: media-eventtech
 ---
 

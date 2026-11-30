@@ -1,6 +1,6 @@
 ---
 name: two-axis-code-review
-description: "Two-axis review since a fixed point: Standards (repo standards) and Spec (matches the issue) in parallel sub-agents. Use to review a branch, PR or WIP changes."
+description: "Reviews a branch, PR or WIP on two axes in parallel, for repo standards and issue spec. Use for PR or branch review."
 category: engineering-method
 source: "adapted from mattpocock/skills (MIT) — https://github.com/mattpocock/skills/tree/main/skills/engineering/code-review"
 ---

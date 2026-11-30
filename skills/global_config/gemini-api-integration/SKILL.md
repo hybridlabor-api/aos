@@ -1,6 +1,6 @@
 ---
 name: gemini-api-integration
-description: "Use when integrating Google Gemini API into projects. Covers model selection, multimodal inputs, streaming, function calling, and production best practices."
+description: "Integrates the Google Gemini API. Covers model choice, multimodal input, streaming, function calling. Use for Gemini projects."
 category: library
 risk: safe
 source: community

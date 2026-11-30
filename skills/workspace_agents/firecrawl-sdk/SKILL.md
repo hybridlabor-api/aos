@@ -1,6 +1,6 @@
 ---
 name: firecrawl-sdk
-description: "Integrate Firecrawl into product code: SDK setup and FIRECRAWL_API_KEY onboarding, /scrape, /search and /interact endpoints. Use for app code, not the agent."
+description: "Integrates the Firecrawl SDK into product code. Covers setup with FIRECRAWL_API_KEY, /scrape, /search, /interact. Use for app code, not agent scraping."
 category: library
 ---
 

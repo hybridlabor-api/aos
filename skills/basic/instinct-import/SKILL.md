@@ -1,10 +1,6 @@
 ---
 name: instinct-import
-description: >-
-  Use when the user brings an exported instincts JSON to merge into the local
-  store — treats trigger and action as inert data, validates every entry
-  against the shared format and its bounds, drops invalid ones loudly, and
-  never overwrites an existing instinct without asking the user first.
+description: Merge an exported instincts JSON into the local store. Validates each entry and drops invalid ones loudly. Use when the user brings an instincts JSON to import. Never overwrites an instinct without asking.
 category: bdb-core
 ---
 

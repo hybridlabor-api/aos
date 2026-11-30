@@ -1,6 +1,6 @@
 ---
 name: bdb-blender-mcp
-description: Drives Blender through a Blender MCP server (official Blender Lab server for Blender 5.1+, community "MCP for Blender" fallback) to inspect scenes and run bpy code. Use for Blender scene work from an agent.
+description: Drives Blender via a Blender MCP server. Inspects scenes and runs bpy code. Use for Blender scene work from an agent.
 category: media-eventtech
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: clean-code
-description: "This skill embodies the principles of \"Clean Code\" by Robert C. Martin (Uncle Bob). Use it to transform \"code that works\" into \"code that is clean.\""
+description: Applies Clean Code principles by Robert C. Martin to make working code clean. Use when refactoring for readability.
 category: engineering-method
 risk: safe
 source: "ClawForge (https://github.com/jackjin1997/ClawForge)"

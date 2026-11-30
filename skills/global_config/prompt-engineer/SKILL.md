@@ -1,6 +1,6 @@
 ---
 name: prompt-engineer
-description: "Transforms user prompts into optimized prompts using frameworks (RTF, RISEN, Chain of Thought, RODES, Chain of Density, RACE, RISE, STAR, SOAP, CLEAR, GROW)"
+description: "Rewrites user prompts into optimized prompts using named frameworks such as RTF, RISEN and CoT. Use to improve a prompt."
 category: engineering-method
 risk: safe
 source: community

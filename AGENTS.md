@@ -110,8 +110,9 @@ Do not use general-purpose while a fitting agent exists. Plugin agents are names
 | Show-control and media build (TouchDesigner, Unreal, DaVinci) | `bdb-aos:godmode-media-eventtech` |
 | Event production planning | `bdb-aos:event-manager-assistant` |
 | Open-source release | `bdb-aos:opensource-forker`, then `bdb-aos:opensource-sanitizer` |
-| Branch or PR review / hard bugs / compare plans | skills `two-axis-code-review` / `diagnosing-bugs` / `plan-arbiter` |
-| Deploy over SSH / red CI / pre-ship decision | skills `bdb-deploy` / `pb-ci-fix` / `bdb-shipping-skill` |
+| Stripe billing and payments work | `bdb-aos:billing-stripe` |
+| Deploy, CI or release infrastructure rollout | `bdb-aos:devops-deploy` |
+| Skills: branch or PR review / hard bugs / compare plans / deploy over SSH / red CI / pre-ship decision | `two-axis-code-review` / `diagnosing-bugs` / `plan-arbiter` / `bdb-deploy` / `pb-ci-fix` / `bdb-shipping-skill` |
 
 <!-- aos:cli-reference:start -->
 ## AOS CLIs for agents

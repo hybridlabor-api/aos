@@ -1,6 +1,6 @@
 ---
 name: github-workflow-automation
-description: "Patterns for automating GitHub workflows with AI assistance, inspired by [Gemini CLI](https://github.com/google-gemini/gemini-cli) and modern DevOps practices."
+description: "Patterns for automating GitHub workflows with AI assistance and DevOps practices. Use to design GitHub automation."
 category: library
 risk: critical
 source: community

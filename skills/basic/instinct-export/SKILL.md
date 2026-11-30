@@ -1,10 +1,6 @@
 ---
 name: instinct-export
-description: >-
-  Use when the user wants to share or back up learned instincts — validates
-  the local instincts file, allowlists the six known fields, strips secrets
-  and home-directory paths, and writes a sanitized JSON artifact the user
-  names. Never modifies the instincts file itself.
+description: Share or back up learned instincts. Validates the file, strips secrets and home paths, writes a sanitized JSON the user names. Use when the user wants to export or share instincts. Never modifies the instincts file.
 category: bdb-core
 ---
 

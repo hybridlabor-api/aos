@@ -1,14 +1,6 @@
 ---
 name: fabric-multigraph
-description: >-
-  Use when a task needs a small, throwaway multi-agent fan-out (a couple of
-  parallel workers plus a review pass) in ANY project — trigger phrases
-  "spawn a few parallel agents", "fan out", "quick worker team" — without the
-  full /fabric-graph contract, no .agents/graph.md bootstrap, no state.json
-  schema, no persistent files. Roles run on the session model unless
-  `.aos/pipeline.json` overrides one (an external CLI can take the worker step)
-  and portable across machines that may not have Antigravity/OpenCode/Codex
-  installed.
+description: Small throwaway multi-agent fan-out (parallel workers plus a review pass) in any project. Use for "spawn a few parallel agents", "fan out" or "quick worker team". No graph.md, state.json or persistent files.
 category: bdb-core
 ---
 

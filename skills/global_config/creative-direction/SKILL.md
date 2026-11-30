@@ -1,6 +1,6 @@
 ---
 name: creative-direction
-description: Use before UI/UX, motion, visual identity or campaign work to find the insight and the idea, then hand one brief to godmode-ui-ux, prototype or bdbdesignpro. Not for final copy or media planning.
+description: Find the insight and idea before UI/UX, motion, identity or campaign work, then hand one brief to godmode-ui-ux, prototype or bdbdesignpro. Use before design work. Not for final copy or media planning.
 category: design-ui-ux
 license: CC-BY-4.0
 source: https://github.com/smixs/creative-director-skill

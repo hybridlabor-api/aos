@@ -1,6 +1,6 @@
 ---
 name: bdb-shipping-skill
-description: "Pre-flight shipping decisions: problem-framing, one/two-way door classification, ADR logging, outcome loop. Complements godmode-shipping and bdbresilience."
+description: "Pre-flight shipping decisions covering problem framing, one/two-way door classification and ADR logging. Use before a ship decision."
 category: engineering-method
 ---
 

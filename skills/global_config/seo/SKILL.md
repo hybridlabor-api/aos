@@ -1,6 +1,6 @@
 ---
 name: seo
-description: "Broad SEO audit across technical SEO, on-page, schema, sitemaps, content quality, AI readiness and GEO. Use as umbrella for a full SEO analysis or strategy."
+description: "Broad SEO audit covering technical, on-page, schema, sitemaps, content, AI readiness and GEO. Use for a full SEO analysis or strategy."
 category: library
 risk: unknown
 source: "https://github.com/AgriciDaniel/claude-seo"
