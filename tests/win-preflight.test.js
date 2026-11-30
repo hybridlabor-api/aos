@@ -112,6 +112,17 @@ describe('winPreflight', () => {
         assert.equal(uvOffPath(ENV, fakeFs([link])), link);
     });
 
+    test('merged #283 state: resolveCommand fallback finds winget uv, preflight still reports uv-path', () => {
+        const { resolveCommand } = require('../lib/cli-spawn');
+        const pk = 'C:\\Users\\u\\AppData\\Local\\Microsoft\\WinGet\\Packages';
+        const exe = `${pk}\\astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe\\uv.exe`;
+        const fsImpl = fakeFs([exe], { [pk]: ['astral-sh.uv_Microsoft.Winget.Source_8wekyb3d8bbwe'] });
+        assert.equal(resolveCommand('uv', { platform: 'win32', env: ENV, fs: fsImpl }), exe);
+        assert.equal(resolveCommand('uv', { platform: 'win32', env: ENV, fs: fsImpl, pathOnly: true }), null);
+        const f = winPreflight({ platform: 'win32', env: ENV, run: fakeRun(HEALTHY), fs: fsImpl, nodeVersion: 'v24.1.0' });
+        assert.deepEqual(ids(f), ['uv-path']);
+    });
+
     test('long paths off or value missing: warns with the registry fix; mentions a long profile path', () => {
         const off = check(fakeRun({ ...HEALTHY, 'reg.exe': { stdout: '    LongPathsEnabled    REG_DWORD    0x0\r\n' } }));
         assert.deepEqual(ids(off), ['longpaths']);
