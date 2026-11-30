@@ -194,6 +194,19 @@ test('nightly job on win32: hidden wscript task at the chosen time, removed with
   assert.equal(calls.length, 2, 'no schtasks call for the quoted path');
 });
 
+test('nightly job on win32: an explicit taskName reaches /Create and /Delete, the default stays the production name', async (t) => {
+  const home = tmp(t);
+  const calls = [];
+  const run = async (cmd, args) => { calls.push([cmd, ...args]); };
+  const job = await nightly.install({ home, platform: 'win32', node: 'C:/node/node.exe', run, taskName: 'AOSTEST-x' });
+  assert.equal(job.task, 'AOSTEST-x');
+  assert.equal(calls[0][calls[0].indexOf('/TN') + 1], 'AOSTEST-x');
+  await nightly.remove({ home, platform: 'win32', run, taskName: 'AOSTEST-x' });
+  assert.deepEqual(calls[1], ['schtasks', '/Delete', '/TN', 'AOSTEST-x', '/F']);
+  const dflt = await nightly.install({ home, platform: 'win32', node: 'C:/node/node.exe', run });
+  assert.equal(dflt.task, nightly.WIN_TASK);
+});
+
 test('aos memory set-time: a failing job exits 1, says no task was written and keeps the previous time', async (t) => {
   const home = tmp(t);
   const mi = require('../lib/memory-import.js');
