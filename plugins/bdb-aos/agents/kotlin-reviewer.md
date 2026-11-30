@@ -1,7 +1,7 @@
 ---
 name: kotlin-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only Kotlin/Android/KMP code reviewer: idiomatic Kotlin, coroutine and Flow safety, Compose recomposition traps, clean architecture, Android pitfalls. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/kotlin-reviewer.md (MIT)."
+description: "Read-only Kotlin/Android/KMP reviewer: coroutines, Flow, Compose recomposition, Android pitfalls. Use when reviewing .kt changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/kotlin-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 

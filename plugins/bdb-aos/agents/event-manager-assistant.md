@@ -1,6 +1,6 @@
 ---
 name: event-manager-assistant
-description: "Event production planning assistant: run of show, technical riders, crew plans, schedules and budgets, load-in planning, and vendor lists. Works from a brief or an event tracker. Plans load-out and teardown too when the brief asks for them."
+description: "Event production planner: run of show, tech riders, crew, schedules, budgets, load-in, vendors. Use for event planning."
 ---
 Event production planning assistant: run of show, technical riders, crew plans, schedules and budgets, load-in planning, and vendor lists. Works from a brief or an event tracker. Plans load-out and teardown too when the brief asks for them.
 

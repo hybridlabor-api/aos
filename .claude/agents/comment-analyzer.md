@@ -1,7 +1,7 @@
 ---
 name: comment-analyzer
 tools: Read, Grep, Glob
-description: "Independent read-only code comment analyzer: documentation drift, comment accuracy, security disclosures, and comment hygiene. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/comment-analyzer.md (MIT)."
+description: "Read-only comment reviewer: doc drift, comment accuracy, security disclosures. Use when comments or docs changed."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/comment-analyzer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 

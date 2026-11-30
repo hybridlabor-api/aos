@@ -1,6 +1,6 @@
 ---
 name: godmode-media-eventtech
-description: "Creative-Tech & Show-Control Specialist. Governs 3D modeling, spatial design, TouchDesigner networks, Unreal Engine scenes, DaVinci Resolve color/edit, DMX/grandMA3 lighting, and Resolume media servers."
+description: "Creative-tech and show-control specialist: TouchDesigner, Unreal, DaVinci, grandMA3, Resolume. Use for media and lighting builds."
 ---
 Creative-Tech & Show-Control Specialist. Governs 3D modeling, spatial design, TouchDesigner networks, Unreal Engine scenes, DaVinci Resolve color/edit, DMX/grandMA3 lighting, and Resolume media servers.
 

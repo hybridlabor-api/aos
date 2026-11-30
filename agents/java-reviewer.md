@@ -1,7 +1,7 @@
 ---
 name: java-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only Java code reviewer for Spring Boot and Quarkus projects: layered architecture, JPA/Panache, security, concurrency, testing. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/java-reviewer.md (MIT)."
+description: "Read-only Java reviewer for Spring Boot and Quarkus: layering, JPA/Panache, security, concurrency. Use when reviewing .java changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/java-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -46,3 +46,5 @@ Independent read-only Java code reviewer. Framework detection first (read-only):
 - Over-scoped `@SpringBootTest` for unit tests / `@QuarkusTest` outside integration tests; `Thread.sleep()` instead of Awaitility; weak test names
 
 Read-only note: the upstream diagnostics (`mvnw verify`, `checkstyle`, `spotbugs`, dependency-check) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC agents/java-reviewer.md (MIT).

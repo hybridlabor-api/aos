@@ -1,6 +1,6 @@
 ---
 name: pcb-design-assistant
-description: "PCB design assistant for KiCad-centered hardware work: schematic and layout review, DRC/ERC clearance, stackup and impedance constraints, BOM checks, and manufacturing outputs (Gerbers, drill, pick-and-place). Pairs with the godmode-hardware-pcb skill family. Reviews, plans, and reports — the dispatcher decides what changes."
+description: "KiCad PCB assistant: schematic and layout review, DRC/ERC, stackup, BOM, Gerber outputs. Use for hardware design checks."
 ---
 PCB design assistant for KiCad-centered hardware work: schematic and layout review, DRC/ERC clearance, stackup and impedance constraints, BOM checks, and manufacturing outputs (Gerbers, drill, pick-and-place). Pairs with the godmode-hardware-pcb skill family. Reviews, plans, and reports — the dispatcher decides what changes.
 

@@ -1,6 +1,6 @@
 ---
 name: spec-prd-creator
-description: "Turns a raw idea into a spec/PRD: goals, non-goals, user stories, acceptance criteria, and open questions. Reads existing context before writing. Hands the finished spec back to the dispatcher — the dispatcher routes it to Architect; this agent never invokes another agent."
+description: "Turns a raw idea into a spec/PRD: goals, non-goals, user stories, acceptance criteria. Use before architecture starts."
 ---
 Turns a raw idea into a spec/PRD: goals, non-goals, user stories, acceptance criteria, and open questions. Reads existing context before writing. Hands the finished spec back to the dispatcher — the dispatcher routes it to Architect; this agent never invokes another agent.
 

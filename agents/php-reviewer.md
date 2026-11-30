@@ -1,7 +1,7 @@
 ---
 name: php-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only PHP code reviewer: modern PHP 8.x idioms, Laravel/Symfony frameworks, OWASP security, and type safety. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/php-reviewer.md (MIT)."
+description: "Read-only PHP 8.x reviewer: Laravel/Symfony, OWASP security, type safety. Use when reviewing .php changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/php-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -39,3 +39,5 @@ Independent read-only PHP code reviewer. Focuses on modified `.php` files and fr
 - Missing caching headers on static or immutable API responses
 
 Read-only note: upstream diagnostic commands (`phpstan`, `psalm`, `phpunit`) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC `agents/php-reviewer.md` (MIT, https://github.com/affaan-m/ECC/blob/main/LICENSE), see `THIRD_PARTY_NOTICES.md`.

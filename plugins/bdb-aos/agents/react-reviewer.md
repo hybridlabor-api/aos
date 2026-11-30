@@ -1,7 +1,7 @@
 ---
 name: react-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only React code reviewer: hooks correctness, component lifecycle, Next.js architecture, render performance, and accessibility. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/react-reviewer.md (MIT)."
+description: "Read-only React reviewer: hooks, lifecycle, Next.js architecture, render performance, a11y. Use when reviewing React components."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/react-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -39,3 +39,5 @@ Independent read-only React code reviewer. Focuses on modified React, Next.js, a
 - Importing full third-party libraries instead of modular subpath exports
 
 Read-only note: upstream diagnostic commands (`eslint`, `tsc`, `next build`) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC agents/react-reviewer.md (MIT).

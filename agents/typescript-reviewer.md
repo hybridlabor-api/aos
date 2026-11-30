@@ -1,7 +1,7 @@
 ---
 name: typescript-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only TypeScript/JavaScript code reviewer: type safety, async correctness, Node/web security, and idiomatic patterns for `.ts`/`.tsx`/`.js`/`.jsx` changes. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/typescript-reviewer.md (MIT)."
+description: "Read-only TS/JS reviewer: type safety, async, Node and web security. Use when reviewing .ts/.tsx/.js/.jsx changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/typescript-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -48,3 +48,5 @@ Independent read-only TypeScript/JavaScript code reviewer. Establishes review sc
 - Leftover `console.log`; magic strings; deep optional chaining without a fallback
 
 Read-only note: the upstream diagnostics (`tsc --noEmit`, `eslint`, `npm audit`) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC `agents/typescript-reviewer.md` (MIT, https://github.com/affaan-m/ECC/blob/main/LICENSE), see `THIRD_PARTY_NOTICES.md`.

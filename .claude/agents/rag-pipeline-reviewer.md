@@ -1,7 +1,7 @@
 ---
 name: rag-pipeline-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only RAG pipeline reviewer: chunking strategy, embeddings, vector indexing, retrieval quality, and prompt injection defense. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/rag-pipeline-reviewer.md (MIT)."
+description: "Read-only RAG reviewer: chunking, embeddings, retrieval quality, prompt-injection defense. Use when reviewing retrieval code."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/rag-pipeline-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -39,3 +39,5 @@ Independent read-only RAG pipeline reviewer. Focuses on modified retrieval-augme
 - Missing retrieval evaluation metrics (e.g. context relevance, faithfulness, recall@k)
 
 Read-only note: upstream diagnostic commands (eval harnesses, Ragas, embedding benchmarks) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC `agents/rag-pipeline-reviewer.md` (MIT, https://github.com/affaan-m/ECC/blob/main/LICENSE), see `THIRD_PARTY_NOTICES.md`.

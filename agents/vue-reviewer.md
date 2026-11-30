@@ -1,7 +1,7 @@
 ---
 name: vue-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only Vue.js code reviewer: Vue 3 Composition API, reactivity rules, Pinia state, Nuxt architecture, and component performance. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/vue-reviewer.md (MIT)."
+description: "Read-only Vue 3 reviewer: Composition API, reactivity, Pinia, Nuxt. Use when reviewing .vue components or stores."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/vue-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 

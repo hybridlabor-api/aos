@@ -1,7 +1,7 @@
 ---
 name: cpp-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only C++ code reviewer: memory safety, modern C++ idioms, concurrency, and performance for `.cpp`/`.hpp`/`.cc`/`.h` changes. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/cpp-reviewer.md (MIT)."
+description: "Read-only C++ reviewer: memory safety, modern idioms, concurrency, performance. Use when reviewing .cpp/.hpp/.cc/.h changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/cpp-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -45,3 +45,5 @@ Independent read-only C++ code reviewer. Focuses on modified C++ files per the d
 - `auto` overuse/underuse; include hygiene; `using namespace std;` in headers
 
 Read-only note: the upstream diagnostics (`clang-tidy`, `cppcheck`, `cmake --build`) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC `agents/cpp-reviewer.md` (MIT, https://github.com/affaan-m/ECC/blob/main/LICENSE), see `THIRD_PARTY_NOTICES.md`.

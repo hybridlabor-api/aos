@@ -1,6 +1,6 @@
 ---
 name: opensource-forker
-description: "Forks a project for open-sourcing — copies files, strips secrets and credentials, replaces internal references with placeholders, generates `.env.example`, cleans git history. Run before `opensource-sanitizer`."
+description: "Forks a project for open-sourcing: strips secrets, replaces internal refs, adds .env.example. Use before opensource-sanitizer."
 ---
 Forks a project for open-sourcing — copies files, strips secrets and credentials, replaces internal references with placeholders, generates `.env.example`, cleans git history. Run before `opensource-sanitizer`.
 

@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only general code reviewer: code health, architecture boundaries, edge cases, error handling, and maintainability. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/code-reviewer.md (MIT)."
+description: "Read-only general code reviewer: code health, architecture boundaries, edge cases, error handling. Use for any general diff review."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/code-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -39,3 +39,5 @@ Independent read-only general code reviewer. Reviews modified source files acros
 - Stale or misleading comments contradicting implementation reality
 
 Read-only note: upstream diagnostic commands (linters, static analyzers, test runners) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC agents/code-reviewer.md (MIT).

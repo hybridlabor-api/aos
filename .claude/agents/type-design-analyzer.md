@@ -1,7 +1,7 @@
 ---
 name: type-design-analyzer
 tools: Read, Grep, Glob
-description: "Independent read-only type design analyzer: encapsulation, domain modeling precision, algebraic data types, and type-system safety. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/type-design-analyzer.md (MIT)."
+description: "Read-only type design reviewer: encapsulation, domain modeling, ADTs, type safety. Use when new or changed types need review."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/type-design-analyzer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 

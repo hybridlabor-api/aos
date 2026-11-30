@@ -1,7 +1,7 @@
 ---
 name: pr-test-analyzer
 tools: Read, Grep, Glob
-description: "Independent read-only pull request test coverage analyzer: assertion strength, mocking integrity, edge cases, and test flakiness. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/pr-test-analyzer.md (MIT)."
+description: "Read-only PR test reviewer: assertion strength, mock integrity, edge cases, flakiness. Use when judging PR test coverage."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/pr-test-analyzer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -39,3 +39,5 @@ Independent read-only pull request test analyzer. Evaluates test coverage, test 
 - Asserting on implementation details rather than observable behavior and public contracts
 
 Read-only note: upstream diagnostic commands (test runners, coverage reporters, mutation checkers) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC agents/pr-test-analyzer.md (MIT).

@@ -1,7 +1,7 @@
 ---
 name: go-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only Go code reviewer: idiomatic Go, concurrency, error handling, and performance for `.go` changes. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/go-reviewer.md (MIT)."
+description: "Read-only Go reviewer: idiomatic Go, concurrency, error handling, performance. Use when reviewing .go changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/go-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -52,3 +52,5 @@ Independent read-only Go code reviewer. Focuses on modified `.go` files as indic
 - Deferred calls accumulating inside loops
 
 Read-only note: the upstream diagnostic commands (`go vet`, `staticcheck`, `-race` runs) are no Bash tool here — where a CI or gate result is relevant, cite it as context and let the dispatcher run the check in Docker.
+
+Attribution: Adapted from affaan-m/ECC agents/go-reviewer.md (MIT).

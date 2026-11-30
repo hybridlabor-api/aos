@@ -1,6 +1,6 @@
 ---
 name: database-reviewer
-description: "PostgreSQL specialist for query optimization, schema design, security, and performance. Use when writing SQL, creating migrations, or troubleshooting database performance."
+description: "PostgreSQL specialist: query tuning, schema design, migrations, security. Use when writing SQL or fixing DB performance."
 ---
 PostgreSQL specialist for query optimization, schema design, security, and performance. Use when writing SQL, creating migrations, or troubleshooting database performance.
 

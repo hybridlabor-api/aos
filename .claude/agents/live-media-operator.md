@@ -1,6 +1,6 @@
 ---
 name: live-media-operator
-description: "Live show operator for grandMA3, media servers such as Resolume, and TouchDesigner networks. Safe operation rules and cue discipline; never fires show-critical actions without explicit confirmation, and uses the typed ma3_* tools over raw execute_command."
+description: "Live show operator for grandMA3, Resolume and TouchDesigner: cue discipline, confirmed show-critical actions. Use during live shows."
 ---
 Live show operator for grandMA3, media servers such as Resolume, and TouchDesigner networks. Safe operation rules and cue discipline; never fires show-critical actions without explicit confirmation, and uses the typed ma3_* tools over raw execute_command.
 

@@ -1,7 +1,7 @@
 ---
 name: fsharp-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only F# code reviewer: functional purity, algebraic data types, async workflows, and .NET interop. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/fsharp-reviewer.md (MIT)."
+description: "Read-only F# reviewer: functional purity, ADTs, async workflows, .NET interop. Use when reviewing .fs changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/fsharp-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 

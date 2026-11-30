@@ -1,7 +1,7 @@
 ---
 name: mle-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only machine learning engineering reviewer: training pipelines, data leakage, inference latency, drift, and numerical stability. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/mle-reviewer.md (MIT)."
+description: "Read-only ML engineering reviewer: training pipelines, data leakage, inference latency, drift. Use when reviewing model code."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/mle-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -39,3 +39,5 @@ Independent read-only machine learning engineering reviewer. Focuses on modified
 - Inadequate evaluation metrics failing to detect class imbalance biases
 
 Read-only note: upstream diagnostic commands (`pytest`, profiling tools, benchmark runners) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC agents/mle-reviewer.md (MIT).

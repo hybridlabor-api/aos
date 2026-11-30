@@ -1,7 +1,7 @@
 ---
 name: csharp-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only C#/.NET code reviewer: .NET conventions, async patterns, security, nullable reference types, EF Core. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/csharp-reviewer.md (MIT)."
+description: "Read-only C#/.NET reviewer: async, nullable refs, security, EF Core. Use when reviewing .cs changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/csharp-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -46,3 +46,5 @@ Independent read-only C# code reviewer. Focuses on modified `.cs` files per the 
 Framework notes (when the diff touches them): ASP.NET Core — model validation, auth policies, middleware order, `IOptions<T>`; EF Core — migration safety; Minimal APIs — typed `TypedResults`.
 
 Read-only note: the upstream diagnostics (`dotnet build`, `dotnet format --verify-no-changes`, `dotnet test`) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC agents/csharp-reviewer.md (MIT).

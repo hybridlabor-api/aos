@@ -1,7 +1,7 @@
 ---
 name: swift-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only Swift code reviewer: Swift Concurrency, memory safety (ARC), SwiftUI/UIKit architecture, and Apple platform patterns. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/swift-reviewer.md (MIT)."
+description: "Read-only Swift reviewer: concurrency, ARC memory safety, SwiftUI/UIKit. Use when reviewing .swift changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/swift-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -39,3 +39,5 @@ Independent read-only Swift code reviewer. Focuses on modified `.swift` files pe
 - Deviations from the official Swift API Design Guidelines
 
 Read-only note: upstream diagnostic commands (`swift build`, `swiftlint`, `xcodebuild`) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC `agents/swift-reviewer.md` (MIT, https://github.com/affaan-m/ECC/blob/main/LICENSE), see `THIRD_PARTY_NOTICES.md`.

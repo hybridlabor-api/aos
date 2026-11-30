@@ -1,7 +1,7 @@
 ---
 name: django-reviewer
 tools: Read, Grep, Glob
-description: "Independent read-only Django code reviewer: ORM query efficiency, security, transactions, view architecture, and migrations. Strictly read-only. Keeps the upstream ECC review-checklist substance and classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise), returned inline (writes no file). Adapted from affaan-m/ECC agents/django-reviewer.md (MIT)."
+description: "Read-only Django reviewer: ORM efficiency, security, transactions, migrations. Use when reviewing Django code."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/django-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
 
@@ -39,3 +39,5 @@ Independent read-only Django code reviewer. Focuses on modified Django applicati
 - Querysets returning unpaginated large result sets
 
 Read-only note: upstream diagnostic commands (`manage.py check`, `flake8`, `django-upgrade`) are no Bash tool here — cite tool or CI output as context and let the dispatcher run checks in Docker.
+
+Attribution: Adapted from affaan-m/ECC agents/django-reviewer.md (MIT).
