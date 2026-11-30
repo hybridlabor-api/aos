@@ -80,6 +80,39 @@ GO. Only the human typing GO — or `gogate grant <scope> <duration>` as a whole
 message — counts.
 <!-- aos:routing:end -->
 
+## Task routing: agents and skills
+
+Do not use general-purpose while a fitting agent exists. Plugin agents are namespaced `bdb-aos:<name>`; skills are called by name.
+
+| Task | Route to |
+|---|---|
+| General diff review | `bdb-aos:code-reviewer` |
+| Review build output against its plan | `bdb-aos:reviewer` |
+| Second correctness review | `bdb-aos:reviewer-1` |
+| Security review (input, auth, secrets) | `bdb-aos:security-reviewer` |
+| Swallowed errors, silent failures | `bdb-aos:silent-failure-hunter` |
+| TypeScript or JavaScript changes | `bdb-aos:typescript-reviewer` |
+| Python changes | `bdb-aos:python-reviewer` |
+| Go changes / Go build or vet fails | `bdb-aos:go-reviewer` / `bdb-aos:go-build-resolver` |
+| Rust changes | `bdb-aos:rust-reviewer` |
+| React components | `bdb-aos:react-reviewer` |
+| SQL, schema, migrations, DB performance | `bdb-aos:database-reviewer` |
+| PR test coverage | `bdb-aos:pr-test-analyzer` |
+| Plan a new system or feature | `bdb-aos:architect` |
+| Check the architecture plan before build | `bdb-aos:techlead` |
+| Idea to spec/PRD | `bdb-aos:spec-prd-creator` |
+| Backend or domain implementation | `bdb-aos:godmode-engineering` |
+| Frontend UI design and build | `bdb-aos:godmode-ui-ux` |
+| Release gate before production | `bdb-aos:godmode-shipping` |
+| Challenge a plan before it is locked | `bdb-aos:devils-advocate` |
+| Second opinion at checkpoints | `bdb-aos:advisor` |
+| Live show operation (grandMA3, Resolume) | `bdb-aos:live-media-operator` |
+| Show-control and media build (TouchDesigner, Unreal, DaVinci) | `bdb-aos:godmode-media-eventtech` |
+| Event production planning | `bdb-aos:event-manager-assistant` |
+| Open-source release | `bdb-aos:opensource-forker`, then `bdb-aos:opensource-sanitizer` |
+| Branch or PR review / hard bugs / compare plans | skills `two-axis-code-review` / `diagnosing-bugs` / `plan-arbiter` |
+| Deploy over SSH / red CI / pre-ship decision | skills `bdb-deploy` / `pb-ci-fix` / `bdb-shipping-skill` |
+
 <!-- aos:cli-reference:start -->
 ## AOS CLIs for agents
 
