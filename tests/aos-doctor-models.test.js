@@ -8,7 +8,7 @@ const { spawnSync } = require('node:child_process');
 
 const DOCTOR = path.resolve(__dirname, '..', 'bin', 'aos-doctor.mjs');
 
-function run(pipeline, where = 'project') {
+function runFull(pipeline, where = 'project') {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-docmodels-'));
     try {
         const file = where === 'project' ? path.join(home, '.aos', 'pipeline.json') : path.join(home, 'elsewhere', '.aos', 'pipeline.json');
@@ -17,8 +17,12 @@ function run(pipeline, where = 'project') {
         const cwd = where === 'project' ? home : path.join(home, 'elsewhere');
         const r = spawnSync(process.execPath, [DOCTOR, '--json'], { cwd, env: { HOME: home, USERPROFILE: home, PATH: '/usr/bin:/bin' }, encoding: 'utf8' });
         assert.ok(r.stdout, `doctor crashed: ${r.stderr}`);
-        return JSON.parse(r.stdout).results.filter((x) => x.area === 'agents');
+        return { json: JSON.parse(r.stdout), status: r.status };
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
+}
+
+function run(pipeline, where = 'project') {
+    return runFull(pipeline, where).json.results.filter((x) => x.area === 'agents');
 }
 
 test('valid overrides, including custom providers and fable, pass', () => {
@@ -97,6 +101,23 @@ test('models that is not an object is an error, not "unknown harness 0"', () => 
     const res = run({ architect: { models: ['claude'] } });
     assert.deepStrictEqual(res.map((r) => r.name), ['Agent models architect']);
     assert.match(res[0].detail, /must be an object/);
+});
+
+test('a legacy model is not checked on a harness that has its own models.<harness> entry', () => {
+    const res = run({ architect: { model: 'opus 4', models: { claude: 'fable' } } });
+    assert.ok(!res.some((r) => r.name === 'Agent model architect/claude'), JSON.stringify(res));
+    assert.deepStrictEqual(res.map((r) => r.name).sort(), ['Agent model architect/antigravity', 'Agent model architect/codex', 'Agent model architect/opencode']);
+});
+
+test('a warningOnly agent row is not a failure: not in the JSON ok flag, not an exit error', () => {
+    const { json, status } = runFull({ architect: { harness: 'antigravity', model: 'gemini-3.8-flash-high' } });
+    const row = json.results.find((r) => r.area === 'agents' && r.warningOnly);
+    assert.ok(row, 'warning row present');
+    assert.strictEqual(row.ok, false);
+    const critical = json.results.filter((r) => !r.ok && !r.warningOnly);
+    assert.strictEqual(critical.filter((r) => r.area === 'agents').length, 0);
+    assert.strictEqual(json.ok, critical.length === 0);
+    assert.strictEqual(status, critical.length ? 1 : 0);
 });
 
 test('a broken pipeline.json is reported, not silently ignored', () => {

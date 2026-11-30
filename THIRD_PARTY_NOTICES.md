@@ -30,12 +30,12 @@ Ported from ECC `agents/<name>.md` to `.claude/agents/<name>.md`:
 | `.claude/agents/opensource-forker.md` | `agents/opensource-forker.md` |
 | `.claude/agents/opensource-sanitizer.md` | `agents/opensource-sanitizer.md` |
 
-**Changes made:** frontmatter only. Upstream `name`, `description`, `model`
-and `tools` are preserved verbatim; the AOS-convention `skills:` key and the
-three house body lines (`Primary skills` / `MCP servers used` /
-`Output artifact(s)`) were added, along with a source-pointer YAML comment.
-The agent bodies — including ECC's "Prompt Defense Baseline" block — are
-unmodified.
+**Changes made:** `name` is kept. The `description` was shortened in
+`c34cf17b` to fit the listing budget. The upstream `model` was dropped in
+`531b5863` (AOS pins no model per agent). None of these files carries a
+`tools:` key, so they inherit the session's tools. House body lines
+(`**Primary skills:**` and `**Output artifact(s):**`) were added. No
+`skills:` frontmatter key or source-pointer comment is present.
 
 These 6 agents are standalone subagent types. They are deliberately **not**
 registered in `.agents/nodes.json` or `.agents/graph.md`; the AOS pipeline
@@ -852,3 +852,5 @@ Attribution: the skills below are adapted from google-gemini/demolab, licensed u
 
 - `skills/global_config/deep-research/SKILL.md`: the budget (8 to 12 steps per subagent), primary-source verification, straggler and Unresolved rules from upstream `skills/deep-research/SKILL.md` were merged into the existing AOS skill, rewritten in our own words. Harness-specific subagent names are mapped to generic wording.
 - `skills/global_config/gemini-frontend-design/SKILL.md`: adapted from upstream `skills/gemini-frontend-design/SKILL.md`, condensed and made brand-neutral. Shipped as an opt-in pack (`frontend-design-opt-in` in `lib/skill-packs.json`), not in any default pack.
+
+The `deep-research` skill contains merged ideas from demolab deep-research in rewritten form, not verbatim text. The Apache License 2.0 text for demolab sits in `skills/global_config/gemini-frontend-design/LICENSE`.

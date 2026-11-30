@@ -27,7 +27,7 @@ const pluginMigration = require('./lib/plugin-migration');
 const mcpCopyMarker = require('./lib/mcp-copy-marker');
 const skillManifest = require('./lib/skill-manifest');
 const { claudeConfigDir } = require('./lib/plugin-evidence');
-const { modelProblem } = require('./lib/agent-models');
+const { modelProblem, modelWarning } = require('./lib/agent-models');
 const codexPluginInstall = require('./lib/codex-plugin-install');
 const uninstallRecords = require('./lib/uninstall-records');
 const { tarExtractArgs } = require('./lib/tar-extract-args');
@@ -488,23 +488,28 @@ const MEMB_PYTHON_FIX ='memB needs Python >= 3.10; install uv (https://docs.astr
 const parsePyVersion = (s) => { const m = /(\d+)\.(\d+)(?:\.\d+)?/.exec(String(s || '')); return m ? [Number(m[1]), Number(m[2])] : null; };
 const pyAtLeast = (v, min) => Boolean(v) && (v[0] > min[0] || (v[0] === min[0] && v[1] >= min[1]));
 // VBScript string literals end at a double quote, so such a path is refused rather than escaped.
+// The same paths also reach .bat wrappers, where % expands and & | ^ are cmd metacharacters.
 function assertVbsSafe(...values) {
-    for (const v of values) if (/["\r\n]/.test(String(v))) throw new Error(`path with a double quote or line break cannot go into a startup script: ${v}`);
+    for (const v of values) if (/["\r\n%&|^]/.test(String(v))) throw new Error(`path with a double quote, a cmd metacharacter (% & | ^) or a line break cannot go into a startup script: ${v}`);
 }
+const defaultRun = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10000, windowsHide: true });
 // memB is skipped, not failed, when neither a Python >= 3.10 nor uv is available (ensurePythonVenv can install 3.12 through uv).
 function membPreflight(opts = {}) {
     if (pickPython(MEMB_MIN_PYTHON, opts)) return { ok: true };
-    const hasUv = opts.hasUv !== undefined ? opts.hasUv : (() => { try { execFileSync(uvBin(), ['--version'], { stdio: 'ignore', windowsHide: true }); return true; } catch (e) { return false; } })();
+    const run = opts.run || defaultRun;
+    const hasUv = opts.hasUv !== undefined ? opts.hasUv : (() => { try { run(uvBin(), ['--version']); return true; } catch (e) { return false; } })();
     return hasUv ? { ok: true } : { ok: false, reason: 'no Python >= 3.10 and no uv on PATH' };
 }
 
 // First interpreter that is >= min: versioned names (newest first) before plain python3, PATH before the usual install dirs.
+// Windows has no versioned names: `python` first, then the `py` launcher (`py -3`), which is often the only one present.
 // opts.run(cmd, args) -> stdout (throws if the command is missing) is a test seam.
+// Returns { cmd, args, version }: args is the launcher prefix (e.g. ['-3']) and must precede any other argument.
 function pickPython(min = MEMB_MIN_PYTHON, opts = {}) {
     const home = opts.home || homeDir;
     const win = (opts.platform || process.platform) === 'win32';
-    const run = opts.run || ((cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10000, windowsHide: true }));
-    const names = win ? ['python'] : ['python3.13', 'python3.12', 'python3.11', 'python3.10', 'python3'];
+    const run = opts.run || defaultRun;
+    const names = win ? [] : ['python3.13', 'python3.12', 'python3.11', 'python3.10', 'python3'];
     const dirs = win ? [] : ['/opt/homebrew/bin', '/usr/local/bin', path.join(home, '.local', 'bin')];
     if (!win) {
         try {
@@ -512,13 +517,14 @@ function pickPython(min = MEMB_MIN_PYTHON, opts = {}) {
             for (const v of fs.readdirSync(base)) dirs.push(path.join(base, v, 'bin'));
         } catch (e) { /* no user Python dir */ }
     }
-    for (const name of names) {
-        for (const cmd of [name, ...dirs.map((d) => path.join(d, name))]) {
-            try {
-                const v = parsePyVersion(run(cmd, ['--version']));
-                if (pyAtLeast(v, min)) return { cmd, version: v };
-            } catch (e) { /* not there */ }
-        }
+    const probes = win
+        ? [{ cmd: 'python', args: [] }, { cmd: 'py', args: ['-3'] }]
+        : names.flatMap((name) => [name, ...dirs.map((d) => path.join(d, name))].map((cmd) => ({ cmd, args: [] })));
+    for (const { cmd, args } of probes) {
+        try {
+            const v = parsePyVersion(run(cmd, [...args, '--version']));
+            if (pyAtLeast(v, min)) return { cmd, args, version: v };
+        } catch (e) { /* not there */ }
     }
     return null;
 }
@@ -562,7 +568,8 @@ function ensurePythonVenv(dir, opts = {}) {
         throw new Error(MEMB_PYTHON_FIX);
     }
     if (hasUv) {
-        const target = sys ? sys.cmd : '3.12';
+        // The py launcher is not a uv target; its version is.
+        const target = sys ? (sys.args && sys.args.length ? sys.version.slice(0, 2).join('.') : sys.cmd) : '3.12';
         try {
             if (!sys) run(uvBin(), ['python', 'install', '--no-bin', '3.12'], { timeout: 300000, env: { ...process.env, UV_NO_PROGRESS: '1' } });
             const mk = (t) => { run(uvBin(), ['venv', '--clear', '--seed', '--python', t, path.join(dir, '.venv')]); requireInterpreter(); };
@@ -579,7 +586,7 @@ function ensurePythonVenv(dir, opts = {}) {
         }
     }
     try {
-        run(sys.cmd, ['-m', 'venv', '--clear', path.join(dir, '.venv')]);
+        run(sys.cmd, [...(sys.args || []), '-m', 'venv', '--clear', path.join(dir, '.venv')]);
         requireInterpreter();
     } catch (e) {
         // Rename, never delete: the half-built venv stays as .venv.broken-<stamp> (as lib/v5/packages.js does).
@@ -3567,7 +3574,9 @@ async function installMemB(interactive, deps = {}) {
             if (reconcile.status === 'failed') log.warn('memB requirements reconcile failed; inspect the venv before starting the daemon.');
 
             if (installWebUI && fs.existsSync(serverPy)) {
-                seam.runPip(installCmd(WEBUI_PINS), { cwd: membDir, stdio: 'ignore' }, 'pip fastapi+uvicorn for memB WebUI', 2, 120000);
+                if (!seam.runPip(installCmd(WEBUI_PINS), { cwd: membDir, stdio: 'ignore' }, 'pip fastapi+uvicorn for memB WebUI', 2, 120000)) {
+                    log.warn('memB WebUI fastapi/uvicorn install failed; the import check below decides whether the WebUI daemon starts.');
+                }
             }
 
             // A partially upgraded venv can contain pydantic while missing or
@@ -3600,7 +3609,8 @@ async function installMemB(interactive, deps = {}) {
         }
     }
 
-    if (installWebUI && fs.existsSync(serverPy)) {
+    if (installWebUI && fs.existsSync(serverPy) && !membOk) log.warn('memB WebUI daemon skipped: dependency repair failed.');
+    if (installWebUI && fs.existsSync(serverPy) && membOk) {
         if (process.platform === 'darwin') {
             const venvPython = path.join(membDir, '.venv', 'bin', 'python');
             const plistPath = path.join(homeDir, 'Library', 'LaunchAgents', 'com.bdb.memb.webui.plist');
@@ -3849,7 +3859,7 @@ async function installSynapse() {
             const vbsPath = path.join(startupDir, 'com.bdb.synapse.vbs');
             const vbsContent = `Set WshShell = CreateObject("WScript.Shell")\r\nWshShell.CurrentDirectory = "${synapseDir}"\r\nWshShell.Run """${batPath}""", 0, False\r\n`;
             try {
-                assertVbsSafe(synapseDir, batPath);
+                assertVbsSafe(synapseDir, batPath, binaryPath, goBin);
                 fs.writeFileSync(batPath, batContent, 'utf-8');
                 fs.writeFileSync(vbsPath, vbsContent, 'utf-8');
                 spawn('wscript.exe', [vbsPath], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
@@ -4074,7 +4084,7 @@ async function installOpenWikiVisualizer() {
         const vbsPath = path.join(startupDir, 'com.bdb.openwiki-visualize.vbs');
         const vbsContent = `Set WshShell = CreateObject("WScript.Shell")\r\nWshShell.CurrentDirectory = "${homeDir}"\r\nWshShell.Run """${batPath}""", 0, False\r\n`;
         try {
-            assertVbsSafe(homeDir, batPath);
+            assertVbsSafe(homeDir, batPath, openwikiBin, wikiPath);
             fs.writeFileSync(batPath, batContent, 'utf-8');
             fs.writeFileSync(vbsPath, vbsContent, 'utf-8');
             spawn('wscript.exe', [vbsPath], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
@@ -5699,6 +5709,7 @@ function loadPipelineConfig(projectDir = currentDir) {
 // `models[harness]` wins; the legacy `model` applies when `harness` is absent or equal. Strings are verbatim.
 // An override that fails the format check (empty, whitespace, non-string, bad OpenCode form) is
 // warned about and dropped: never written, never replaced by another model.
+const warnedModelIds = new Set(); // resolveAgentConfig runs once per agent and harness; warn once per id
 function resolveAgentConfig(agentSlug, harness, pipelineConfig = null) {
     const normSlug = agentSlug.toLowerCase().replace(/-/g, '_');
     const roleCfg = pipelineConfig ? (pipelineConfig[normSlug] || pipelineConfig[agentSlug]) : null;
@@ -5711,7 +5722,11 @@ function resolveAgentConfig(agentSlug, harness, pipelineConfig = null) {
             const value = field === 'model' ? roleCfg.model : models[harness];
             const problem = modelProblem(harness, value);
             if (problem) log.warn(`Ignoring ${field} = ${JSON.stringify(value)} for ${agentSlug} on ${harness}: ${problem}. The agent inherits the session model.`);
-            else model = value;
+            else {
+                model = value;
+                const warning = modelWarning(harness, value);
+                if (warning && !warnedModelIds.has(value)) { warnedModelIds.add(value); log.warn(`${agentSlug} on ${harness}: ${warning}`); }
+            }
         }
     }
     return { model, enabled: !roleCfg || roleCfg.enabled !== false, harness };

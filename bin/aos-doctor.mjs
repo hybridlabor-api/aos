@@ -1160,7 +1160,11 @@ function checkAgentModels() {
         for (const [harness, value] of Object.entries(cfg.models || {})) entries.push([harness, value, `models.${harness}`]);
       }
       if (cfg.model !== undefined) {
-        for (const harness of cfg.harness ? [cfg.harness] : HARNESSES) entries.push([harness, cfg.model, 'model']);
+        // models.<harness> wins over the legacy model on that harness (installer resolveAgentConfig), so it is not checked here.
+        const pinned = isObject(cfg.models) ? cfg.models : {};
+        for (const harness of cfg.harness ? [cfg.harness] : HARNESSES) {
+          if (!Object.prototype.hasOwnProperty.call(pinned, harness)) entries.push([harness, cfg.model, 'model']);
+        }
       }
       for (const [harness, value, field] of entries) {
         const problem = modelProblem(harness, value);

@@ -204,4 +204,114 @@ describe('memB install gates (python preflight, vbs guard, WebUI pins)', () => {
         assert.match(WEBUI_PINS, /"fastapi>=0\.110,<1"/);
         assert.match(WEBUI_PINS, /"uvicorn>=0\.29,<1"/);
     });
+
+    test('pickPython on win32 falls back to the py launcher (-3) when only py is installed', () => {
+        const run = (cmd, args) => {
+            if (cmd === 'py' && args.join(' ') === '-3 --version') return 'Python 3.12.4';
+            throw new Error('not found');
+        };
+        const res = pickPython(undefined, { home: noHome, platform: 'win32', run });
+        assert.equal(res.cmd, 'py');
+        assert.deepEqual(res.args, ['-3']);
+        assert.deepEqual(res.version, [3, 12]);
+    });
+
+    test('pickPython on win32 prefers python and uses no launcher args', () => {
+        const res = pickPython(undefined, { home: noHome, platform: 'win32', run: (cmd, args) => {
+            if (cmd === 'python' && args.join(' ') === '--version') return 'Python 3.11.9';
+            throw new Error('not found');
+        } });
+        assert.equal(res.cmd, 'python');
+        assert.deepEqual(res.args, []);
+    });
+
+    test('pickPython on win32 rejects an old py launcher interpreter', () => {
+        const run = (cmd, args) => (cmd === 'py' && args.join(' ') === '-3 --version' ? 'Python 3.9.13' : (() => { throw new Error('not found'); })());
+        assert.equal(pickPython(undefined, { home: noHome, platform: 'win32', run }), null);
+    });
+
+    test('membPreflight probes uv through the injected run seam, not the real uv', () => {
+        const calls = [];
+        const run = (cmd, args) => {
+            calls.push([cmd, args.join(' ')]);
+            if (/uv/.test(cmd) && args[0] === '--version') return 'uv 0.7.0';
+            throw new Error('missing');
+        };
+        const res = membPreflight({ home: noHome, platform: 'darwin', run });
+        assert.equal(res.ok, true);
+        assert.ok(calls.some(([cmd, a]) => /uv/.test(cmd) && a === '--version'), 'uv --version went through the seam');
+    });
+
+    test('assertVbsSafe also refuses cmd metacharacters used by the .bat wrappers', () => {
+        for (const bad of ['C:\\50%off', 'C:\\a&b', 'C:\\a|b', 'C:\\a^b']) {
+            assert.throws(() => assertVbsSafe(bad), /metacharacter/, bad);
+        }
+    });
+
+    test('resolveAgentConfig warns once per concrete antigravity id and stays silent for tiers', () => {
+        const { resolveAgentConfig } = require(path.join(REPO, 'installer.js'));
+        const { log } = require('@clack/prompts');
+        const original = log.warn;
+        const warnings = [];
+        log.warn = (msg) => warnings.push(String(msg));
+        try {
+            const cfg = { ut_agent: { models: { antigravity: 'gemini-9-concrete-id' } } };
+            assert.equal(resolveAgentConfig('ut-agent', 'antigravity', cfg).model, 'gemini-9-concrete-id');
+            resolveAgentConfig('ut-agent', 'antigravity', cfg);
+            resolveAgentConfig('ut-agent', 'antigravity', { ut_agent: { models: { antigravity: 'flash' } } });
+        } finally {
+            log.warn = original;
+        }
+        const hits = warnings.filter((w) => w.includes('gemini-9-concrete-id') || w.includes('agy documents only'));
+        assert.equal(hits.length, 1, warnings.join('\n'));
+    });
+});
+
+describe('installMemB daemon gate (isolated HOME child process, macOS only)', () => {
+    const { spawnSync } = require('child_process');
+    const fs = require('fs');
+    const os = require('os');
+    const script = `
+        const fs = require('fs'); const path = require('path');
+        const inst = require(${JSON.stringify(path.join(REPO, 'installer.js'))});
+        const M = process.env.MEMB_DIR;
+        fs.mkdirSync(path.join(M, '.venv', 'bin'), { recursive: true });
+        fs.writeFileSync(path.join(M, '.venv', 'bin', 'python'), '');
+        fs.writeFileSync(path.join(M, 'requirements.txt'), 'pydantic\\n');
+        fs.mkdirSync(path.join(M, 'src', 'backend'), { recursive: true });
+        fs.writeFileSync(path.join(M, 'src', 'backend', 'server.py'), '');
+        fs.mkdirSync(path.join(process.env.HOME, 'Library', 'LaunchAgents'), { recursive: true });
+        const mode = process.env.MODE;
+        inst.installMemB(false, {
+            membDir: M,
+            download: () => true,
+            installDeja: async () => {},
+            ensureVenv: () => ({ viaUv: false }),
+            reconcile: () => ({ status: 'ok' }),
+            runPip: (cmd) => (mode === 'pins-fail' && cmd.includes('fastapi') ? false : true),
+        }).then((ok) => console.log('RESULT ' + JSON.stringify(ok)));
+    `;
+    const runChild = (mode) => {
+        const home = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-memb-home-'));
+        const membDir = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-memb-dir-'));
+        const res = spawnSync(process.execPath, ['-e', script], {
+            encoding: 'utf8',
+            env: { ...process.env, HOME: home, MEMB_DIR: membDir, MODE: mode, AOS_TEST_SANDBOX: '1' },
+            timeout: 120000,
+        });
+        const plist = path.join(home, 'Library', 'LaunchAgents', 'com.bdb.memb.webui.plist');
+        return { out: `${res.stdout}\n${res.stderr}`, plist: fs.existsSync(plist), home, membDir };
+    };
+
+    test('dependency repair failure skips the WebUI daemon with a warning', { skip: process.platform !== 'darwin' }, () => {
+        const r = runChild('repair-fail');
+        assert.match(r.out, /memB WebUI daemon skipped: dependency repair failed/);
+        assert.equal(r.plist, false, 'no LaunchAgent written when membOk is false');
+    });
+
+    test('a failed WebUI pins install warns and does not throw', { skip: process.platform !== 'darwin' }, () => {
+        const r = runChild('pins-fail');
+        assert.match(r.out, /memB WebUI fastapi\/uvicorn install failed/);
+        assert.equal(r.plist, true, 'daemon still registered when the import check is not failing');
+    });
 });

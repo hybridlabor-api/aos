@@ -77,6 +77,22 @@ describe('antigravity model policy', () => {
         assert.notStrictEqual(modelProblem('antigravity', 'pro 1'), null);
         assert.notStrictEqual(modelProblem('antigravity', 5), null);
     });
+    test('a concrete id resolves verbatim for agy, with only the warning', () => {
+        const p = { architect: { models: { antigravity: 'gemini-3.8-flash-high' } } };
+        assert.strictEqual(resolveAgentConfig('architect', 'antigravity', p).model, 'gemini-3.8-flash-high');
+        assert.notStrictEqual(modelWarning('antigravity', 'gemini-3.8-flash-high'), null);
+    });
+});
+
+describe('model value errors win over unknown-harness errors', () => {
+    const { modelProblem } = require('../lib/agent-models.js');
+    test('a null or non-string value reports the value, even for an unknown harness', () => {
+        assert.match(modelProblem('cursor', null), /non-empty string/);
+        assert.match(modelProblem('cursor', 5), /non-empty string/);
+    });
+    test('a valid value on an unknown harness reports the harness', () => {
+        assert.match(modelProblem('cursor', 'x'), /unknown harness/);
+    });
 });
 
 describe('compilers write a model only for an override', () => {
