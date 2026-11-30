@@ -76,8 +76,18 @@
         },
         {
           "type": "json",
+          "path": "plugins/bdb-aos-design/.claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
           "path": ".claude-plugin/marketplace.json",
           "jsonpath": "$.plugins[4].version"
+        },
+        {
+          "type": "json",
+          "path": ".claude-plugin/marketplace.json",
+          "jsonpath": "$.plugins[5].version"
         }
       ],
       "versioning": "always-bump-patch"

@@ -10,6 +10,18 @@ Every manifest referenced here is in this repository; versions are stamped to
 | Antigravity (agy) | root [`plugin.json`](../plugin.json) at the plugin root | `agy plugin install <local plugin directory>` (the CLI takes a local directory only; GitHub `owner/repo` is not an accepted target) — normally run by the AOS installer (`npx -y @hybridlabor-api/aos@latest`) or `node <aos-pkg>/lib/agy-plugin-install.js` | `~/.gemini/config/plugins/bdb-aos/` | re-run the installer (it re-stages and re-installs when the version differs), then `agy plugin enable bdb-aos` if needed |
 | OpenCode | [`.opencode/plugins/bdb-aos.js`](../.opencode/plugins/bdb-aos.js) | copy the plugin file into `.opencode/plugins/` (project) or `~/.config/opencode/plugins/` (global), or list an npm package under `plugin` in `opencode.json` | loaded at startup from the plugin directory | overwrite the file with the new version's copy |
 
+## Design plugin (`bdb-aos-design`)
+
+A separate Claude Code plugin with the design skills and one entry command, `/design`,
+which hands the request to the `design-router` skill. Install it next to `bdb-aos`:
+
+- `claude plugin install bdb-aos-design@bdb-marketplace`
+
+Its skills (`design-router`, `design-matrix`, `apple-design-rules`, `scroll-beat-kit`,
+`design-spells`, `creative-direction`, `godmode-ui-ux`) are generated copies: the source of
+truth stays in `skills/`. After editing a source skill, run `npm run build:design-plugin`;
+`npm test` fails with `--check` while the copies are stale.
+
 Notes on what was verified and what was not:
 
 - **Claude Code** (`https://code.claude.com/docs/en/plugin-marketplaces`): a marketplace is a `.claude-plugin/marketplace.json` with `name`, `owner` and a `plugins` array; relative `source` paths are written from the marketplace root and must not contain `..`; install id is `<plugin-name>@<marketplace-name>`; the entry name and the plugin's manifest name must match. The exact update-command semantics (`plugin update`, `marketplace update`) come from this repo's own measured `lib/plugin-migration.js` notes, not the docs page.

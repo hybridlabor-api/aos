@@ -18,6 +18,7 @@ const manifests = [
   'plugins/bdb-aos-sessions/.claude-plugin/plugin.json',
   'plugins/bdb-aos-alert/.claude-plugin/plugin.json',
   'plugins/bdb-aos-control/.claude-plugin/plugin.json',
+  'plugins/bdb-aos-design/.claude-plugin/plugin.json',
   '.codex-plugin/plugin.json',
   'plugins/bdb-aos-codex/.codex-plugin/plugin.json',
   '.agents/plugins/marketplace.json',

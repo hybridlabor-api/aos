@@ -37,6 +37,12 @@
       "source": "./plugins/bdb-aos-control",
       "description": "AOS Control mod for Claude Code: unified cockpit for fleet, pipeline, git worktree stages and AOS settings",
       "version": "5.4.8"
+    },
+    {
+      "name": "bdb-aos-design",
+      "source": "./plugins/bdb-aos-design",
+      "description": "Design skills for Claude Code behind one /design entry: router, design matrix, motion, scroll stories, Apple-style rules and verification",
+      "version": "5.4.8"
     }
   ]
 }
