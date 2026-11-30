@@ -24,7 +24,7 @@ Generate high-converting landing pages from a product description. Output comple
 
 ## Core Capabilities
 
-- 5 hero section variants (centered, split, gradient, video-bg, minimal)
+- 5 hero section variants (centered, split, gradient, video-bg, minimal); pick by brief, not by default
 - Feature sections (grid, alternating, cards with icons)
 - Pricing tables (2–4 tiers with feature lists and toggle)
 - FAQ accordion with schema markup
@@ -93,40 +93,32 @@ Copy framework: PAS | AIDA | BAB
 
 ---
 
-## Representative Component: Hero (Centered Gradient — Dark SaaS)
+## Default Hero Guidance (purpose-led)
 
-Use this as the structural template for all hero variants. Swap layout classes, gradient direction, and image placement for split, video-bg, and minimal variants.
+Build the first screen from what the product does. Do not start from a template.
+
+- **Headline:** the outcome for a named audience, in the product's own terms. Copy comes from the chosen framework and the brief.
+- **Visual:** the product itself (real UI, screenshot, or the physical object). Decoration does not count as the visual.
+- **Action:** one primary action, at most one secondary. Label it with the outcome, not "Learn more".
+- **Layout:** pick from the brief (split, left-aligned, full-bleed media, minimal). Centered-everything is allowed only when the brief asks for it.
+- **Color:** take colors from the project's tokens or the brief. No default violet or purple gradient, no gradient blobs as the background.
+- **Bans:** the Anti-Slop rules in `godmode-ui-ux` apply to every hero. For tokens, brand direction and layout decisions, follow `godmode-ui-ux`; route the design task through `design-router`.
 
 ```tsx
-export function HeroCentered() {
+export function HeroSplit() {
   return (
-    <section className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gray-950 px-4 text-center">
-      <div className="absolute inset-0 bg-gradient-to-b from-violet-900/20 to-transparent" />
-      <div className="pointer-events-none absolute -top-40 left-1/2 h-[600px] w-[600px] -translate-x-1/2 rounded-full bg-violet-600/20 blur-3xl" />
-      <div className="relative z-10 max-w-4xl">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-violet-500/30 bg-violet-500/10 px-4 py-1.5 text-sm text-violet-300">
-          <span className="h-1.5 w-1.5 rounded-full bg-violet-400" />
-          Now in public beta
-        </div>
-        <h1 className="mb-6 text-5xl font-bold tracking-tight text-white md:text-7xl">
-          Ship faster.<br />
-          <span className="bg-gradient-to-r from-violet-400 to-pink-400 bg-clip-text text-transparent">
-            Break less.
-          </span>
+    <section className="grid min-h-[80svh] items-center gap-12 bg-background px-4 py-16 text-foreground lg:grid-cols-2 lg:px-8">
+      <div className="max-w-xl">
+        <h1 className="mb-6 text-4xl font-semibold tracking-tight sm:text-5xl">
+          {/* Outcome headline from the brief */}
         </h1>
-        <p className="mx-auto mb-10 max-w-2xl text-xl text-gray-400">
-          The deployment platform that catches errors before your users do.
-          Zero config. Instant rollbacks. Real-time monitoring.
+        <p className="mb-8 text-lg text-muted-foreground">
+          {/* One sentence: what it does, for whom */}
         </p>
-        <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-center">
-          <Button size="lg" className="bg-violet-600 text-white hover:bg-violet-500 px-8">
-            Start free trial
-          </Button>
-          <Button size="lg" variant="outline" className="border-gray-700 text-gray-300">
-            See how it works →
-          </Button>
-        </div>
-        <p className="mt-4 text-sm text-gray-500">No credit card required · 14-day free trial</p>
+        <Button size="lg">{/* One clear action */}</Button>
+      </div>
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border bg-muted">
+        {/* Product visual, with explicit width and height on any <Image> */}
       </div>
     </section>
   )

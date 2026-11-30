@@ -854,3 +854,15 @@ Attribution: the skills below are adapted from google-gemini/demolab, licensed u
 - `skills/global_config/gemini-frontend-design/SKILL.md`: adapted from upstream `skills/gemini-frontend-design/SKILL.md`, condensed and made brand-neutral. Shipped as an opt-in pack (`frontend-design-opt-in` in `lib/skill-packs.json`), not in any default pack.
 
 The `deep-research` skill contains merged ideas from demolab deep-research in rewritten form, not verbatim text. The Apache License 2.0 text for demolab sits in `skills/global_config/gemini-frontend-design/LICENSE`.
+
+---
+
+## buildwithomar/scroll-beat-kit
+
+- **Upstream:** <https://github.com/buildwithomar/scroll-beat-kit> (kit version 1.1.0 per upstream `manifest.json`)
+- **License:** MIT (full text in `skills/global_config/scroll-beat-kit/LICENSE`)
+- **Copyright:** Copyright (c) 2026 Omar Farook (@buildwithomar)
+
+Discrepancy: the upstream `manifest.json` declares `"license": "community"` and `"owner": "buildwithomar"`, while the upstream `LICENSE` file is MIT. This notice follows the LICENSE file, which governs. Which of the two the author intended is unverified.
+
+`skills/global_config/scroll-beat-kit/SKILL.md` is written in our own words from the upstream `RESOURCE.md` and `README.md`. `skills/global_config/scroll-beat-kit/assets/template/` is a copy of the upstream `template/` folder (engine, gallery, scripts, docs, templates) with no edits; the default brand stays the neutral wireframe. The upstream `manifest.json`, `README.md`, `RESOURCE.md` at the kit root, `CHANGELOG.md` and `icon.svg` are not vendored.

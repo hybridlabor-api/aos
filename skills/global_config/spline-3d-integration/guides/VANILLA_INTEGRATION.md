@@ -13,17 +13,17 @@ No npm required. Just add to HTML. Supports lazy loading, transparent background
 <script type="module" src="https://unpkg.com/@splinetool/viewer/build/spline-viewer.js"></script>
 
 <!-- Basic embed -->
-<spline-viewer url="https://prod.spline.design/REPLACE_ME/scene.splinecode"></spline-viewer>
+<spline-viewer url="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode"></spline-viewer>
 
 <!-- With mouse-following interactivity (e.g. cursor-tracking robots) -->
 <spline-viewer
-  url="https://prod.spline.design/REPLACE_ME/scene.splinecode"
+  url="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode"
   events-target="global">
 </spline-viewer>
 
 <!-- Transparent background -->
 <spline-viewer
-  url="https://prod.spline.design/REPLACE_ME/scene.splinecode"
+  url="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode"
   background="transparent">
 </spline-viewer>
 ```
@@ -42,7 +42,7 @@ npm install @splinetool/runtime
 Or via CDN (no install):
 ```html
 <script type="module">
-  import { Application } from 'https://unpkg.com/@splinetool/runtime@latest/build/runtime.module.js';
+  import { Application } from 'https://unpkg.com/@splinetool/runtime@<pin-current-version>/build/runtime.module.js';
   // ... rest of your code
 </script>
 ```
@@ -54,7 +54,7 @@ import { Application } from '@splinetool/runtime';
 const canvas = document.getElementById('canvas3d');
 const spline = new Application(canvas);
 
-spline.load('https://prod.spline.design/REPLACE_ME/scene.splinecode').then(() => {
+spline.load('https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode').then(() => {
   console.log('Scene loaded');
 });
 ```
@@ -144,7 +144,7 @@ The most common use case — Spline scene behind all content.
   <!-- Spline background -->
   <div class="spline-bg">
     <spline-viewer
-      url="https://prod.spline.design/REPLACE_ME/scene.splinecode"
+      url="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode"
       events-target="global"
       style="width:100%; height:100%;">
     </spline-viewer>
@@ -196,7 +196,7 @@ The most common use case — Spline scene behind all content.
 Add to `<head>` to start fetching the scene file before scripts run:
 
 ```html
-<link rel="preload" href="https://prod.spline.design/REPLACE_ME/scene.splinecode" as="fetch" crossorigin>
+<link rel="preload" href="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode" as="fetch" crossorigin>
 ```
 
 See [PERFORMANCE.md](PERFORMANCE.md) for full optimization strategy.

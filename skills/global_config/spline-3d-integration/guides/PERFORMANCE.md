@@ -44,7 +44,7 @@ Go through these before writing any embed code:
 ### 1. Preload the scene file
 Add to `<head>` to start fetching before scripts execute:
 ```html
-<link rel="preload" href="https://prod.spline.design/REPLACE_ME/scene.splinecode" as="fetch" crossorigin>
+<link rel="preload" href="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode" as="fetch" crossorigin>
 ```
 
 ### 2. Show a fallback while loading

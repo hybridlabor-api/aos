@@ -139,7 +139,11 @@
         "schema-markup",
         "geo-fundamentals",
         "programmatic-seo",
-        "copywriting"
+        "copywriting",
+        "design-router",
+        "design-matrix",
+        "apple-design-rules",
+        "scroll-beat-kit"
       ]
     },
     "app-dev": {
@@ -177,7 +181,8 @@
         "bdb-deploy",
         "golive",
         "vercel-deployment",
-        "cloudflare-workers-expert"
+        "cloudflare-workers-expert",
+        "shouldiship"
       ]
     },
     "stacks": {
@@ -254,7 +259,8 @@
         "reverse-engineer-anything",
         "bdbhtmlmanueldocs",
         "documentation",
-        "readme"
+        "readme",
+        "i-have-adhd"
       ]
     },
     "hardware": {
@@ -294,7 +300,8 @@
         "apify-lead-generation",
         "apify-ultimate-scraper",
         "firecrawl",
-        "firecrawl-sdk"
+        "firecrawl-sdk",
+        "aos-validate"
       ]
     },
     "frontend-design-opt-in": {

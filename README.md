@@ -1172,7 +1172,7 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 </details>
 
 <details>
-<summary><b>Skills (230)</b></summary>
+<summary><b>Skills (234)</b></summary>
 
 <details>
 <summary><b>library (85)</b></summary>
@@ -1392,6 +1392,33 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 </details>
 
 <details>
+<summary><b>design-ui-ux (19)</b></summary>
+
+| Skill | What it does |
+|---|---|
+| `apple-design-rules` | Calm, native, precise UI rules for web and app screens. |
+| `bdb-ui-library` | Component and motion-icon lookup for UI work. |
+| `bdb-visual-edit` | Edit source from an element the human points at in a running local dev app. |
+| `bdbdesignpro` | Animation engine choice, motion tokens, scroll effects, micro-interactions, motion accessibility. |
+| `creative-direction` | Use before UI/UX, motion, visual identity or campaign work to find the insight and the idea, then hand one brief to godmode-ui-ux, prototype or bdbdesignpro. |
+| `design-matrix` | Design matrix: a brand-neutral UI brief (tokens, contrast, states, motion, voice, checks) made before building UI. |
+| `design-router` | Route design work to 1 to 3 matching design skills by direction. |
+| `design-spells` | Curated micro-interactions, delightful animations, and subtle design details. |
+| `editable-design` | Fixed-canvas editable visual designs: posters, marketing graphics, covers, menus, banners, social cards. |
+| `frontend-dev-guidelines` | Senior frontend engineering under strict architectural and performance standards. |
+| `gemini-frontend-design` | Design polished websites and web apps fitted to the brief, covering opening screen, color, type, imagery, motion and a screenshot check. |
+| `godmode-ui-ux` | Lead Frontend Designer and UI Engineer. |
+| `live-preview-canvas` | Local HTML mock with a built-in feedback layer for visual comments. |
+| `scroll-beat-kit` | Build scroll-driven pinned stories with four beats for scroll story, pinned scroll sections, beat or scroll-driven product story. |
+| `senior-frontend` | React components, Next.js performance, accessibility, frontend code quality. |
+| `shadcn` | Add, customize, and troubleshoot shadcn/ui components. |
+| `tailwind-patterns` | Tailwind CSS v4, CSS-first configuration, container queries, design token architecture. |
+| `ui-ux-pro-max` | Comprehensive design guide for web and mobile applications. |
+| `ux-persuasion-engineer` | Behavioral UX: choice architecture, friction audits, commitment design, without coercion. |
+
+</details>
+
+<details>
 <summary><b>media-eventtech (19)</b></summary>
 
 | Skill | What it does |
@@ -1415,29 +1442,6 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 | `mcp-manage` | Check capabilities and guide use of specialized MCP servers like Unreal, Rhino, DaVinci, or TouchDesigner. |
 | `spline-3d-integration` | Interactive 3D scenes from Spline.design in web projects. |
 | `threejs-skills` | Create 3D scenes, interactive experiences, and visual effects using Three.js. |
-
-</details>
-
-<details>
-<summary><b>design-ui-ux (15)</b></summary>
-
-| Skill | What it does |
-|---|---|
-| `bdb-ui-library` | Component and motion-icon lookup for UI work. |
-| `bdb-visual-edit` | Edit source from an element the human points at in a running local dev app. |
-| `bdbdesignpro` | Animation engine choice, motion tokens, scroll effects, micro-interactions, motion accessibility. |
-| `creative-direction` | Use before UI/UX, motion, visual identity or campaign work to find the insight and the idea, then hand one brief to godmode-ui-ux, prototype or bdbdesignpro. |
-| `design-spells` | Curated micro-interactions, delightful animations, and subtle design details. |
-| `editable-design` | Fixed-canvas editable visual designs: posters, marketing graphics, covers, menus, banners, social cards. |
-| `frontend-dev-guidelines` | Senior frontend engineering under strict architectural and performance standards. |
-| `gemini-frontend-design` | Design polished websites and web apps fitted to the brief, covering opening screen, color, type, imagery, motion and a screenshot check. |
-| `godmode-ui-ux` | Lead Frontend Designer and UI Engineer. |
-| `live-preview-canvas` | Local HTML mock with a built-in feedback layer for visual comments. |
-| `senior-frontend` | React components, Next.js performance, accessibility, frontend code quality. |
-| `shadcn` | Add, customize, and troubleshoot shadcn/ui components. |
-| `tailwind-patterns` | Tailwind CSS v4, CSS-first configuration, container queries, design token architecture. |
-| `ui-ux-pro-max` | Comprehensive design guide for web and mobile applications. |
-| `ux-persuasion-engineer` | Behavioral UX: choice architecture, friction audits, commitment design, without coercion. |
 
 </details>
 

@@ -73,6 +73,10 @@ https://prod.spline.design/XXXXXXXXXXXXXXXX/scene.splinecode
 - ✅ Disable **Page Scroll**, **Zoom**, **Pan** if those aren't needed (reduces hijacking risk)
 - ✅ Click **Generate Draft** or **Promote to Production** after any settings change — the URL does NOT auto-update
 
+**Placeholders in this skill's examples:**
+- `YOUR_SPLINE_SCENE_ID` — replace with the scene ID from the Code Export URL above.
+- `<pin-current-version>` — replace with the current `@splinetool/runtime` release from the npm registry before use. The version was not verified when this skill was written, so no version is pinned here.
+
 ---
 
 ## STEP 3 — Read the Relevant Guide

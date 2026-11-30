@@ -221,10 +221,12 @@ Use this skill when configuring Tailwind v4, using CSS-first theme and design to
 
 | Pattern | Classes |
 |---------|---------|
-| All properties | `transition-all duration-200` |
-| Specific | `transition-colors duration-150` |
-| With easing | `ease-out` or `ease-in-out` |
-| Hover effect | `hover:scale-105 transition-transform` |
+| Colors | `transition-colors duration-200 ease-out motion-reduce:transition-none` |
+| Opacity | `transition-opacity duration-200 ease-out motion-reduce:transition-none` |
+| Transform | `transition-transform duration-300 ease-out motion-reduce:transition-none` |
+| Hover (no layout shift) | `hover:bg-primary/90 transition-colors duration-150 ease-out motion-reduce:transition-none` |
+
+> **Avoid:** `transition-all` (animates every property, including layout) and `hover:scale-*` (shifts neighbouring layout). Use specific properties within 140–300ms (`duration-150`, `duration-200`, `duration-300`) with `ease-out`, and keep `motion-reduce:transition-none` on every animated element.
 
 ---
 

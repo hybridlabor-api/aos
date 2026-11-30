@@ -286,6 +286,7 @@ Channel attribution is **inherently imperfect** — most attendees meet several 
 - **apify-ultimate-scraper** — AI-driven data extraction from 55+ Actors across all major platforms. This skill automatically selects the best Actor for your task.
 - **firecrawl** — Search, scrape and interact with the web via the Firecrawl CLI. Use when the user wants to search the web, scrape or crawl a URL, or interact with pages needing clicks or logins. Not for local files, git or deploys.
 - **firecrawl-sdk** — Integrates the Firecrawl SDK into product code. Covers setup with FIRECRAWL_API_KEY, /scrape, /search, /interact. Use for app code, not agent scraping.
+- **aos-validate** — Validate an idea before building: problem, audience, competitors, riskiest assumptions, cheapest test, go or no-go. Use when: validate idea, is this worth building, pitch check, competitors.
 
 **Install:** `aos store install --pack business`
 <!-- aos:pack-index:end -->

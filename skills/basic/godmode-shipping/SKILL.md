@@ -137,6 +137,7 @@ The release report is not a deployment. If the user wants the product live on th
 - **golive** — Ship app from repo to production on user accounts. Auth, payments, email, DNS. Approval gates, verification evidence.
 - **vercel-deployment** — Expert knowledge for deploying to Vercel with Next.js
 - **cloudflare-workers-expert** — Expert in Cloudflare Workers and the Edge Computing ecosystem. Covers Wrangler, KV, D1, Durable Objects, and R2 storage.
+- **shouldiship** — Go-live readiness verdict (ship, hold or no) with checklist evidence. Use when: should I ship, ready to release, go live check.
 
 **Install:** `aos store install --pack app-dev`
 <!-- aos:pack-index:end -->

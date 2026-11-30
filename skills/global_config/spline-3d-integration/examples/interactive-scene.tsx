@@ -8,7 +8,7 @@ import { useRef, useState, useCallback } from 'react';
 import Spline from '@splinetool/react-spline';
 import type { Application } from '@splinetool/runtime';
 
-const SCENE_URL = 'https://prod.spline.design/REPLACE_ME/scene.splinecode';
+const SCENE_URL = 'https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode';
 
 export default function InteractiveScene() {
   const splineApp = useRef<Application>();

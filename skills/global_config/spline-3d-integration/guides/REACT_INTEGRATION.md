@@ -16,7 +16,7 @@ import Spline from '@splinetool/react-spline';
 export default function App() {
   return (
     <div style={{ width: '100%', height: '100vh' }}>
-      <Spline scene="https://prod.spline.design/REPLACE_ME/scene.splinecode" />
+      <Spline scene="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode" />
     </div>
   );
 }
@@ -45,7 +45,7 @@ export default function App() {
   return (
     <div>
       <Spline
-        scene="https://prod.spline.design/REPLACE_ME/scene.splinecode"
+        scene="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode"
         onLoad={onLoad}
         onMouseDown={onSplineEvent}
       />
@@ -65,7 +65,7 @@ const Spline = lazy(() => import('@splinetool/react-spline'));
 export default function Hero() {
   return (
     <Suspense fallback={<div style={{ background: 'var(--background, #000)', width: '100%', height: '100vh' }} />}>
-      <Spline scene="https://prod.spline.design/REPLACE_ME/scene.splinecode" />
+      <Spline scene="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode" />
     </Suspense>
   );
 }
@@ -86,7 +86,7 @@ import Spline from '@splinetool/react-spline/next';
 
 export default function Page() {
   return (
-    <Spline scene="https://prod.spline.design/REPLACE_ME/scene.splinecode" />
+    <Spline scene="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode" />
   );
 }
 ```
@@ -102,7 +102,7 @@ const Spline = dynamic(() => import('@splinetool/react-spline/next'), {
 });
 
 export default function Page() {
-  return <Spline scene="https://prod.spline.design/REPLACE_ME/scene.splinecode" />;
+  return <Spline scene="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode" />;
 }
 ```
 
@@ -118,7 +118,7 @@ npm install @splinetool/vue-spline
 ```vue
 <template>
   <Spline
-    scene="https://prod.spline.design/REPLACE_ME/scene.splinecode"
+    scene="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode"
     @spline-loaded="onLoaded"
     @mouseDown="onClick"
   />
@@ -172,7 +172,7 @@ export default function HeroSection() {
       {/* Spline scene — only load on capable devices */}
       {!isMobile && !isLowEnd && (
         <Spline
-          scene="https://prod.spline.design/REPLACE_ME/scene.splinecode"
+          scene="https://prod.spline.design/YOUR_SPLINE_SCENE_ID/scene.splinecode"
           onLoad={() => setLoaded(true)}
           style={{
             position: 'absolute',
