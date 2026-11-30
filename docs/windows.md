@@ -73,11 +73,8 @@ Paths are relative to `%USERPROFILE%` (shown as `~`).
 ```powershell
 aos-doctor            # checks the install, hooks, gateway and memory
 aos-doctor --json     # same, machine readable
-aos services status   # memB, OpenWiki, gateway, hub, plan-canvas
 aos hub status
 ```
-
-For a single project, run `/aos-project-init` inside it (or `aos project init --files` for the files only); its doctor checks `AGENTS.md`, the `CLAUDE.md`, `RULES.md` and `CODEX.md` pointers, `openwiki/` and `.openwikiignore`.
 
 ## Troubleshooting
 
@@ -85,6 +82,5 @@ For a single project, run `/aos-project-init` inside it (or `aos project init --
 |---|---|
 | `memB needs Python 3.10-3.14` | No usable interpreter and no uv. `winget install astral-sh.uv`, open a new terminal, run `aos package install memb`. |
 | `cannot start uv: ENOENT` from an MCP server | uv is not installed, or installed outside the folders listed above. Install it with winget or put its folder on PATH. |
-| memB WebUI (port 8088) does not answer | Re-run `aos package install memb` and read the warnings it prints; `aos services status` shows whether memB is up. |
-| `Codex plugin: plugin list FAILED (... failed to load configuration)` | Codex cannot read its own `config.toml`. Run `codex plugin list` yourself, fix the entry it names, then `aos update`. |
+| memB WebUI (port 8088) does not answer | Re-run `aos package install memb` and read the warnings it prints. |
 | Status line shows `?` instead of glyphs | The console code page is not UTF-8. Run `chcp 65001` and use Windows Terminal. |

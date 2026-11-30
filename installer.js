@@ -485,7 +485,7 @@ const MEMB_MAX_PYTHON = [3, 14];
 const CLAUDE_POINTER_LINE = '**See [AGENTS.md](AGENTS.md) for the definitive rules — they apply to all harnesses.**';
 const CLAUDE_POINTER = `# AOS Rules\n\n${CLAUDE_POINTER_LINE}\n`;
 const CLAUDE_PREFIX = '**Read [AGENTS.md](AGENTS.md) first.**\n\n';
-const MEMB_PYTHON_FIX = 'memB needs Python 3.10-3.14 (3.12 or 3.13 recommended); install uv (https://docs.astral.sh/uv/) or python 3.12, then run: aos package install memb';
+const MEMB_PYTHON_FIX = 'memB needs Python >= 3.10; install uv (https://docs.astral.sh/uv/) or python 3.12, then run: aos package install memb';
 const parsePyVersion = (s) => { const m = /(\d+)\.(\d+)(?:\.\d+)?/.exec(String(s || '')); return m ? [Number(m[1]), Number(m[2])] : null; };
 const pyAtLeast = (v, min) => Boolean(v) && (v[0] > min[0] || (v[0] === min[0] && v[1] >= min[1]));
 const pyAtMost = (v, max) => Boolean(v) && (v[0] < max[0] || (v[0] === max[0] && v[1] <= max[1]));
@@ -507,7 +507,7 @@ function pickPython(min = MEMB_MIN_PYTHON, opts = {}) {
     const home = opts.home || homeDir;
     const win = (opts.platform || process.platform) === 'win32';
     const run = opts.run || ((cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10000, windowsHide: true }));
-    const names = win ? ['python'] : ['python3.13', 'python3.12', 'python3.11', 'python3.14', 'python3.10', 'python3'];
+    const names = win ? ['python'] : ['python3.13', 'python3.12', 'python3.11', 'python3.10', 'python3'];
     const dirs = win ? [] : ['/opt/homebrew/bin', '/usr/local/bin', path.join(home, '.local', 'bin')];
     if (!win) {
         try {
@@ -529,7 +529,7 @@ function pickPython(min = MEMB_MIN_PYTHON, opts = {}) {
         for (const cmd of [name, ...dirs.map((d) => path.join(d, name))]) {
             try {
                 const v = parsePyVersion(run(cmd, ['--version']));
-                if (pyAtLeast(v, min) && pyAtMost(v, MEMB_MAX_PYTHON)) return { cmd, version: v };
+                if (pyAtLeast(v, min) && (!win || pyAtMost(v, MEMB_MAX_PYTHON))) return { cmd, version: v };
             } catch (e) { /* not there */ }
         }
     }
@@ -560,8 +560,8 @@ function ensurePythonVenv(dir, opts = {}) {
         log.step(`[memb] existing venv base Python is missing; rebuilding ${path.join(dir, '.venv')}.`);
     } else if (fs.existsSync(venvPy)) {
         const v = venvPyVersion(dir);
-        if (!v || (pyAtLeast(v, MEMB_MIN_PYTHON) && pyAtMost(v, MEMB_MAX_PYTHON))) return { created: false };
-        log.step(`[memb] existing venv uses Python ${v.join('.')}; rebuilding with Python ${MEMB_MIN_PYTHON.join('.')}-${MEMB_MAX_PYTHON.join('.')}.`);
+        if (!v || pyAtLeast(v, MEMB_MIN_PYTHON)) return { created: false };
+        log.step(`[memb] existing venv uses Python ${v.join('.')}; rebuilding with Python >= ${MEMB_MIN_PYTHON.join('.')}.`);
     }
     const rawRun = opts.run || ((cmd, args, o) => execFileSync(cmd, args, { stdio: ['ignore', 'ignore', 'pipe'], cwd: dir, windowsHide: true, ...o }));
     // A running python.exe of this venv (e.g. the memB MCP server a session started) locks it on Windows: stop it and retry.
