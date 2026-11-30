@@ -108,7 +108,7 @@ The release report is not a deployment. If the user wants the product live on th
 - **api-design-principles** — Master REST and GraphQL API design principles to build intuitive, scalable, and maintainable APIs that delight developers and stand the test of time.
 - **test-driven-development** — Use when implementing any feature or bugfix, before writing implementation code
 - **systematic-debugging** — Use when encountering any bug, test failure, or unexpected behavior, before proposing fixes
-- **clean-code** — This skill embodies the principles of \"Clean Code\" by Robert C. Martin (Uncle Bob). Use it to transform \"code that works\" into \"code that is clean.\"
+- **clean-code** — Applies Clean Code principles by Robert C. Martin to make working code clean. Use when refactoring for readability.
 - **concise-planning** — Use when a user asks for a plan for a coding task, to generate a clear, actionable, and atomic checklist.
 - **planning-with-files** — Work like Manus: Use persistent markdown files as your \"working memory on disk.\"
 - **subagent-driven-development** — Dispatch a fresh subagent per task: implementation plans with independent tasks, two-stage review each: spec compliance, then quality.
@@ -118,7 +118,7 @@ The release report is not a deployment. If the user wants the product live on th
 - **architect-review** — Master software architect specializing in modern architecture
 - **bdb-security-audit** — Comprehensive security auditing, diff analysis, defensive checklists, and vulnerability testing.
 - **bdbresilience** — CI/CD error recovery, distributed file-based locking, diagnostic triage and GO-gate resilience for BDB Agent OS multi-agent pipelines.
-- **bdb-shipping-skill** — Pre-flight shipping decisions: problem-framing, one/two-way door classification, ADR logging, outcome loop. Complements godmode-shipping and bdbresilience.
+- **bdb-shipping-skill** — Pre-flight shipping decisions covering problem framing, one/two-way door classification and ADR logging. Use before a ship decision.
 - **webapp-testing** — To test local web applications, write native Python Playwright scripts.
 - **playwright-skill** — Use when a task needs custom Playwright code: end-to-end testing, scraping a JS-rendered page, or driving a browser interactively via a universal executor.
 - **github** — Use the `gh` CLI for issues, pull requests, Actions runs, and GitHub API queries.
@@ -127,7 +127,7 @@ The release report is not a deployment. If the user wants the product live on th
 - **github-actions-generator** — Create, generate, or scaffold GitHub Actions workflows, action.yml, or .github/workflows CI/CD pipelines.
 - **github-actions-validator** — Validate, lint, audit, fix GitHub Actions workflows (.github/workflows).
 - **requesting-code-review** — Use when completing tasks, implementing major features, or before merging to verify work meets requirements
-- **two-axis-code-review** — Two-axis review since a fixed point: Standards (repo standards) and Spec (matches the issue) in parallel sub-agents. Use to review a branch, PR or WIP changes.
+- **two-axis-code-review** — Reviews a branch, PR or WIP on two axes in parallel, for repo standards and issue spec. Use for PR or branch review.
 - **simplify-code** — Review a diff for clarity and safe simplifications, then optionally apply low-risk fixes.
 - **pr-recap** — Visual recap page for a PR or git range: changed-files tree, per-file notes, verified table, risks, before/after images. Local review aid, never posts.
 - **typescript-pro** — Master TypeScript with advanced types, generics, and strict type safety. Handles complex type systems, decorators, and enterprise-grade patterns.

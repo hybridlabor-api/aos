@@ -66,7 +66,7 @@ npx -y @hybridlabor-api/aos@latest
 <sub>As skills usam o formato aberto <a href="https://agentskills.io">Agent Skills</a> (<code>SKILL.md</code>). O AOS instala-as para <b>Claude Code, Google Antigravity, Codex CLI, OpenCode, Cursor, Windsurf, Roo Code / Cline, Aider e a AOS CLI</b>, para que todos se comportem da mesma forma.</sub>
 
 <p align="center">
-  <img src="docs/assets/readme/architecture-hero.svg" alt="Como o AOS se encaixa: nove harnesses alimentam um kernel de 270 skills, 46 subagents, gate hooks e 21 servidores MCP, que move três pipelines, mensagens de sessão para sessão e ferramentas locais, com o GO gate à frente de cada comando de release" width="100%">
+  <img src="docs/assets/readme/architecture-hero.svg" alt="Como o AOS se encaixa: nove harnesses alimentam um kernel de 270 skills, 48 subagents, gate hooks e 21 servidores MCP, que move três pipelines, mensagens de sessão para sessão e ferramentas locais, com o GO gate à frente de cada comando de release" width="100%">
 </p>
 
 </div>
@@ -108,7 +108,7 @@ O loop tem seis passos:
 <table>
 <tr>
 <td width="33%" valign="top">🎯 <b>Skills</b><br/>270 skills curadas em oito categorias, descobertas por cada harness como <code>&lt;name&gt;/SKILL.md</code>.<br/>→ <a href="#skills-de-um-relance">Skills de um relance</a></td>
-<td width="33%" valign="top">👥 <b>Subagents</b><br/>46 subagents: Architect, TechLead, Reviewer, Godmodes e revisores especializados.<br/>→ <a href="#o-dispatcher-graph">O dispatcher graph</a></td>
+<td width="33%" valign="top">👥 <b>Subagents</b><br/>48 subagents: Architect, TechLead, Reviewer, Godmodes e revisores especializados.<br/>→ <a href="#o-dispatcher-graph">O dispatcher graph</a></td>
 <td width="33%" valign="top">🔌 <b>Servidores MCP</b><br/>21 servidores para software criativo, controlo do SO, memória e delegação entre harnesses.<br/>→ <a href="#servidores-mcp">Servidores MCP</a></td>
 </tr>
 <tr>
@@ -124,7 +124,7 @@ O loop tem seis passos:
 <td width="20%" valign="top"><b>Design</b><br/>• Sistema de design UI/UX e brand discovery<br/>• Landing pages, redesigns de apps, Plan Canvas</td>
 <td width="20%" valign="top"><b>Gestão</b><br/>• Orçamentos, faturas, controlo de budget<br/>• Crew sheets, planeamento de eventos, meeting actions</td>
 <td width="20%" valign="top"><b>Builds à medida</b><br/>• Design de PCB e caixas OpenSCAD<br/>• Assets 3D, Rhino, modelação Blender</td>
-<td width="20%" valign="top"><b>Dev geral</b><br/>• Backend, frontend, testes e shipping<br/>• 46 subagents, três pipelines, skills de biblioteca</td>
+<td width="20%" valign="top"><b>Dev geral</b><br/>• Backend, frontend, testes e shipping<br/>• 48 subagents, três pipelines, skills de biblioteca</td>
 </tr>
 </table>
 
@@ -1066,7 +1066,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 </details>
 
 <details>
-<summary><b>Skills (226)</b></summary>
+<summary><b>Skills (230)</b></summary>
 
 <details>
 <summary><b>library (85)</b></summary>
@@ -1162,7 +1162,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 </details>
 
 <details>
-<summary><b>engineering-method (55)</b></summary>
+<summary><b>engineering-method (56)</b></summary>
 
 | Skill | What it does |
 |---|---|
@@ -1206,6 +1206,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 | `read-the-damn-docs` | Read the docs before implementing, integrating, upgrading, or debugging anything third-party. |
 | `requesting-code-review` | Verify work meets requirements after completing tasks or before merging. |
 | `reverse-engineer-anything` | Reverse engineer native, managed, Electron/JS, packaged, firmware, and browser targets with REA. |
+| `shouldiship` | Go-live readiness verdict (ship, hold or no) with checklist evidence. |
 | `simplify-code` | Review a diff for clarity and safe simplifications, then optionally apply low-risk fixes. |
 | `software-architecture` | Guide for quality-focused software architecture. |
 | `subagent-driven-development` | Execute implementation plans with independent tasks in the current session. |
@@ -1225,7 +1226,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 </details>
 
 <details>
-<summary><b>bdb-core (51)</b></summary>
+<summary><b>bdb-core (52)</b></summary>
 
 | Skill | What it does |
 |---|---|
@@ -1262,6 +1263,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 | `factory-human-digest` | Experimental workflow for summarizing work that still needs human judgment. |
 | `find-skill` | Find which AOS skill in the library fits a task, by searching it. |
 | `gogate` | Show or explain the AOS go-gate mode (hard, soft, off) and the time-limited grants of this session. |
+| `i-have-adhd` | Short, direct answers for users who say they have ADHD, ask for short answers, tl;dr, too long, or feel overwhelmed. |
 | `instinct-export` | Use when the user wants to share or back up learned instincts — validates the local instincts file, allowlists the six known fields, strips secrets and home-... |
 | `instinct-import` | Use when the user brings an exported instincts JSON to merge into the local store — treats trigger and action as inert data, validates every entry against th... |
 | `instinct-status` | Use when the user wants to see what learned instincts exist, their confidence scores and how current they are — reads the local instincts file under ~/.aos/i... |
@@ -1311,7 +1313,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 </details>
 
 <details>
-<summary><b>design-ui-ux (14)</b></summary>
+<summary><b>design-ui-ux (15)</b></summary>
 
 | Skill | What it does |
 |---|---|
@@ -1322,6 +1324,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 | `design-spells` | Curated micro-interactions, delightful animations, and subtle design details. |
 | `editable-design` | Fixed-canvas editable visual designs: posters, marketing graphics, covers, menus, banners, social cards. |
 | `frontend-dev-guidelines` | Senior frontend engineering under strict architectural and performance standards. |
+| `gemini-frontend-design` | Design polished websites and web apps fitted to the brief, covering opening screen, color, type, imagery, motion and a screenshot check. |
 | `godmode-ui-ux` | Lead Frontend Designer and UI Engineer. |
 | `live-preview-canvas` | Local HTML mock with a built-in feedback layer for visual comments. |
 | `senior-frontend` | React components, Next.js performance, accessibility, frontend code quality. |
@@ -1329,6 +1332,15 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 | `tailwind-patterns` | Tailwind CSS v4, CSS-first configuration, container queries, design token architecture. |
 | `ui-ux-pro-max` | Comprehensive design guide for web and mobile applications. |
 | `ux-persuasion-engineer` | Behavioral UX: choice architecture, friction audits, commitment design, without coercion. |
+
+</details>
+
+<details>
+<summary><b>business-ops (1)</b></summary>
+
+| Skill | What it does |
+|---|---|
+| `aos-validate` | Validate an idea before building: problem, audience, competitors, riskiest assumptions, cheapest test, go or no-go. |
 
 </details>
 
@@ -1399,18 +1411,20 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 </details>
 
 <details>
-<summary><b>Subagents (46)</b></summary>
+<summary><b>Subagents (48)</b></summary>
 
 | Agent | What it does |
 |---|---|
 | `advisor` | Read-only second opinion at the three advisor call points: verdict and at most 10 findings, never writes. |
 | `architect` | Turns the user's goal into a system plan. |
+| `billing-stripe` | Stripe billing specialist: products, prices, checkout, subscriptions, webhooks, test-mode checks. |
 | `code-reviewer` | Independent read-only general code reviewer: code health, architecture boundaries, edge cases, error handling, and maintainability. |
 | `comment-analyzer` | Independent read-only code comment analyzer: documentation drift, comment accuracy, security disclosures, and comment hygiene. |
 | `cpp-reviewer` | Independent read-only C++ code reviewer: memory safety, modern C++ idioms, concurrency, and performance for `.cpp`/`.hpp`/`.cc`/`.h` changes. |
 | `csharp-reviewer` | Independent read-only C#/.NET code reviewer: .NET conventions, async patterns, security, nullable reference types, EF Core. |
 | `database-reviewer` | PostgreSQL specialist for query optimization, schema design, security, and performance. |
 | `devils-advocate` | Argues against the plan or diff under review: hunts unstated assumptions, missing failure modes, and the case where the proposed approach is the wrong one. |
+| `devops-deploy` | DevOps specialist: server and cloud deploys, CI pipelines, rollback, env and secret handling. |
 | `django-reviewer` | Independent read-only Django code reviewer: ORM query efficiency, security, transactions, view architecture, and migrations. |
 | `event-manager-assistant` | Event production planning assistant: run of show, technical riders, crew plans, schedules and budgets, load-in planning, and vendor lists. |
 | `fastapi-reviewer` | Independent read-only FastAPI code reviewer: async route correctness, Pydantic schemas, dependency injection, and API design. |

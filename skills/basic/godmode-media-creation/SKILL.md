@@ -231,7 +231,7 @@ Never claim a skill was loaded when it was not.
 - **bdb-after-effects-mcp** — Utilizes the After Effects MCP servers (after-effects-mcp and ae-mcp) to create compositions, layers, masks, keyframe animations, and run ExtendScript.
 - **bdb-adobe-suite-mcp** — Automate Photoshop, Illustrator, Premiere Pro and After Effects via the Adobe Suite MCP servers (ExtendScript and UXP WebSocket bridges).
 - **bdb-davinci-mcp** — Utilizes the DaVinci Resolve MCP servers to control timeline editing, media analysis, color grading, and Fusion/Fairlight scripting.
-- **bdb-blender-mcp** — Utilizes the Blender MCP server and addon to build 3D assets, apply materials, inspect scenes, and script bpy.
+- **bdb-blender-mcp** — Drives Blender via a Blender MCP server. Inspects scenes and runs bpy code. Use for Blender scene work from an agent.
 - **brag** — Turn the project website into a launch video with Hyperframes. Use when someone says /brag or wants a video to showcase a shipment.
 - **design-spells** — Use when adding curated micro-interactions, delightful animations, and subtle design details that add magic and personality to web and mobile apps.
 - **live-preview-canvas** — A prototyping skill that generates a local HTML mock with a built-in feedback layer, allowing users to drop visual comments (red dots) for UI fixes.
