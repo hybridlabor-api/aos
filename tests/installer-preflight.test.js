@@ -205,24 +205,24 @@ describe('memB install gates (python preflight, vbs guard, WebUI pins)', () => {
         assert.match(WEBUI_PINS, /"uvicorn>=0\.29,<1"/);
     });
 
-    test('pickPython on win32 falls back to the py launcher (-3) when only py is installed', () => {
+    test('pickPython on win32 uses the interpreter path from py -0p when only the launcher is installed', () => {
         const run = (cmd, args) => {
-            if (cmd === 'py' && args.join(' ') === '-3 --version') return 'Python 3.12.4';
+            if (cmd === 'py' && args.join(' ') === '-0p') return ' -V:3.12 *   C:\\Python312\\python.exe\r\n';
             throw new Error('not found');
         };
         const res = pickPython(undefined, { home: noHome, platform: 'win32', run });
-        assert.equal(res.cmd, 'py');
-        assert.deepEqual(res.args, ['-3']);
+        assert.equal(res.cmd, 'C:\\Python312\\python.exe');
         assert.deepEqual(res.version, [3, 12]);
     });
 
-    test('pickPython on win32 prefers python and uses no launcher args', () => {
-        const res = pickPython(undefined, { home: noHome, platform: 'win32', run: (cmd, args) => {
-            if (cmd === 'python' && args.join(' ') === '--version') return 'Python 3.11.9';
+    test('pickPython on win32 skips a 3.15 launcher default and picks the supported minor', () => {
+        const run = (cmd, args) => {
+            if (cmd === 'py' && args.join(' ') === '-0p') return ' -V:3.15 *   C:\\Python315\\python.exe\r\n -V:3.13     C:\\Python313\\python.exe\r\n';
             throw new Error('not found');
-        } });
-        assert.equal(res.cmd, 'python');
-        assert.deepEqual(res.args, []);
+        };
+        const res = pickPython(undefined, { home: noHome, platform: 'win32', run });
+        assert.equal(res.cmd, 'C:\\Python313\\python.exe');
+        assert.deepEqual(res.version, [3, 13]);
     });
 
     test('pickPython on win32 rejects an old py launcher interpreter', () => {

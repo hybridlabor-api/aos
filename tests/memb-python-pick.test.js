@@ -105,3 +105,22 @@ describe('installMemB venv interpreter guard', () => {
         assert.ok(out.join('\n').includes(venvPy), 'warning names the missing interpreter path');
     });
 });
+
+describe('pickPython: Python range and Windows launcher', () => {
+    test('win32 prefers 3.13 from a single `py -0p` listing over a 3.15 default', () => {
+        const calls = [];
+        const run = (cmd, args) => {
+            calls.push([cmd, ...args].join(' '));
+            if (cmd === 'py' && args[0] === '-0p') return ' -V:3.15 *        C:\\Python315\\python.exe\r\n -V:3.13          C:\\Python313\\python.exe\r\n -V:3.12          C:\\Python312\\python.exe\r\n';
+            throw new Error('ENOENT');
+        };
+        const r = pickPython([3, 10], { home: tmp(), run, platform: 'win32' });
+        assert.equal(r.cmd, 'C:\\Python313\\python.exe');
+        assert.deepEqual(r.version, [3, 13]);
+        assert.deepEqual(calls, ['py -0p'], 'one launcher call');
+    });
+    test('win32 with only python 3.15 -> null so uv can install 3.12', () => {
+        const run = (cmd) => { if (cmd === 'python') return 'Python 3.15.0'; throw new Error('ENOENT'); };
+        assert.equal(pickPython([3, 10], { home: tmp(), run, platform: 'win32' }), null);
+    });
+});

@@ -460,7 +460,8 @@ function findUv(home = homeDir, platform = process.platform) {
     const dirs = win
         ? [path.join(home, '.local', 'bin'), path.join(home, '.cargo', 'bin'),
            path.join(process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local'), 'Programs', 'uv'),
-           path.join(process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local'), 'uv', 'bin')]
+           path.join(process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local'), 'uv', 'bin'),
+           ...require('./lib/cli-spawn.js').wingetUvDirs({ LOCALAPPDATA: process.env.LOCALAPPDATA || path.join(home, 'AppData', 'Local') })]
         : [path.join(home, '.local', 'bin'), path.join(home, '.cargo', 'bin'), '/opt/homebrew/bin', '/usr/local/bin'];
     if (!win) {
         try {
@@ -478,6 +479,8 @@ let _uvBin;
 const uvBin = () => (_uvBin === undefined ? (_uvBin = findUv()) : _uvBin) || 'uv';
 
 const MEMB_MIN_PYTHON = [3, 10];
+// onnxruntime (memB) ships no wheels past cp314; a newer default Python must not be picked.
+const MEMB_MAX_PYTHON = [3, 14];
 // ~/CLAUDE.md as the installer writes it: the whole file when it was empty, else this line in front of the user's text.
 const CLAUDE_POINTER_LINE = '**See [AGENTS.md](AGENTS.md) for the definitive rules — they apply to all harnesses.**';
 const CLAUDE_POINTER = `# AOS Rules\n\n${CLAUDE_POINTER_LINE}\n`;
@@ -501,6 +504,19 @@ function membPreflight(opts = {}) {
     return hasUv ? { ok: true } : { ok: false, reason: 'no Python >= 3.10 and no uv on PATH' };
 }
 
+const pyAtMost = (v, max) => Boolean(v) && (v[0] < max[0] || (v[0] === max[0] && v[1] <= max[1]));
+
+// `py -0p` lines look like ` -V:3.13 *   C:\Python313\python.exe` (or ` -3.12-64   C:\...\python.exe`): version and executable path of each runtime.
+function parsePyLauncherList(out) {
+    const res = [];
+    for (const line of String(out || '').split(/\r?\n/)) {
+        const v = /-(?:V:)?(?:[A-Za-z]+\/)?(\d+)\.(\d+)/.exec(line);
+        const p = /([A-Za-z]:\\.*?\.exe)\s*$/i.exec(line);
+        if (v && p) res.push({ version: [Number(v[1]), Number(v[2])], exe: p[1] });
+    }
+    return res;
+}
+
 // First interpreter that is >= min: versioned names (newest first) before plain python3, PATH before the usual install dirs.
 // Windows has no versioned names: `python` first, then the `py` launcher (`py -3`), which is often the only one present.
 // opts.run(cmd, args) -> stdout (throws if the command is missing) is a test seam.
@@ -517,14 +533,23 @@ function pickPython(min = MEMB_MIN_PYTHON, opts = {}) {
             for (const v of fs.readdirSync(base)) dirs.push(path.join(base, v, 'bin'));
         } catch (e) { /* no user Python dir */ }
     }
-    const probes = win
-        ? [{ cmd: 'python', args: [] }, { cmd: 'py', args: ['-3'] }]
-        : names.flatMap((name) => [name, ...dirs.map((d) => path.join(d, name))].map((cmd) => ({ cmd, args: [] })));
-    for (const { cmd, args } of probes) {
+    if (win) {
+        // py launcher: one `py -0p` call lists every registered runtime; best-supported minor first, so a 3.15 default never wins over 3.13.
         try {
-            const v = parsePyVersion(run(cmd, [...args, '--version']));
-            if (pyAtLeast(v, min)) return { cmd, args, version: v };
-        } catch (e) { /* not there */ }
+            const found = parsePyLauncherList(run('py', ['-0p']));
+            for (const minor of [13, 12, 11, 14, 10]) {
+                const hit = found.find((f) => f.version[1] === minor);
+                if (hit && pyAtLeast(hit.version, min) && pyAtMost(hit.version, MEMB_MAX_PYTHON)) return { cmd: hit.exe, version: hit.version };
+            }
+        } catch (e) { /* no py launcher */ }
+    }
+    for (const name of names) {
+        for (const cmd of [name, ...dirs.map((d) => path.join(d, name))]) {
+            try {
+                const v = parsePyVersion(run(cmd, ['--version']));
+                if (pyAtLeast(v, min) && (!win || pyAtMost(v, MEMB_MAX_PYTHON))) return { cmd, version: v };
+            } catch (e) { /* not there */ }
+        }
     }
     return null;
 }
@@ -8901,6 +8926,9 @@ async function main() {
         process.exitCode = await require('./lib/v5/menu').menu(module.exports, v5Options(true, true));
         return;
     }
+
+    // Read-only; warnings with the fixing command, never a stop. No-op off Windows.
+    require('./lib/win-preflight').reportWinPreflight({}, log);
 
     // A -y reinstall re-merges every hook: never silently re-enable a gate the user removed by hand.
     await gateReenableStep({ ask: gateReenableAsk() });

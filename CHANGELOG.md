@@ -1,5 +1,26 @@
 # Changelog
 
+## [5.4.9](https://github.com/hybridlabor-api/aos/compare/v5.4.8...v5.4.9) (2026-12-01)
+
+
+### Bug Fixes
+
+* **windows:** memB Python 3.10-3.14 selection via the py launcher, winget uv discovery, Windows install and setup guide
+* **windows:** install preflight that names the fix before installing; winget tool folders on the gateway upstream PATH
+* **memory:** nightly memB ingest scheduled on Windows via schtasks (optional `taskName` for tests; job not yet verified to fire at 03:30)
+* **go-gate:** strip USER_SETTINGS_CHANGE from Antigravity user text; read created_at and step_index from the agy transcript
+* **bdb-aos-control:** fall back to USERPROFILE when HOME is unset on Windows
+* **plan-canvas:** serve the artifact SDK to Firefox so the annotate toolbar appears
+* **project-init:** keep openwiki/ out of the .openwikiignore template
+
+### Documentation
+
+* **gogate:** document Antigravity transcript modes and the go-grant status caveat
+
+### Tests
+
+* **ci:** baseline gogate and project-init scan findings
+
 ## [5.4.8](https://github.com/hybridlabor-api/aos/compare/v5.4.7...v5.4.8) (2026-11-09)
 
 
