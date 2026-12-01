@@ -10,6 +10,7 @@ const { pathToFileURL } = require('node:url');
 
 const ROOT = path.join(__dirname, '..');
 const ROUTER_JSON = path.join(ROOT, 'config', 'router.json');
+const AGY_MODELS = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'agy-models.json'), 'utf8'));
 const DISPATCH = path.join(ROOT, '.claude', 'workflows', 'fabric-dispatch.mjs');
 
 const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'router-route-test-'));
@@ -234,13 +235,14 @@ describe('Route Resolution (routeFor)', () => {
   });
 
   test('context overrides for target and model', () => {
+    const agyModel = AGY_MODELS.models.flash_medium;
     const resOverride = routeFor('architect', {
       table,
       target: 'agy',
-      model: 'gemini-3.8-flash',
+      model: agyModel,
     });
     assert.strictEqual(resOverride.target, 'agy');
-    assert.strictEqual(resOverride.model, 'gemini-3.8-flash');
+    assert.strictEqual(resOverride.model, agyModel);
     assert.match(resOverride.reason, /target override via ctx/);
   });
 

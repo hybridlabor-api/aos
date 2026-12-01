@@ -1,0 +1,12 @@
+{
+  "_comment": "Centralized default model IDs for agy (Antigravity CLI). Referenced by mcsc rulebook, docs, and tests. The ids below were carried over from the earlier hard-coded values and are NOT verified against `agy models`; the observed catalog is in docs/agy-coverage.md.",
+  "models": {
+    "flash_medium": "gemini-3.8-flash-medium",
+    "flash_high": "gemini-3.8-flash-high"
+  },
+  "roles": {
+    "media_generation": "gemini-3.8-flash-medium",
+    "fast_coding": "gemini-3.8-flash-medium",
+    "deep_research": "gemini-3.8-flash-high"
+  }
+}

@@ -9,6 +9,7 @@ const os = require('os');
 const { spawnSync } = require('child_process');
 
 const BIN = path.join(__dirname, '..', 'bin', 'aos-acp.mjs');
+const AGY_MODELS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'agy-models.json'), 'utf8'));
 // A #! script is not spawnable on Windows, and spawn('agy') would then find a real agy.exe on PATH and run it.
 const noFakeAgy = process.platform === 'win32' && 'the fake agy is a #! script';
 
@@ -52,11 +53,12 @@ const readLog = () => fs.readFileSync(path.join(home, '.aos', 'acp', 'w1.jsonl')
 
 describe('aos-acp agy', () => {
   test('default (deny) runs read-only plan mode, prints the answer, logs start/text/done, closes stdin', { skip: noFakeAgy }, () => {
-    const r = run(['--model', 'gemini-3.8-flash-medium']);
+    const agyModel = AGY_MODELS.models.flash_medium;
+    const r = run(['--model', agyModel]);
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /FAKE-ANSWER/);
     const a = argv();
-    assert.deepEqual(a.slice(0, 2), ['--model', 'gemini-3.8-flash-medium']);
+    assert.deepEqual(a.slice(0, 2), ['--model', agyModel]);
     assert.ok(a.includes('--mode') && a[a.indexOf('--mode') + 1] === 'plan');
     assert.equal(a[a.indexOf('--print-timeout') + 1], '900s');
     assert.equal(a[a.indexOf('--output-format') + 1], 'json');

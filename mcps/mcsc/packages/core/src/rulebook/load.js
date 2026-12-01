@@ -8,6 +8,47 @@
 import { load as parseYaml } from 'js-yaml';
 import { readFile } from 'node:fs/promises';
 
+const AGY_MODELS_URL = new URL('../../../../../../config/agy-models.json', import.meta.url);
+const FALLBACK_AGY_MODELS = {
+  models: {
+    flash_medium: 'gemini-3.8-flash-medium',
+    flash_high: 'gemini-3.8-flash-high',
+  },
+  roles: {
+    media_generation: 'gemini-3.8-flash-medium',
+    fast_coding: 'gemini-3.8-flash-medium',
+    deep_research: 'gemini-3.8-flash-high',
+  },
+};
+
+async function loadAgyModels() {
+  try {
+    const raw = await readFile(AGY_MODELS_URL, 'utf8');
+    const parsed = JSON.parse(raw);
+    return {
+      models: { ...FALLBACK_AGY_MODELS.models, ...(parsed.models || {}) },
+      roles: { ...FALLBACK_AGY_MODELS.roles, ...(parsed.roles || {}) },
+    };
+  } catch (_) {
+    return FALLBACK_AGY_MODELS;
+  }
+}
+
+function resolveAgyPlaceholders(rule, agyModels) {
+  if (!rule || !Array.isArray(rule.candidates)) return rule;
+  return {
+    ...rule,
+    candidates: rule.candidates.map((candidate) => {
+      if (!candidate || typeof candidate.model !== 'string') return candidate;
+      const m = candidate.model.match(/^\$\{agy\.([a-z0-9_]+)\}$/i);
+      if (!m) return candidate;
+      const key = m[1];
+      const resolved = agyModels.roles[key] || agyModels.models[key];
+      return resolved ? { ...candidate, model: resolved } : candidate;
+    }),
+  };
+}
+
 /**
  * Load and merge the rulebook YAML files.
  *
@@ -18,13 +59,16 @@ import { readFile } from 'node:fs/promises';
  *   disabled ids removed, and unknown ids appended.
  */
 export async function loadRulebook({ defaultsPath, overridePath }) {
-  const defaultsContent = await readFile(defaultsPath, 'utf8');
+  const [defaultsContent, agyModels] = await Promise.all([
+    readFile(defaultsPath, 'utf8'),
+    loadAgyModels(),
+  ]);
   const defaultsYaml = parseYaml(defaultsContent);
 
   // Build a Map keyed by rule id for O(1) lookups and whole-rule replace
   const merged = new Map();
   for (const rule of defaultsYaml.rules || []) {
-    merged.set(rule.id, rule);
+    merged.set(rule.id, resolveAgyPlaceholders(rule, agyModels));
   }
 
   // Apply override layer
@@ -42,7 +86,7 @@ export async function loadRulebook({ defaultsPath, overridePath }) {
       // Whole-rule replace by id (Map#set both replaces a known id and
       // appends an unknown one — no deep-merging of candidate arrays).
       for (const rule of overrideYaml.rules || []) {
-        merged.set(rule.id, rule);
+        merged.set(rule.id, resolveAgyPlaceholders(rule, agyModels));
       }
     } catch (_) {
       // If override file doesn't exist or can't be parsed, keep defaults as-is

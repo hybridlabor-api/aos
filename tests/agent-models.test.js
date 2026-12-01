@@ -61,6 +61,22 @@ describe('agent model resolution', () => {
     test('a tier is not a model', () => {
         assert.strictEqual(resolveAgentConfig('architect', 'claude', { architect: { tier: 'reasoning_max' } }).model, null);
     });
+
+    test('modelProblem accepts valid antigravity model IDs and modelWarning warns on non-tier IDs', () => {
+        const { AGY_DOCUMENTED, modelProblem, modelWarning } = require('../lib/agent-models.js');
+        assert.deepStrictEqual(AGY_DOCUMENTED, ['inherit', 'flash', 'pro']);
+        for (const tier of AGY_DOCUMENTED) {
+            assert.strictEqual(modelProblem('antigravity', tier, { strictAgy: true }), null);
+            assert.strictEqual(modelWarning('antigravity', tier), null);
+        }
+        assert.strictEqual(modelProblem('antigravity', 'gemini-4-neon-high', { strictAgy: true }), null);
+        const w = modelWarning('antigravity', 'gemini-4-neon-high');
+        assert.match(w, /inherit\|flash\|pro/);
+        assert.match(w, /docs\/agent-models\.md/);
+        assert.strictEqual(modelWarning('claude', 'opus'), null);
+        assert.strictEqual(modelWarning('antigravity', ''), null);
+        assert.notStrictEqual(modelProblem('antigravity', 'bad model', { strictAgy: true }), null);
+    });
 });
 
 describe('antigravity model policy', () => {

@@ -12,13 +12,13 @@ rules:
   - id: media-generation
     match: {task_type: [image-gen, video-gen, media]}
     candidates:
-      - {cli: agy, model: "gemini-3.8-flash-medium"}
+      - {cli: agy, model: "${agy.media_generation}"}
       - {cli: native}
 
   - id: fast-coding
     match: {task_type: [boilerplate, quick-check, scaffold, mechanical-edit]}
     candidates:
-      - {cli: agy, model: "gemini-3.8-flash-medium"}
+      - {cli: agy, model: "${agy.fast_coding}"}
       - {cli: opencode, model_select: {provider: opencode, prefer: [free]}}
       - {cli: native}
 
@@ -26,7 +26,7 @@ rules:
   - id: deep-research
     match: {task_type: [research, web-search, docs-survey]}
     candidates:
-      - {cli: agy, model: "gemini-3.8-flash-high"}
+      - {cli: agy, model: "${agy.deep_research}"}
       - {cli: opencode, model_select: {provider: opencode, prefer: [free], match: "*gemini*"}}
       - {cli: native}
 
