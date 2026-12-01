@@ -59,14 +59,14 @@ test('every ECC reviewer exists in agents/ and .claude/agents/ and the copies ar
     }
 });
 
-test('frontmatter: name equals the file name, description present, exactly `tools: Read, Grep, Glob`', () => {
+test('frontmatter: name equals the file name, description present, exactly `tools: [Read, Grep, Glob]`', () => {
     for (const slug of ECC_REVIEWERS) {
         const text = fs.readFileSync(path.join(ROOT, 'agents', `${slug}.md`), 'utf8');
         const { fm } = body(text);
         const name = fm.match(/^name: (.+)$/m);
         assert.ok(name && name[1] === slug, `${slug}: frontmatter name equals file name`);
         assert.match(fm, /^description: "/m, `${slug}: quoted description present`);
-        assert.ok(fm.match(/^tools: (.+)$/m)?.[1] === 'Read, Grep, Glob', `${slug}: exactly the read-only tools line`);
+        assert.ok(fm.match(/^tools: (.+)$/m)?.[1] === '[Read, Grep, Glob]', `${slug}: exactly the read-only tools line`);
         assert.ok(!/^model:/m.test(fm), `${slug}: upstream model line dropped`);
         assert.ok(!/^allowed-tools:/m.test(fm), `${slug}: no allowed-tools`);
     }

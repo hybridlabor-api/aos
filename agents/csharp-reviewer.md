@@ -1,6 +1,6 @@
 ---
 name: csharp-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only C#/.NET reviewer: async, nullable refs, security, EF Core. Use when reviewing .cs changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/csharp-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

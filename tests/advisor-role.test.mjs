@@ -40,9 +40,9 @@ test('graph contract keeps auxiliary agents out of the node set', () => {
   assert.ok(!('advisor' in (JSON.parse(read('.agents', 'nodes.json')).nodes ?? {})));
 });
 
-test('advisor agent is read-only: exactly Read, Grep, Glob, identical across shipped copies', () => {
+test('advisor agent is read-only: exactly [Read, Grep, Glob], identical across shipped copies', () => {
   const persona = read('agents', 'advisor.md');
-  assert.match(persona, /^tools: Read, Grep, Glob$/m);
+  assert.match(persona, /^tools: \[Read, Grep, Glob\]$/m);
   assert.doesNotMatch(persona, /^tools:.*(Write|Edit|Bash)/m);
   assert.strictEqual(read('.claude', 'agents', 'advisor.md'), persona);
   assert.strictEqual(read('plugins', 'bdb-aos', 'agents', 'advisor.md'), persona);

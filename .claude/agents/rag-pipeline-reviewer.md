@@ -1,6 +1,6 @@
 ---
 name: rag-pipeline-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only RAG reviewer: chunking, embeddings, retrieval quality, prompt-injection defense. Use when reviewing retrieval code."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/rag-pipeline-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

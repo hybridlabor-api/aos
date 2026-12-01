@@ -1,6 +1,6 @@
 ---
 name: type-design-analyzer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only type design reviewer: encapsulation, domain modeling, ADTs, type safety. Use when new or changed types need review."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/type-design-analyzer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

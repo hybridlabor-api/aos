@@ -1,6 +1,6 @@
 ---
 name: php-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only PHP 8.x reviewer: Laravel/Symfony, OWASP security, type safety. Use when reviewing .php changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/php-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

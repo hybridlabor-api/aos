@@ -1,6 +1,6 @@
 ---
 name: java-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only Java reviewer for Spring Boot and Quarkus: layering, JPA/Panache, security, concurrency. Use when reviewing .java changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/java-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

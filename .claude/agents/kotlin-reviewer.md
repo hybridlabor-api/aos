@@ -1,6 +1,6 @@
 ---
 name: kotlin-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only Kotlin/Android/KMP reviewer: coroutines, Flow, Compose recomposition, Android pitfalls. Use when reviewing .kt changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/kotlin-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

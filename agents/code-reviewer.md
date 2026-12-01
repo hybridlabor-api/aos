@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only general code reviewer: code health, architecture boundaries, edge cases, error handling. Use for any general diff review."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/code-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

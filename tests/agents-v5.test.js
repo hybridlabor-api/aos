@@ -73,9 +73,9 @@ test('personas keep the existing frontmatter pattern: name + quoted description,
     const existingKeys = new Set(existing.flatMap((slug) => frontmatter(fs.readFileSync(path.join(ROOT, '.claude', 'agents', `${slug}.md`), 'utf8')).keys));
     assert.ok(existingKeys.has('name') && existingKeys.has('description'));
     const READ_ONLY_TRIO = {
-        'devils-advocate': 'Read, Grep, Glob',
-        'reviewer-1': 'Read, Grep, Glob',
-        'reviewer-2': 'Read, Grep, Glob',
+        'devils-advocate': '[Read, Grep, Glob]',
+        'reviewer-1': '[Read, Grep, Glob]',
+        'reviewer-2': '[Read, Grep, Glob]',
     };
     for (const slug of [...NEW_AGENTS, ...existing]) {
         const text = fs.readFileSync(path.join(ROOT, '.claude', 'agents', `${slug}.md`), 'utf8');

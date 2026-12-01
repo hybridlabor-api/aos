@@ -1,6 +1,6 @@
 ---
 name: react-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only React reviewer: hooks, lifecycle, Next.js architecture, render performance, a11y. Use when reviewing React components."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/react-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

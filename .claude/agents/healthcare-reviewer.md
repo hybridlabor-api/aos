@@ -1,6 +1,6 @@
 ---
 name: healthcare-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only healthcare reviewer: HIPAA, PHI protection, medical data schemas, audit logging. Use when code handles patient data."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/healthcare-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

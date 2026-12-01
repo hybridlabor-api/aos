@@ -1,6 +1,6 @@
 ---
 name: fastapi-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only FastAPI reviewer: async routes, Pydantic schemas, dependency injection. Use when reviewing FastAPI endpoints."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/fastapi-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

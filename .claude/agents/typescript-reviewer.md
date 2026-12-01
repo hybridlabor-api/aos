@@ -1,6 +1,6 @@
 ---
 name: typescript-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only TS/JS reviewer: type safety, async, Node and web security. Use when reviewing .ts/.tsx/.js/.jsx changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/typescript-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

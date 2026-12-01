@@ -1,6 +1,6 @@
 ---
 name: mle-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only ML engineering reviewer: training pipelines, data leakage, inference latency, drift. Use when reviewing model code."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/mle-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

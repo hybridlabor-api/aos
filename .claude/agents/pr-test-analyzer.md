@@ -1,6 +1,6 @@
 ---
 name: pr-test-analyzer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only PR test reviewer: assertion strength, mock integrity, edge cases, flakiness. Use when judging PR test coverage."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/pr-test-analyzer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

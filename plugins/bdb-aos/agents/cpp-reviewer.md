@@ -1,6 +1,6 @@
 ---
 name: cpp-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only C++ reviewer: memory safety, modern idioms, concurrency, performance. Use when reviewing .cpp/.hpp/.cc/.h changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/cpp-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

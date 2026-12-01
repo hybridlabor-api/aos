@@ -1,6 +1,6 @@
 ---
 name: flutter-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only Flutter/Dart reviewer: widget lifecycle, state, rebuild performance. Use when reviewing .dart changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/flutter-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

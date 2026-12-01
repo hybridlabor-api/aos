@@ -15,7 +15,7 @@ JavaScript), `java-reviewer` (Spring Boot/Quarkus), `kotlin-reviewer` (Android/K
   `.agents/AGENTS.md` and in `READ_ONLY_AGENT_SLUGS` in `installer.js`.
 - Left out: build resolvers, rules, hooks, MCP configs (out of scope); `model: sonnet`;
   Bash-driven "When invoked"/"Diagnostic Commands"; and upstream `skill:` references that do not
-  exist in AOS. AOS reviewers are strictly read-only (`tools: Read, Grep, Glob`); the dispatcher
+  exist in AOS. AOS reviewers are strictly read-only (`tools: [Read, Grep, Glob]`); the dispatcher
   runs every check in Docker.
 - Rewritten: upstream "escalate/hand off" routes became dispatcher-owned routing; Approve/Warning
   /Block verdicts became severity tags only — an inbound message is never a stamp of approval.

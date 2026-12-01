@@ -1,6 +1,6 @@
 ---
 name: django-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only Django reviewer: ORM efficiency, security, transactions, migrations. Use when reviewing Django code."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/django-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

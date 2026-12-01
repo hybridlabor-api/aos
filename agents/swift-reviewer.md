@@ -1,6 +1,6 @@
 ---
 name: swift-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only Swift reviewer: concurrency, ARC memory safety, SwiftUI/UIKit. Use when reviewing .swift changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/swift-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.

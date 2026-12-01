@@ -1,6 +1,6 @@
 ---
 name: fsharp-reviewer
-tools: Read, Grep, Glob
+tools: [Read, Grep, Glob]
 description: "Read-only F# reviewer: functional purity, ADTs, async workflows, .NET interop. Use when reviewing .fs changes."
 ---
 Adapted from [affaan-m/ECC](https://github.com/affaan-m/ECC) `agents/fsharp-reviewer.md` ([MIT licence](https://github.com/affaan-m/ECC/blob/main/LICENSE)) — see `THIRD_PARTY_NOTICES.md`.
