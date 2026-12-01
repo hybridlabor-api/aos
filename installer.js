@@ -490,11 +490,7 @@ const WEBUI_PINS = '"fastapi>=0.110,<1" "uvicorn>=0.29,<1"';
 const MEMB_PYTHON_FIX ='memB needs Python >= 3.10; install uv (https://docs.astral.sh/uv/) or python 3.12, then run: aos package install memb';
 const parsePyVersion = (s) => { const m = /(\d+)\.(\d+)(?:\.\d+)?/.exec(String(s || '')); return m ? [Number(m[1]), Number(m[2])] : null; };
 const pyAtLeast = (v, min) => Boolean(v) && (v[0] > min[0] || (v[0] === min[0] && v[1] >= min[1]));
-// VBScript string literals end at a double quote, so such a path is refused rather than escaped.
-// The same paths also reach .bat wrappers, where % expands and & | ^ are cmd metacharacters.
-function assertVbsSafe(...values) {
-    for (const v of values) if (/["\r\n%&|^]/.test(String(v))) throw new Error(`path with a double quote, a cmd metacharacter (% & | ^) or a line break cannot go into a startup script: ${v}`);
-}
+const { assertVbsSafe } = require('./lib/vbs-safe');
 const defaultRun = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 10000, windowsHide: true });
 // memB is skipped, not failed, when neither a Python >= 3.10 nor uv is available (ensurePythonVenv can install 3.12 through uv).
 function membPreflight(opts = {}) {
