@@ -1,5 +1,29 @@
 # Changelog
 
+## [5.5.0](https://github.com/hybridlabor-api/aos/compare/v5.4.9...v5.5.0) (2026-12-01)
+
+
+### Features
+
+* **agents:** billing-stripe and devops-deploy agents (48 agents), task routing table in AGENTS.md, shorter agent and skill descriptions
+* **skills:** aos-validate, i-have-adhd, shouldiship, design-router, design-matrix, apple-design-rules, scroll-beat-kit and gemini-frontend-design (adapted from google-gemini/demolab, Apache-2.0)
+* **skills:** archify stack diagrams, anti-slop and DTCG references in godmode-ui-ux, council mode in plan-arbiter, deep-research budgets and primary sources, design-spells recipes, find-skill and ask-tim fallback, grill-me glossary
+* **plugin:** bdb-aos-design plugin with the design router, matrix, spells, scroll stories and a /design command
+* **agy:** central model config (config/agy-models.json, ids carried over and not verified against agy models); the model check warns instead of rejecting; agy plugin validate test when agy is installed
+* **doctor:** agent model override check for agy
+* **templates:** project templates under templates/project/
+
+### Bug Fixes
+
+* **agents:** write the tools field as a YAML list so agy loads all 48 agents (28 were skipped before)
+* **project-init:** rule blocks, pointers and .openwikiignore for new projects, hub service port follow-up and the codex plugin hint (held out of 5.4.9)
+* **windows:** one shared assertVbsSafe for the installer and the nightly memB job, stricter on cmd metacharacters; installer py launcher, daemon gate and .bat guard fixes
+
+### Known gaps
+
+* OpenCode 2.x is not supported yet (the OpenCode plugin is a V1 plugin); see docs
+* The agy plan-canvas command, an agy marketplace form and a live AgentTrail check on agy are open
+
 ## [5.4.9](https://github.com/hybridlabor-api/aos/compare/v5.4.8...v5.4.9) (2026-12-01)
 
 
