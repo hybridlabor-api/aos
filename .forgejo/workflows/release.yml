@@ -31,8 +31,8 @@ jobs:
       # prepack (scripts/build-shipped-hashes.mjs) needs every v* tag, so a full clone.
       - name: Checkout tag
         run: |
-          SERVER="${{ github.server_url }}"
-          git clone "${SERVER/https:\/\//https://oauth2:${{ github.token }}@}/${{ github.repository }}.git" src
+          URL=$(echo "${{ github.server_url }}/${{ github.repository }}.git" | sed "s#^https://#https://oauth2:${{ github.token }}@#")
+          git clone "$URL" src
           cd src && git checkout "refs/tags/$TAG"
 
       - name: Check tag matches package.json
