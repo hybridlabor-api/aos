@@ -1,0 +1,58 @@
+name: release
+
+# Publishes the tagged version to npm. Tag push v* = real publish.
+# Manual run: pick an existing tag; dry_run (default true) only runs `npm publish --dry-run`.
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag, e.g. v5.5.0'
+        required: true
+      dry_run:
+        description: 'true = npm publish --dry-run, false = publish'
+        default: 'true'
+
+jobs:
+  publish:
+    runs-on: netcup-build
+    timeout-minutes: 120
+    container:
+      image: node:24-bookworm
+    steps:
+      - name: Resolve tag
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z]+\.[0-9]+)?$' || { echo "invalid tag: $TAG"; exit 1; }
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      # prepack (scripts/build-shipped-hashes.mjs) needs every v* tag, so a full clone.
+      - name: Checkout tag
+        run: |
+          SERVER="${{ github.server_url }}"
+          git clone "${SERVER/https:\/\//https://oauth2:${{ github.token }}@}/${{ github.repository }}.git" src
+          cd src && git checkout "refs/tags/$TAG"
+
+      - name: Check tag matches package.json
+        working-directory: src
+        run: |
+          v=$(node -p "require('./package.json').version")
+          [ "v$v" = "$TAG" ] || { echo "package.json is $v, tag is $TAG"; exit 1; }
+
+      - name: Publish to npm
+        working-directory: src
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          DRY: ${{ inputs.dry_run || 'false' }}
+        run: |
+          echo "//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}" > ~/.npmrc
+          v=$(node -p "require('./package.json').version")
+          args="--access public"
+          [ "$DRY" = "true" ] && args="$args --dry-run"
+          # A prerelease (5.0.0-beta.1) goes to its own dist-tag (beta, rc), never to latest.
+          case "$v" in
+            *-*) npm publish $args --tag "$(echo "$v" | sed -E 's/^[^-]+-([A-Za-z]+).*/\1/')" ;;
+            *) npm publish $args ;;
+          esac
