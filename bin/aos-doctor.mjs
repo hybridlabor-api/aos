@@ -1010,10 +1010,23 @@ async function checkDaemonsAndModules() {
   }
 }
 
+// One cheap ps snapshot (no CPU sampling). Warning-only: a census problem or an unreadable ps never fails the run.
+async function checkResources() {
+  try {
+    const { runResources, formatByName } = await import('../lib/resources.mjs');
+    const r = await runResources({ sampleSec: 0, home: HOME });
+    const over = r.checks.filter((c) => c.status !== 'PASS');
+    add('resources', 'AOS processes & memory', !over.length,
+      `${r.summary.processes} processes, ${r.summary.rssMb} MB, ${r.summary.orphans} orphans, ${r.summary.duplicates} duplicate MCPs (${formatByName(r.summary.byName)})`,
+      over.length ? `Above target: ${over.map((c) => `${c.name} ${c.detail}`).join('; ')}. Run aos doctor --resources for details.` : '', true);
+    return r;
+  } catch { return null; }
+}
+
 function report() {
   if (JSON_OUT) {
     const ok = results.filter(r => !r.warningOnly).every(r => r.ok);
-    console.log(JSON.stringify({ ok, platform: process.platform, arch: process.arch, results }, null, 2));
+    console.log(JSON.stringify({ ok, platform: process.platform, arch: process.arch, results, resources }, null, 2));
     return;
   }
 
@@ -1211,6 +1224,7 @@ await checkHub();
 await checkA2aMatrix();
 await checkDaemonsAndModules();
 await checkGateway();
+const resources = await checkResources();
 report();
 
 const hasCriticalFails = results.some(r => !r.ok && !r.warningOnly);

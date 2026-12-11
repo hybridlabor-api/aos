@@ -96,6 +96,31 @@ test('evaluate: Windows fixture flags the server whose parent vanished; CPU is t
   assert.match(cpu.detail, /^10\.0%/);
 });
 
+test('evaluate: summary counts memB, mcsc, a2a, touchdesigner and rhino processes by name', () => {
+  const procs = parsePs(`  1 0 1 0:00.00 /sbin/launchd
+ 10 1 5000 0:01.00 node /Users/t/.agents/mcps/memb/server.js
+ 11 1 5000 0:01.00 node /Users/t/.agents/mcps/mcsc/index.js
+ 12 1 5000 0:01.00 node /Users/t/.agents/bin/aos-a2a.mjs serve --parent-pid 12
+ 13 1 5000 0:01.00 node /Users/t/.gemini/config/mcps/touchdesigner_mcp/cli.js
+ 14 1 5000 0:01.00 node /Users/t/.gemini/config/mcps/rhino_mcp/cli.js
+ 15 1 5000 0:01.00 node /Users/t/.gemini/config/mcps/rhino_mcp/other.js`);
+  const { summary } = evaluate({ procs });
+  assert.deepEqual(summary.byName, { memB: 1, mcsc: 1, a2a: 1, touchdesigner: 1, rhino: 2 });
+  assert.match(format({ checks: [], summary }), /By name: memB 1, mcsc 1, a2a 1, touchdesigner 1, rhino 2/);
+});
+
+test('default aos doctor --json carries a resources key and the census never fails the run', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const bin = fileURLToPath(new URL('../bin/aos-doctor.mjs', import.meta.url));
+  const home = (await import('node:fs')).mkdtempSync((await import('node:path')).join((await import('node:os')).tmpdir(), 'doc-home-'));
+  const r = spawnSync(process.execPath, [bin, '--json'], { env: { ...process.env, HOME: home, USERPROFILE: home }, encoding: 'utf8', timeout: 120000 });
+  const out = JSON.parse(r.stdout);
+  assert.ok(out.resources && out.resources.summary && out.resources.summary.byName, 'resources key');
+  const row = out.results.find((x) => x.area === 'resources');
+  assert.ok(row && row.warningOnly === true, 'one warning-only resources row');
+});
+
 test('legacy agy template in HOME is reported', async () => {
   const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
