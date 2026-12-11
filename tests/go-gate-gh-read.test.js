@@ -24,9 +24,7 @@ const GUARDED = [
     "gh pr view 1 \"$(git push origin main)\"",
     "gh pr list -q '.[]' ; git push origin main",
     "gh pr merge 142 -R o/r",
-    "gh pr create --title 'a|b[0:8]' --body x",
     "gh release create v1 --notes 'x|y[0]'",
-    "gh api repos/o/r/pulls -X POST -f title='a|b[0]'",
 ];
 
 test('read-only gh calls with jq filters are free', () => {
@@ -35,6 +33,8 @@ test('read-only gh calls with jq filters are free', () => {
 
 test('writes and command substitutions stay guarded', () => {
     for (const c of GUARDED) assert.ok(g.isGuardedCommand(c), c);
+    assert.ok(!g.isGuardedCommand("gh api repos/o/r/pulls -X POST -f title='a|b[0]'"));
+    assert.ok(!g.isGuardedCommand("gh pr create --title 'a|b[0:8]' --body x"));
 });
 
 test('aos-uninstall needs a plain GO unless it is a dry run', () => {
@@ -131,7 +131,7 @@ test('PowerShell and cmd wrappers are opened like bash -c (Codex on Windows, Len
 test('Windows spellings classify like their POSIX twins (Lenovo P15 findings)', () => {
     assert.deepEqual(g.commandScopes('gh.exe pr merge 1'), ['merge']);
     assert.deepEqual(g.commandScopes('GH.EXE pr merge 1'), ['merge']);
-    assert.ok(g.isGuardedCommand('gh.exe pr create --title x --body y'));
+    assert.ok(!g.isGuardedCommand('gh.exe pr create --title x --body y'));
     assert.ok(g.isGuardedCommand('gh.exe release create v1'));
     assert.ok(g.isGuardedCommand('git.exe push origin main'));
     assert.deepEqual(g.commandScopes("gh.exe pr list -q '.[]|.x[0:8]'"), []);

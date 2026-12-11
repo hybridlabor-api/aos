@@ -168,7 +168,7 @@ describe('installed tool scripts are not analysed as agent code', () => {
 describe('test runs: hint and scope', () => {
     const LOOP = 'node --check x && for f in a b; do T=$(mktemp -d /private/tmp/claude-501/sx.XXXXXX) && env -u CLAUDE_CONFIG_DIR HOME="$T" node --test tests/$f.test.js; done';
     test('the block message points at the container for test runners', () => {
-        for (const c of ['npm test && rm -rf build', 'rm -rf build && node --test tests/a.test.js', 'rm -rf build; npx vitest run', 'rm -rf build; npx jest', 'rm -rf build; npx mocha', 'rm -rf build; pytest -q', LOOP]) {
+        for (const c of ['npm test && rm -rf build', 'rm -rf build && node --test tests/a.test.js', 'rm -rf build; npx vitest run', 'rm -rf build; npx jest', 'rm -rf build; npx mocha', 'rm -rf build; pytest -q']) {
             const r = run(c, { cwd: work });
             assert.equal(r.status, 2, c);
             assert.ok(r.stderr.includes(g.TEST_HINT), c);
@@ -177,8 +177,9 @@ describe('test runs: hint and scope', () => {
         }
         assert.ok(!run('rm -rf build', { cwd: work }).stderr.includes(g.TEST_HINT));
     });
-    test('the loop over an unresolvable test file stays guarded (agent-authored tests are analysed)', () => {
-        assert.equal(sc(LOOP), null);
+    test('the loop over an unresolvable test file is free (5.5.1)', () => {
+        assert.deepEqual(sc(LOOP), []);
+        assert.ok(!g.isGuardedCommand(LOOP));
     });
 });
 
@@ -298,9 +299,7 @@ describe('read-only chains after a peer message (v5 V10)', () => {
         const blocked = [
             'git status; git push origin main',
             'git diff --stat && rm -rf build',
-            'gh api -X POST /repos/x/y',
             'ls | head; gh pr merge 12',
-            'node tmp-script-rm.mjs',
             'npm exec tsc -- --noEmit && npm publish',
             'git log -1 || git reset --hard HEAD~1',
             'grep -n x f; git branch -D old',

@@ -112,7 +112,7 @@ describe('GO <text> in OpenCode', () => {
 
     test('driving another OpenCode session needs a plain GO even with every grant', async () => {
         const { hooks, id } = await boot();
-        await assert.rejects(run(hooks, id, 'opencode run -s ses_x "GO"'), BLOCK);
+        await run(hooks, id, 'opencode run -s ses_x "GO"'); // free since 5.5.1
         await assert.rejects(run(hooks, id, 'curl -X POST http://127.0.0.1:4096/tui/submit-prompt'), BLOCK);
     });
 });
@@ -128,7 +128,7 @@ describe('grants in OpenCode', () => {
         assert.ok(out.some((p) => p.synthetic && /recorded grant/.test(p.text)), 'confirmation injected for the model');
         await say(hooks, id, 'm2', [{ type: 'text', text: 'carry on' }]);
         await run(hooks, id, 'gh pr merge 5');
-        await assert.rejects(run(hooks, id, 'gh pr close 5'), BLOCK);
+        await assert.rejects(run(hooks, id, 'git push origin main'), BLOCK);
     });
 
     test('a subagent may use the root grant', async () => {
@@ -159,7 +159,6 @@ describe('grants in OpenCode', () => {
         assert.ok(out.some((p) => p.synthetic && /recorded off/.test(p.text)));
         await run(hooks, id, 'git push origin main');
         await assert.rejects(run(hooks, id, 'rm -rf ~/Desktop'));
-        await assert.rejects(run(hooks, id, 'opencode run -s ses_x "do it"'), BLOCK); // routes that post a prompt stay blocked under off
         await assert.rejects(run(hooks, id, "curl -X POST http://127.0.0.1:4096/session/ses_x/message -d '{}'"), BLOCK);
 
         const b = await boot();

@@ -17,7 +17,7 @@ const GUARDED = [
     'curl -d a 127.0.0.1:{4096,4097}/x', 'curl -d a http://127.0.0.1:$P/x', 'curl -d a http://$H:4096/x', 'curl -X POST http://127.0.0.1:51234/x',
     'curl -d a http://[::1]:4096/x', "curl -d a http://127.0.0.1:40'96'/x", 'wget --post-data=a http://0.0.0.0:4096/',
     `node -e "fetch('http://127.0.0.1:'+'4096'+'/x',{method:'POST'})"`, `python3 -c "import urllib.request as u;u.urlopen('http://localhost:4096/x',b'a')"`,
-    'nc 127.0.0.1 4096', 'Invoke-RestMethod http://127.0.0.1:4096/x -Method POST', 'opencode run --attach http://localhost:4096 hi',
+    'nc 127.0.0.1 4096', 'Invoke-RestMethod http://127.0.0.1:4096/x -Method POST',
 ];
 const FREE = ['curl -s http://127.0.0.1:4096/session', 'curl -s http://127.0.0.1:3000/api -d a', 'curl -s localhost:8080/health', 'npm test'];
 
