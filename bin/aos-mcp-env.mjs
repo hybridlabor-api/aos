@@ -4,6 +4,8 @@
 // A missing or refused secrets file never blocks the server: it starts without the variables and a hint
 // goes to stderr. Variables already set in the environment win. Values are never printed.
 import { spawn } from 'node:child_process';
+
+const parentPid = process.ppid; // read before any await: the first import below can take longer than a short-lived parent
 import { createRequire } from 'node:module';
 import os from 'node:os';
 
@@ -70,6 +72,18 @@ if (process.platform === 'win32' && cliSpawn) {
 const child = spawn(file, spawnArgs, { stdio: 'inherit', env, windowsHide: true, ...spawnOpts });
 const forward = (sig) => () => { try { child.kill(sig); } catch { /* already gone */ } };
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, forward(sig));
+// The server must not outlive the harness that started this launcher (a crashed or killed session leaves it holding RAM).
+// Poll the parent: a changed ppid means it died and we were re-parented.
+const pollMs = Number(process.env.AOS_MCP_PARENT_POLL_MS) >= 100 ? Number(process.env.AOS_MCP_PARENT_POLL_MS) : 5000;
+if (parentPid > 1) {
+    setInterval(() => {
+        let gone = process.ppid !== parentPid;
+        if (!gone) try { process.kill(parentPid, 0); } catch (e) { gone = e.code !== 'EPERM'; }
+        if (!gone) return;
+        forward('SIGTERM')();
+        setTimeout(() => { forward('SIGKILL')(); process.exit(0); }, 3000).unref();
+    }, pollMs).unref();
+}
 child.on('error', (e) => { console.error(`aos-mcp-env: cannot start ${command}: ${e.code || e.message}`); process.exit(127); });
 child.on('exit', (code, signal) => {
     if (signal) { process.removeAllListeners(signal); process.kill(process.pid, signal); } else process.exit(code ?? 1);

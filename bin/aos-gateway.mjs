@@ -359,7 +359,7 @@ export function clearStaleOwner(dir, isAlive = (pid) => { try { process.kill(pid
 }
 
 // Core of `serve`, testable: no process-wide handlers, no process.exit. Rejects when it must refuse to start.
-export async function startServe({ dir, port = GATEWAY_PORT, upstreamPort = UPSTREAM_PORT, hubPort = HUB_PORT, spawnFn = spawn, log: logIn, backoffMs = 1000, entry, logMaxBytes, hubOptions = {} } = {}) {
+export async function startServe({ dir, port = GATEWAY_PORT, upstreamPort = UPSTREAM_PORT, hubPort = HUB_PORT, spawnFn = spawn, log: logIn, backoffMs = 1000, entry, logMaxBytes, hubOptions = {}, idleRestartMs = Number(process.env.AOS_GATEWAY_RESTART_IDLE_MS) >= 30000 ? Number(process.env.AOS_GATEWAY_RESTART_IDLE_MS) : 1800000 } = {}) {
     const token = readToken(dir);
     let logFile = { write() {}, close() {} };
     const log = logIn || ((m) => { logFile.write(`${new Date().toISOString()} ${m}\n`); if (process.stderr.isTTY) console.error(m); });
@@ -394,7 +394,8 @@ export async function startServe({ dir, port = GATEWAY_PORT, upstreamPort = UPST
 
     const lazy = lazyLoadingOn(dir, log);
     const asyncLoad = asyncLoadingOn(dir);
-    const args = [script, 'serve', '-c', path.join(dir, 'mcp.json'), '--config-dir', dir, '--host', '127.0.0.1', '--port', String(upstreamPort),
+    // 1mcp keeps every upstream catalog in memory: cap its heap for this child only (never a global NODE_OPTIONS).
+    const args = ['--max-old-space-size=512', script, 'serve', '-c', path.join(dir, 'mcp.json'), '--config-dir', dir, '--host', '127.0.0.1', '--port', String(upstreamPort),
         '--no-enable-session-persistence', '--enable-enhanced-security', '--log-level', 'warn',
         ...(lazy ? ['--enable-lazy-loading', '--lazy-fallback-on-error', 'full'] : []),
         ...(asyncLoad ? ['--enable-async-loading'] : [])];
@@ -428,6 +429,17 @@ export async function startServe({ dir, port = GATEWAY_PORT, upstreamPort = UPST
         child.on('exit', () => { feeds.forEach((f) => f.flush()); schedule(); });
     };
     start();
+    // A long-lived 1mcp only grows: after one idle window with no open client, restart it once (the exit handler respawns it).
+    let idleRestarted = false;
+    const idleTimer = setInterval(() => {
+        const { open, lastActivity } = forwarder.activity();
+        if (open > 0 || Date.now() - lastActivity < idleRestartMs) { idleRestarted = false; return; }
+        if (idleRestarted || !alive() || Date.now() - startedAt < idleRestartMs) return;
+        idleRestarted = true;
+        log('aos-gateway: no active client for the idle window, restarting 1mcp to release memory');
+        try { child.kill('SIGTERM'); } catch { /* already gone */ }
+    }, Math.min(60000, idleRestartMs));
+    idleTimer.unref();
 
     return {
         port: forwarder.server.address().port,
@@ -436,6 +448,7 @@ export async function startServe({ dir, port = GATEWAY_PORT, upstreamPort = UPST
         async stop() {
             if (stopping) return;
             stopping = true;
+            clearInterval(idleTimer);
             clearTimeout(timer);
             await forwarder.close();
             if (alive()) {
