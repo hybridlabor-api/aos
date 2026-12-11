@@ -4923,6 +4923,7 @@ function installMcpLauncher() {
         [path.join(srcDir, 'lib', 'mcp-pick.js'), path.join(homeDir, '.agents', 'lib', 'mcp-pick.js')],
         [path.join(srcDir, 'lib', 'cli-spawn.js'), path.join(homeDir, '.agents', 'lib', 'cli-spawn.js')],
         [path.join(srcDir, 'lib', 'win-bin.js'), path.join(homeDir, '.agents', 'lib', 'win-bin.js')],
+        [path.join(srcDir, 'lib', 'session-reap.js'), path.join(homeDir, '.agents', 'lib', 'session-reap.js')], // used by the SessionEnd hook
     ];
     let ok = true;
     for (const [src, dest] of pairs) {
@@ -7792,6 +7793,21 @@ function installProjectHarness() {
     log.success(`Project harness installed to ${currentDir}`);
 }
 
+// Desktop-app MCPs that run one process per harness session (direct, never via the gateway). Opt-in only:
+// not selected under -y or by default; an install that already has one keeps it.
+const HEAVY_MCP_DIRS = Object.freeze({
+    RhinoMCP: 'bdb_rhino_mcp',
+    'golem-rhino-mcp': 'bdb_rhino_mcp_fallback',
+    tdmcp: 'bdb_td_minddesigner',
+    'vectorworks-mcp': 'bdb_vectorworks_mcp',
+});
+let heavyNoticeShown = false;
+function heavyMcpNotice(installedFolders) {
+    const names = installedFolders.filter((m) => HEAVY_MCP_DIRS[m]).map((m) => HEAVY_MCP_DIRS[m]);
+    if (!names.length) return null;
+    return `Heavy MCP servers installed (each starts one process per session): ${names.join(', ')}. They stay as they are. To remove one: claude mcp remove <name> (other harnesses: delete its entry from the harness MCP config), or keep it out of future syncs with AOS_DISABLED_MCPS=${names.join(',')}.`;
+}
+
 async function promptMcpSelection(tier) {
     const mcpSrcDir = path.join(srcDir, 'mcps');
     let availableMcps = [];
@@ -7812,8 +7828,6 @@ async function promptMcpSelection(tier) {
     availableMcps = availableMcps.filter(m => !unsupportedMcpDirs.includes(m));
 
     if (mcpsArg !== null) return resolveMcpsArg(availableMcps);
-    if (isAutoYes) return availableMcps;
-    if (availableMcps.length === 0) return [];
 
     let existingInstalled = [];
     try {
@@ -7825,6 +7839,11 @@ async function promptMcpSelection(tier) {
         }
     } catch (e) { logDebug(e, 'operation'); }
 
+    const heavyNotice = heavyMcpNotice(existingInstalled);
+    if (heavyNotice && !heavyNoticeShown) { heavyNoticeShown = true; log.warn(heavyNotice); }
+    if (isAutoYes) return availableMcps.filter(m => !HEAVY_MCP_DIRS[m] || existingInstalled.includes(m));
+    if (availableMcps.length === 0) return [];
+
     const selectable = availableMcps.filter(m => m !== CORE_MCP);
 
     const core = memoryOn ? [CORE_MCP] : [];
@@ -7832,7 +7851,7 @@ async function promptMcpSelection(tier) {
 
     const chosen = await multiselectWithBack({
         message: memoryOn ? 'Select optional MCPs to install (memb-mcp core is always included):' : 'Select optional MCPs to install:',
-        options: selectable.map(m => ({ value: m, label: m, hint: existingInstalled.includes(m) ? 'currently installed' : undefined })),
+        options: selectable.map(m => ({ value: m, label: m, hint: [existingInstalled.includes(m) && 'currently installed', HEAVY_MCP_DIRS[m] && 'starts one process per session'].filter(Boolean).join(', ') || undefined })),
         initialValues: existingInstalled.filter(m => selectable.includes(m)),
         allowEmpty: true
     });
@@ -9599,6 +9618,8 @@ module.exports = {
     runAgyPlugin: (opts) => require('./lib/agy-plugin-install').run(opts),
     installProjectHarness,
     promptMcpSelection,
+    HEAVY_MCP_DIRS,
+    heavyMcpNotice,
     mirrorMcpServersTo,
     setMcpPickDetect,
     ensureDejaExclude,
