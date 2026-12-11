@@ -14,12 +14,26 @@
 // loopback POSTs per event, so it is a one-release escape hatch for maps that never announce themselves.
 // The script entry modules (node go-gate.mjs, node memb-inject.mjs, ...) keep working for the other harnesses.
 
+import { spawn } from 'node:child_process';
 import { readFileSync, realpathSync, fstatSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const BASH = new Set(['Bash']);
 const FILE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const SUBAGENT = new Set(['Agent', 'Task']);
+
+// memb-session-save.mjs has no hook() export (it reads stdin itself and stays runnable alone), so the
+// dispatcher feeds it the raw payload as a child; whatever it does, this module answers nothing and fails open.
+function runStandalone(name, raw) {
+  return new Promise((resolve) => {
+    const file = fileURLToPath(new URL(`./${name}`, import.meta.url));
+    const child = spawn(process.execPath, [file], { stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true });
+    child.on('error', () => resolve({ code: 0, stdout: '', stderr: '' }));
+    child.on('close', () => resolve({ code: 0, stdout: '', stderr: '' }));
+    child.stdin.on('error', () => {});
+    child.stdin.end(typeof raw === 'string' ? raw : '');
+  });
+}
 
 // gate: may block. tools: PreToolUse tool names it applies to (absent = every event/tool).
 // budgetMs bounds the async part of a slow module so it cannot eat the whole hook timeout.
@@ -38,6 +52,9 @@ export const REGISTRY = {
   'trail-autostart.mjs': { tools: SUBAGENT, run: async (c) => (await import('./trail-autostart.mjs')).hook(c.input) },
   // The POST runs in a detached worker (#197); the 150 ms budget only covers preparing the payload.
   'trail-relay.mjs': { relay: true, budgetMs: 150, run: async (c) => (await import('./trail-relay.mjs')).hook(c.input, { agent: 'claude', event: c.event }) },
+  // SessionEnd only, listed first in the template so the reaper runs even when the save below is slow.
+  'session-reap.mjs': { budgetMs: 3500, run: async () => { (await import('./session-reap.mjs')).hook(); return { code: 0, stdout: '', stderr: '' }; } },
+  'memb-session-save.mjs': { budgetMs: 4000, run: async (c) => runStandalone('memb-session-save.mjs', c.raw) },
 };
 
 const NONE = { code: 0, stdout: '', stderr: '' };
@@ -164,7 +181,7 @@ function readStdinBounded(maxMs, maxBytes = 64 << 20) {
 const isMain = () => { try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } };
 
 // Overall wall-clock budget of one run, under the shortest harness timeout that event is wired with (config/claude-hooks.json).
-const RUN_BUDGET_MS = { PreToolUse: 4500, Stop: 12000, SessionStart: 17000, UserPromptSubmit: 17000 };
+const RUN_BUDGET_MS = { PreToolUse: 4500, Stop: 12000, SessionStart: 17000, UserPromptSubmit: 17000, SessionEnd: 10000 };
 
 if (isMain()) {
   const [event = '', ...rest] = process.argv.slice(2);

@@ -822,7 +822,7 @@ describe('review round 3: repo state changes, env, paths, perf, aliases, config 
     test('B4 over the budget the classification is unscoped (guarded) while the hard pass still runs', () => {
         g.setGateContext({ ...cur, budgetMs: -1 });
         assert.equal(g.commandScopes('echo hi'), null);
-        assert.ok(!g.isGuardedCommand('echo hi'), 'unscoped without indirection is free');
+        assert.ok(g.isGuardedCommand('echo hi'), 'unscoped (null scopes) stays guarded');
         assert.match(g.hardBlockReason('rm -rf ~'), /unconditional/);
         g.setGateContext(cur);
         assert.deepEqual(g.commandScopes('echo hi'), []);

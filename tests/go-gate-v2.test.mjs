@@ -25,7 +25,9 @@ function run(command, cfg) {
 const grant = (scope) => ({ profile: "strict", expires_at: null, grants: [{ scope, expires_at: new Date(Date.now() + H).toISOString() }] });
 
 test("isGuardedCommand: unparseable commands (null scopes) stay guarded", () => {
-  for (const c of ["opencode attach http://x", "claude --resume abc", "rm -rf $DIR", "curl http://x/session/a/message"]) {
+  // Readable session CLI forms (opencode attach, claude --resume) classify [] and are free since 5.5.1
+  // (see go-gate-fp3.test.mjs); only truly unparseable commands belong here.
+  for (const c of ["rm -rf $DIR", "curl http://x/session/a/message", 'python3 -c "exec(s)"']) {
     assert.equal(g.commandScopes(c), null, c);
     assert.ok(g.isGuardedCommand(c), c);
   }
@@ -67,7 +69,7 @@ test("global grant: covers its scope only; strict otherwise; expired grant = blo
 });
 
 test("global grant never opens an unreadable command", () => {
-  assert.equal(run("opencode attach http://x", grant("publish")), 2);
+  assert.equal(run("curl http://x/session/a/message", grant("publish")), 2);
   assert.equal(run("rm -rf $DIR", grant("destructive")), 2);
 });
 

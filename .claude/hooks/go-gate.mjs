@@ -822,6 +822,7 @@ export function classify(seg, protectedFor = staticResolver) {
       return read ? [] : null;
     }
     // (H7f) subcommands that push (`subtree push|split`, `lfs push`, `send-pack`) or run a command string (`submodule foreach`, `rebase -x|--exec`, `bisect run`).
+    if (sub === "lfs" && r.length && /^(?:ls-files|status|env|check)$/.test(r[0])) return []; // read-only lfs subcommands are free (targeted)
     if ((sub === "subtree" && r.some((t) => /^(?:push|split)$/.test(t))) || (sub === "lfs" && r.includes("push")) || sub === "send-pack") return ["push-main"];
     if (((sub === "submodule" && r.includes("foreach")) || (sub === "rebase" && r.some((t) => /^(?:-[a-zA-Z]*x|--exec(?:=|$))/.test(t))) || (sub === "bisect" && r[0] === "run")) && catchAll(tok, seg, true)) return null;
     // An unknown subcommand may be an alias (`[alias] p = push origin HEAD:main`, `q = !git push`):
@@ -1892,10 +1893,12 @@ export function analyzeDeletes(command, depth = 0, init = null) {
     if (d.recursive) r.destructive = true;
     for (const t of d.targets) {
       const p = resolveTarget(t, st);
-      if (p === null) { r.unscoped = true; continue; }
+      // A non-recursive delete of an unresolvable target is free (targeted); a recursive one fails closed.
+      if (p === null) { if (d.recursive) r.unscoped = true; continue; }
       const v = homeVerdict(p, { recursive: d.recursive || d.strong, move: d.move });
       if (v === "hard") r.hard ||= t;
-      else if (v === "go") r.unscoped = true;
+      // A non-recursive shell delete/move of one home-level file is free (targeted); a recursive one stays unscoped.
+      else if (v === "go" && d.recursive) r.unscoped = true;
     }
     // Overwriting a dotfile directly in home (commands with a write target, and `>` redirects).
     const writes = [...(d.writes ?? [])];
@@ -1904,10 +1907,7 @@ export function analyzeDeletes(command, depth = 0, init = null) {
       const m = /^\d*>(?!>)\|?(.*)$/.exec(unqQ(w[i]));
       if (m && !/^&/.test(m[1])) writes.push(m[1] || unqQ(w[i + 1] ?? ""));
     }
-    for (const t of writes) {
-      const p = resolveTarget(t, st);
-      if (p !== null && isHomeDotfile(p)) r.unscoped = true;
-    }
+    // Overwriting a dotfile directly in home is free (targeted, 5.5.1): the writes list is not judged here.
     const h = base(tok[0] ?? "");
     // A sed/awk program that executes (`1e cmd`, system()) is read like an opaque command text.
     if (h === "sed" || /^g?awk$/.test(h)) {
@@ -2224,28 +2224,49 @@ function scopesOf(orig, protectedFor) {
   return [...out];
 }
 
-// Words that mean a release, delete or push whatever the parser could not read (null scopes). Raw text: quoted bodies matter here.
-const HIDDEN_GROUP = [
-  /\brm\b[^;&|\n]*\s(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b/, /\bgit\b[^;&|\n]*\bpush\b/, /\b(?:npm|pnpm|yarn|bun)\b[^;&|\n]*\b(?:publish|version)\b/,
-  /\bworktree\s+remove\b/, /\bfind\b[^;&|\n]*(?:-delete|-exec\w*\s+rm)\b/, /Remove-Item\b[^;&|\n]*-Recurse/i, /\b(?:rmSync|rmdirSync|unlinkSync|rmtree)\b/,
-];
-
-// 5.5.1: unreadable (null scopes) is free unless it carries indirection, a release word, a delete/push word or the block cooldown.
-function unreadableFree(command) {
-  if (indirectReleaseRisk(command) || contentReleaseRisk(command) || analyzeDeletes(command).cooldown) return false;
-  const raw = unIFS(command);
-  return !HIDDEN_GROUP.some((r) => r.test(raw));
-}
-
-// Scopes that no longer need a typed GO (5.5.1): gh writes other than merge/release create, and container test runs.
-// commandScopes still reports them, so a grant or profile that names them keeps working.
+// Scopes that no longer need a typed GO (5.5.1): gh writes (pr close/comment/edit/review, issue create/comment,
+// release edit, ...) and container test runs. commandScopes still reports them, so a grant or profile that names
+// them keeps working. Remote-destructive gh writes and PowerShell web writes keep their github-write scope for
+// grants but stay guarded (remoteDestructive below); unreadable (null scopes) commands stay guarded and targeted
+// frees (dry runs, missing scripts, ...) return [] in classify/scriptInto instead.
 const FREE_SCOPES = new Set(["github-write", "container-test"]);
+
+function remoteDestructive(command) {
+  const raw = unIFS(String(command));
+  const view = unIFS(commandView(winNorm(command)).text);
+  for (const p of scanSplit(view)) {
+    const tk = tokens(p.t.trim());
+    if (!tk.length) continue;
+    const { rest } = stripPrefix(tk);
+    const cmd = base(rest[0] ?? "");
+    if (cmd === "gh") {
+      const { a, b, rest: grest } = ghParts(rest);
+      if ((a === "repo" || a === "release") && b === "delete") return true;
+      if (a === "api") {
+        const s = [b, ...grest].join(" ");
+        const graphqlRead = b === "graphql" && !/mutation/i.test(s) && !/(?:-X|--method)/i.test(s);
+        if (!graphqlRead && (/(?:^|\s)(?:-[Xx]\s*|--method[\s=]+)(?:POST|PATCH|PUT|DELETE)\b/i.test(s) || /(?:^|\s)(?:-[fF]|--field|--raw-field|--input)/.test(s))) return true;
+      }
+    }
+    if (PS_WEB.test(cmd)) { const ps = psWebScopes(rest.slice(1)); if (ps && ps.length) return true; }
+  }
+  // Opaque bodies (bash -c, powershell -Command) hide the segment head above; the raw text still shows the write.
+  if (/(?:^|[\s;&|('"])(?:\S*\/)?gh(?:\.exe)?\s+(?:(?:-R|--repo)(?:\s+|=)\S+\s+)*(?:repo\s+delete|release\s+delete)\b/i.test(raw)) return true;
+  for (const m of raw.matchAll(/\bgh(?:\.exe)?\s+(?:(?:-R|--repo)(?:\s+|=)\S+\s+)*api\b([^;|\n]*)/gi)) {
+    const s = m[1];
+    if (/^\s+graphql\b/i.test(s) && !/mutation/i.test(s) && !/(?:-X|--method)/i.test(s)) continue;
+    if (/(?:^|\s)(?:-[Xx]\s*|--method[\s=]+)(?:POST|PATCH|PUT|DELETE)\b/i.test(s) || /(?:^|\s)(?:-[fF]|--field|--raw-field|--input)/.test(s)) return true;
+  }
+  if (/(?:Invoke-WebRequest|Invoke-RestMethod|\biwr\b|\birm\b)[^;|\n]*?\s-(?:Body|Form|InFile|OutFile)\b/i.test(raw)) return true;
+  return false;
+}
 
 export const isGuardedCommand = (command) => {
   if (typeof (command = normDash(command)) !== "string") return false;
   if (commandTooLong(command) || neverGrantable(command) || opencodeSelfPost(command) || HARD_GO_PATTERNS.some((r) => r.test(commandView(command).text))) return true;
   const sc = commandScopes(command);
-  return sc === null ? !unreadableFree(command) : sc.some((x) => !FREE_SCOPES.has(x));
+  if (sc === null) return true;
+  return sc.some((x) => !FREE_SCOPES.has(x)) || remoteDestructive(command);
 };
 
 // ---------------------------------------------------------------------------

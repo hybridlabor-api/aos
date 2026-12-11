@@ -33,7 +33,7 @@ test('read-only gh calls with jq filters are free', () => {
 
 test('writes and command substitutions stay guarded', () => {
     for (const c of GUARDED) assert.ok(g.isGuardedCommand(c), c);
-    assert.ok(!g.isGuardedCommand("gh api repos/o/r/pulls -X POST -f title='a|b[0]'"));
+    assert.ok(g.isGuardedCommand("gh api repos/o/r/pulls -X POST -f title='a|b[0]'"));
     assert.ok(!g.isGuardedCommand("gh pr create --title 'a|b[0:8]' --body x"));
 });
 

@@ -6632,6 +6632,9 @@ function installGlobalHooks({ targetHome = homeDir, targetGemini = geminiDir, ha
     // cli-spawn.js and the a2a libs resolve powershell/taskkill through win-bin.js (absolute System32 paths).
     const winBinLib = path.join(srcDir, 'lib', 'win-bin.js');
     if (fs.existsSync(winBinLib)) copyDirRecursiveSync(winBinLib, path.join(targetHome, '.agents', 'lib', 'win-bin.js'));
+    // session-reap.mjs (SessionEnd) loads lib/session-reap.js from ~/.agents/lib outside a checkout.
+    const sessionReapLib = path.join(srcDir, 'lib', 'session-reap.js');
+    if (fs.existsSync(sessionReapLib)) copyDirRecursiveSync(sessionReapLib, path.join(targetHome, '.agents', 'lib', 'session-reap.js'));
     const claudeSettings = path.join(claudeConfigDir(targetHome), 'settings.json');
     if (on('claudecode')) {
         mergeBdbSettingsHooks(claudeSettings);
@@ -7002,7 +7005,7 @@ function mergeBdbSettingsHooks(settingsPath, { projectLocal = false } = {}) {
     // dropped by dropping its name from that command (v5Profile.dropContextHooks) and the whole entry replaces the
     // old per-module entries of earlier installs: every one of them names a CLAUDE_MERGE_HOOKS script.
     // The dispatcher is per-checkout like the gates (a project harness copies every hook next to it); only the
-    // single-module SessionEnd entry (memb-session-save) stays $HOME-anchored.
+    // SessionEnd entry stays $HOME-anchored (it names the context hook memb-session-save, see machineGlobalHooks).
     const machineGlobalHooks = v5Profile.CONTEXT_HOOKS;
     const isBdbEntry = (entry) => {
         const cmds = (entry && Array.isArray(entry.hooks) ? entry.hooks : [])
