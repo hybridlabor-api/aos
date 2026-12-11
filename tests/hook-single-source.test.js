@@ -16,15 +16,14 @@ test('repo .claude/settings.json has no hooks key (installed hooks are the only 
 test('config/claude-hooks.json is the hook template: hooks only, one repo-anchored dispatcher entry per event', () => {
     const t = readJson('config/claude-hooks.json');
     assert.deepStrictEqual(Object.keys(t), ['hooks']);
-    const byMatcher = Object.fromEntries(t.hooks.PreToolUse.map((e) => [e.matcher || '*', e.hooks.map((h) => h.command)]));
-    assert.deepStrictEqual(Object.keys(byMatcher), ['Bash', 'Write|Edit|MultiEdit|NotebookEdit', 'Agent|Task', '*']);
-    assert.ok(byMatcher.Bash[0].startsWith('node "${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs" PreToolUse go-gate.mjs'), byMatcher.Bash[0]);
-    assert.ok(byMatcher.Bash[0].endsWith('|| exit 2'), 'the gate stays fail-closed, for Bash only');
-    for (const k of ['Write|Edit|MultiEdit|NotebookEdit', 'Agent|Task', '*']) assert.ok(!byMatcher[k][0].includes('exit 2') && !byMatcher[k][0].includes('go-gate'), k);
-    assert.ok(byMatcher['*'][0].endsWith('trail-relay.mjs --rest'));
+    assert.strictEqual(t.hooks.PreToolUse.length, 1, 'one catch-all PreToolUse entry: the dispatcher filters by tool');
+    const [pre] = t.hooks.PreToolUse;
+    assert.ok(!pre.matcher);
+    assert.strictEqual(pre.hooks[0].timeout, 15);
+    assert.strictEqual(pre.hooks[0].command, 'node "${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs" PreToolUse go-gate.mjs conventional-commits.mjs env-file-protection.mjs trail-autostart.mjs trail-relay.mjs || exit 2');
     for (const [event, entries] of Object.entries(t.hooks)) {
         const cmds = entries.flatMap((e) => e.hooks).map((h) => h.command);
-        assert.strictEqual(cmds.length, event === 'PreToolUse' ? 4 : 1, `${event}: one process per event and matcher`);
+        assert.strictEqual(cmds.length, 1, `${event}: one process per event`);
         if (event !== 'SessionEnd') assert.ok(cmds[0].includes(`aos-hooks.mjs" ${event} `), cmds[0]);
     }
 });

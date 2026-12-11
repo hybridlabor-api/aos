@@ -40,7 +40,6 @@ export const REGISTRY = {
   'trail-relay.mjs': { relay: true, budgetMs: 150, run: async (c) => (await import('./trail-relay.mjs')).hook(c.input, { agent: 'claude', event: c.event }) },
 };
 
-export const COVERED = new Set([...BASH, ...FILE_TOOLS, ...SUBAGENT]);
 const NONE = { code: 0, stdout: '', stderr: '' };
 const parse = (raw) => { try { const v = JSON.parse(raw); return v && typeof v === 'object' ? v : null; } catch { return null; } };
 
@@ -73,16 +72,13 @@ export function mergeOutputs(parts) {
 }
 
 // Runs the named modules for one event and answers { code, stdout, stderr }; never throws.
-// `rest`: the catch-all PreToolUse entry; it skips the tools the Bash/file/subagent entries already relayed.
-export async function dispatch(event, names, raw, registry = REGISTRY, { rest = false } = {}) {
+export async function dispatch(event, names, raw, registry = REGISTRY) {
   const input = parse(raw);
   const tool = typeof input?.tool_name === 'string' ? input.tool_name : '';
   const picked = names.map((n) => [n, registry[n]]).filter(([, m]) => m);
   // Unparseable input on PreToolUse: only the gates run, and they decide on the raw text (go-gate denies).
   const wanted = picked.filter(([, m]) => (input || !m || m.gate)
-    && !(event === 'PreToolUse' && tool && m.tools && !m.tools.has(tool))
-    // one relay per call: matcher entries relay their own tools, the catch-all (--rest) the others and tool-less payloads
-    && !(m.relay && event === 'PreToolUse' && (rest ? COVERED.has(tool) : !tool)));
+    && !(event === 'PreToolUse' && tool && m.tools && !m.tools.has(tool)));
   const gates = wanted.filter(([, m]) => m.gate);
   const ordered = [
     ...gates.filter(([n]) => n === 'go-gate.mjs'),
@@ -114,9 +110,9 @@ export async function dispatch(event, names, raw, registry = REGISTRY, { rest = 
 }
 
 // dispatch never throws by design; if it does, a run that holds the fail-closed gate blocks, any other passes.
-export async function safeDispatch(event, names, raw, registry = REGISTRY, opts) {
+export async function safeDispatch(event, names, raw, registry = REGISTRY) {
   try {
-    return await dispatch(event, names, raw, registry, opts);
+    return await dispatch(event, names, raw, registry);
   } catch (e) {
     const mods = registry ?? REGISTRY;
     const closed = (names || []).some((n) => mods[n]?.closed);
@@ -183,5 +179,5 @@ if (isMain()) {
   // Unreadable stdin is not an empty payload: the sentinel is not JSON, so go-gate denies like `node go-gate.mjs` does.
   // A timeout or a read error (null) keeps the sentinel.
   const raw = (await readStdinBounded(2000)) ?? '\0unreadable hook input';
-  flush(await safeDispatch(event, names, raw, REGISTRY, { rest: rest.includes('--rest') }));
+  flush(await safeDispatch(event, names, raw, REGISTRY));
 }

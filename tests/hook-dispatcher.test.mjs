@@ -15,7 +15,7 @@ const HOOKS = path.join(ROOT, '.claude', 'hooks');
 const DISPATCHER = path.join(HOOKS, 'aos-hooks.mjs');
 const RELAY = path.join(HOOKS, 'trail-relay.mjs');
 const require = createRequire(import.meta.url);
-const { dispatch, safeDispatch, mergeOutputs, REGISTRY, COVERED } = await import(pathToFileURL(DISPATCHER).href);
+const { dispatch, safeDispatch, mergeOutputs, REGISTRY } = await import(pathToFileURL(DISPATCHER).href);
 const relay = await import(pathToFileURL(RELAY).href);
 
 const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), `aos-disp-${p}-`));
@@ -51,20 +51,12 @@ test('a blocked call is still relayed, and nothing else runs after the block', a
   assert.deepEqual(calls, ['gate', 'relay'], 'go-gate runs first among gates; the block ends the gates, and a failing relay stays fail-open');
 });
 
-test('a tool-less PreToolUse payload is relayed once: by the catch-all entry only', async () => {
+test('the single PreToolUse entry relays every call once, tool-less payloads included', async () => {
   const seen = [];
-  const registry = { relay: { relay: true, run: async () => { seen.push('relay'); return ok(); } } };
-  const noTool = JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 's' });
-  await dispatch('PreToolUse', ['relay'], noTool, registry);
-  assert.deepEqual(seen, [], 'matcher entries never relay it');
-  await dispatch('PreToolUse', ['relay'], noTool, registry, { rest: true });
-  assert.deepEqual(seen, ['relay']);
-});
-
-test('COVERED is exactly the union of the non-catch-all PreToolUse matchers of the template', () => {
-  const tpl = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'claude-hooks.json'), 'utf8')).hooks;
-  const union = tpl.PreToolUse.filter((e) => e.matcher).flatMap((e) => e.matcher.split('|'));
-  assert.deepEqual([...COVERED].sort(), [...new Set(union)].sort());
+  const registry = { relay: { relay: true, run: async (c) => { seen.push(c.input.tool_name ?? null); return ok(); } } };
+  await dispatch('PreToolUse', ['relay'], JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 's' }), registry);
+  for (const tool of ['Bash', 'Write', 'Task', 'Read']) await dispatch('PreToolUse', ['relay'], payload({ tool_name: tool }), registry);
+  assert.deepEqual(seen, [null, 'Bash', 'Write', 'Task', 'Read']);
 });
 
 test('an unexpected dispatcher throw fails closed with go-gate in the run and open otherwise', async () => {
@@ -95,18 +87,6 @@ test('unreadable stdin on a gate event is denied by go-gate, not read as an empt
   });
   assert.equal(r.status, 2, r.stdout + r.stderr);
   assert.match(r.stderr, /Blocked by go-gate hook/);
-});
-
-test('the catch-all relay entry (--rest) skips the tools the other PreToolUse entries relayed', async () => {
-  const seen = [];
-  const registry = { relay: { relay: true, run: async (c) => { seen.push(c.input.tool_name); return ok(); } } };
-  for (const tool of ['Bash', 'Write', 'MultiEdit', 'Agent', 'Task', 'Read', 'mcp__x__y']) {
-    await dispatch('PreToolUse', ['relay'], payload({ tool_name: tool }), registry, { rest: true });
-  }
-  assert.deepEqual(seen, ['Read', 'mcp__x__y']);
-  seen.length = 0;
-  await dispatch('PostToolUse', ['relay'], payload({ hook_event_name: 'PostToolUse', tool_name: 'Bash' }), registry, { rest: true });
-  assert.deepEqual(seen, ['Bash'], 'only PreToolUse is split by tool');
 });
 
 test('an allowed command and unparseable input behave like the single hooks', () => {
@@ -271,7 +251,7 @@ test('install and update leave only dispatcher entries: no per-module entries of
     }
   }
   for (const event of ['PreToolUse', 'PostToolUse', 'Stop', 'SessionStart', 'UserPromptSubmit', 'Notification', 'SubagentStop']) {
-    assert.equal(all.filter((x) => x.event === event && x.command.includes('aos-hooks.mjs')).length, event === 'PreToolUse' ? 4 : 1, `${event}: dispatcher entries`);
+    assert.equal(all.filter((x) => x.event === event && x.command.includes('aos-hooks.mjs')).length, 1, `${event}: dispatcher entries`);
   }
   assert.ok(all.some((x) => x.event === 'PreToolUse' && x.command.endsWith('|| exit 2')));
 
@@ -285,14 +265,13 @@ test('dropping a module (gate off, memory off, no context hooks) edits the dispa
   const profile = require('../lib/v5/profile.js');
   const tpl = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'claude-hooks.json'), 'utf8')).hooks;
   const cmd = (event, drop) => profile.dropContextHooks(tpl[event], drop).flatMap((e) => e.hooks.map((x) => x.command));
-  assert.deepEqual(cmd('PreToolUse', profile.isContextCommand).length, 2, 'context off: only the Bash gate entry and the env-file entry stay');
   assert.deepEqual(cmd('PostToolUse', profile.isContextCommand), [], 'a relay-only event disappears');
   const pre = cmd('PreToolUse', profile.isContextCommand);
-  assert.equal(pre.length, 2);
-  assert.ok(pre[0].includes('go-gate.mjs') && !pre[0].includes('trail-relay.mjs') && pre[0].endsWith('|| exit 2'));
+  assert.equal(pre.length, 1, 'context off: the one entry stays with its gates');
+  assert.ok(pre[0].includes('go-gate.mjs') && pre[0].includes('env-file-protection.mjs') && !pre[0].includes('trail-relay.mjs') && !pre[0].includes('trail-autostart.mjs') && pre[0].endsWith('|| exit 2'));
   const gateOff = cmd('PreToolUse', (c) => profile.GATE_HOOKS.some((n) => c.includes(n)));
   assert.ok(!gateOff[0].includes('go-gate.mjs') && !gateOff[0].includes('|| exit 2') && gateOff[0].includes('conventional-commits.mjs'));
-  assert.ok(gateOff.some((c) => c.endsWith('trail-relay.mjs --rest')));
+  assert.ok(gateOff[0].includes('trail-relay.mjs') && gateOff[0].includes('env-file-protection.mjs'));
   const noMemory = cmd('UserPromptSubmit', (c) => /memb-inject\.mjs/.test(c));
   assert.ok(!noMemory[0].includes('memb-inject.mjs') && noMemory[0].includes('rules-inject.mjs') && noMemory[0].includes('go-token.mjs'));
 });
