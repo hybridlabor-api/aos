@@ -99,3 +99,29 @@ test("V13 H2: node preloads are read like the main file", () => {
   assert.equal(run("node ok.js"), 0);
   for (const c of ["node -r ./x.js ok.js", "node --require ./x.js ok.js", "node --require=./x.js ok.js", "node --import ./x.js ok.js", "node --check --import ./x.js ok.js"]) assert.equal(run(c), 2, c);
 });
+
+// 5.5.1: a typed GO is required only for push, publish/version, rm -r and destructive git. Commands are assembled so this file holds no literal release or delete command.
+const RM = ["r", "m"].join("");
+const GIT = "git";
+
+test("5.5.1 narrowing: everything outside the four groups runs free in strict mode", () => {
+  const { proj, run } = setup(null);
+  for (const c of [
+    `${GIT} push --dry-run`, `${GIT} push -n origin main`, `${PUBLISH} --dry-run`, "npm version patch --no-git-tag-version", "npm run version",
+    "node missing.mjs", "python3 missing.py", "bash missing.sh", `${GIT} lfs ls-files`, `${GIT} frobnicate`,
+    "gh api graphql -f query=x", "gh pr create --fill", "gh issue create -t x -b y", "docker run --rm alpine ls", "docker run --rm --privileged alpine ls",
+    "claude -c", "opencode run -s abc hi", "opencode attach abc",
+    `${GIT} status`, `${GIT} log`, `${GIT} diff`, `grep "${RM} -rf" file`, `echo ${RM} -rf x`, `${GIT} grep "npm publish"`,
+  ]) assert.equal(run(c), 0, c);
+  assert.ok(proj);
+});
+
+test("5.5.1 narrowing: the four groups and the hard cases still need a GO", () => {
+  const { proj, run } = setup(null);
+  writeFileSync(join(proj, "rel.sh"), `${PUSH_MAIN}\n`);
+  for (const c of [
+    PUSH_MAIN, PUBLISH, "npm version patch", `${RM} -rf x`, `${GIT} reset --hard`, `${GIT} branch -D x`, `${GIT} worktree remove x`, `${GIT} clean -fd`,
+    "find . -delete", `find . -exec ${RM} {} +`, `bash -c "${PUSH_MAIN}"`, `docker run --rm alpine sh -c "${RM} -rf x"`, "bash rel.sh",
+    "aos-uninstall", "aos-gate grant push-main", "iex 'x'", "pwsh -EncodedCommand AAAA", `${GIT} push origin main --dry-run && ${PUSH_MAIN}`,
+  ]) assert.equal(run(c), 2, c);
+});

@@ -94,10 +94,32 @@ const PS_GUARDED = [
   /\[(?:System\.)?Diagnostics\.Process\]\s*::\s*Start/i,
 ];
 
+// Patterns that always need a typed GO and that narrowing never frees: unreadable PowerShell, the uninstaller, hidden aliases,
+// widening the gate, driving an OpenCode server over HTTP. Last two = HTTP_PATTERNS.
+export const HARD_GO_PATTERNS = [
+  ...PS_GUARDED,
+  // A base64 PowerShell command cannot be read at all. No scope: a plain GO.
+  re(String.raw`(?:powershell|pwsh)(?:\.exe)?['"]?${S}\s-(?:${PS_ENC})\b`),
+  // The AOS uninstaller deletes through Node's rmSync, which the rm analysis never sees. No scope: a plain GO.
+  re(String.raw`(?:(?:npx|bunx|pnpx)\s+(?:-{1,2}[\w-]+(?:[\s=]+\S+)?\s+)*|node(?:js)?\s+)?(?:\S*/)?aos-uninstall(?:\.mjs)?\b(?!${S}\s--dry-run(?=\s|$))`),
+  // `git -c alias.x=push x`: a one-off alias hides the subcommand (a persisted `git config alias` cannot be seen here).
+  re(String.raw`git\s+(?:-[cC]\s*\S+\s+)*-c\s*['"]?alias\.`),
+  // Widening the gate profile or adding a global grant: never grantable, always a plain GO (see neverGrantable).
+  GATE_WIDEN,
+  // Never grantable (no scope), always a plain GO: the OpenCode server's HTTP API can type text that looks human.
+  // Matched anywhere in the command, independent of host spelling (127.1, [::ffff:...], $(hostname), unix socket, fetch() inside node -e).
+  /\/session\/[^\s/'"]+\/(?:message|prompt_async|command|shell)\b/i,
+  /\/\/[^\s'"]*\/tui\/|\/tui\/(?:append|submit|clear|execute|open|show|publish|control)/i,
+];
+
+// 5.5.1: a typed GO is required only for git push, publish/version, rm -r (and equivalents) and destructive git.
+// A dry run (`push --dry-run`, `publish --dry-run`) and `version --no-git-tag-version` change nothing outside the working tree.
+const DRY = String.raw`(?!${S}\s(?:--dry-run|-n)(?=\s|$))`;
 export const GUARDED_PATTERNS = [
-  re(String.raw`(?:git\s+push|${G}push)\b`),
-  re(String.raw`npm\s+publish\b`),
-  re(String.raw`npm\s+version\b`),
+  re(String.raw`(?:git\s+push|${G}push)\b${DRY}`),
+  re(String.raw`npm\s+publish\b(?!${S}\s--dry-run(?=\s|$))`),
+  re(String.raw`npm\s+version\b(?!${S}\s--no-git-tag-version(?=\s|$))`),
+  // gh pr merge lands code on the base branch and gh release create publishes: kept with push/publish (judgment call, 5.5.1).
   re(String.raw`(?:gh\s+pr\s+merge|${GH}pr\s+merge)\b`),
   re(String.raw`(?:gh\s+release\s+create|${GH}release\s+create)\b`),
   re(String.raw`(?:git\s+reset\s+--hard|(?:git\s+|${G})reset\b${S}\s--hard)\b`),
@@ -112,35 +134,15 @@ export const GUARDED_PATTERNS = [
   re(String.raw`(?:gh\s+|${GH})release\s+(?:edit|delete)\b`),
   re(String.raw`(?:gh\s+|${GH})repo\s+(?:create|edit|delete)\b`),
   re(String.raw`(?:gh\s+|${GH})api\b${S}\s(?:-X\s*|--method[\s=]+)(?:POST|PATCH|PUT|DELETE)\b`),
-  ...PS_GUARDED,
-  // A base64 PowerShell command cannot be read at all. No scope: a plain GO.
-  re(String.raw`(?:powershell|pwsh)(?:\.exe)?['"]?${S}\s-(?:${PS_ENC})\b`),
-  // The AOS uninstaller deletes through Node's rmSync, which the rm analysis never sees. No scope: a plain GO.
-  re(String.raw`(?:(?:npx|bunx|pnpx)\s+(?:-{1,2}[\w-]+(?:[\s=]+\S+)?\s+)*|node(?:js)?\s+)?(?:\S*/)?aos-uninstall(?:\.mjs)?\b(?!${S}\s--dry-run(?=\s|$))`),
   re(String.raw`(?:gh\s+|${GH})api\b${S}\s(?:-[fF]|--field|--raw-field|--input)`, ""),
-  // `git -c alias.x=push x`: a one-off alias hides the subcommand (a persisted `git config alias` cannot be seen here).
-  re(String.raw`git\s+(?:-[cC]\s*\S+\s+)*-c\s*['"]?alias\.`),
-  // Widening the gate profile or adding a global grant: never grantable, always a plain GO (see neverGrantable).
-  GATE_WIDEN,
-  // Never grantable (no scope), always a plain GO: driving another OpenCode session
-  // (resume/attach, or the server's HTTP API) can type text that looks human there.
-  // The HTTP paths are matched anywhere in the command, independent of host spelling
-  // (127.1, [::ffff:...], $(hostname), unix socket, fetch() inside node -e).
-  // Residual risk: keystrokes into a resumed TUI (tmux send-keys, osascript) look exactly
-  // like a human typing and cannot be told apart by any hook.
-  re(String.raw`opencode\s+run\b${S}\s(?:-[a-zA-Z]*[sc]\S*|--session|--continue)(?=[\s=]|$)`, ""),
-  re(String.raw`claude\b${S}\s(?:-[a-zA-Z]*[cr]\S*|--resume|--continue)(?=[\s=]|$)`, ""),
-  re(String.raw`opencode\s+attach\b`),
-  re(String.raw`opencode\s+run\b[^;|\n]*\s--attach\b`),
-  /\/session\/[^\s/'"]+\/(?:message|prompt_async|command|shell)\b/i,
-  /\/\/[^\s'"]*\/tui\/|\/tui\/(?:append|submit|clear|execute|open|show|publish|control)/i,
+  ...HARD_GO_PATTERNS,
 ];
 
 // The two OpenCode HTTP-API patterns also apply to interpreter code (fetch() inside node).
 export const HTTP_PATTERNS = GUARDED_PATTERNS.slice(-2);
 
 // Routes by which an agent can post a prompt that looks human; `gogate off` never lifts these (OpenCode plugin).
-const OC_ROUTE_PATTERNS = GUARDED_PATTERNS.slice(-6);
+const OC_ROUTE_PATTERNS = HTTP_PATTERNS;
 
 // Content-independent cover for the same self-unlock: any network client talking to the OpenCode server's own port on
 // loopback is guarded whatever the path (globs, braces, variables, quote splits and concatenation defeat a path regex).
@@ -800,6 +802,7 @@ export function classify(seg, protectedFor = staticResolver) {
     // `p=push; git $p origin HEAD:main`: the subcommand is computed, the alias check cannot
     // read it and it must not fall through as an unknown-but-free alias.
     if (/[$`\u0001\u0002]/.test(sub)) return null;
+    if (sub === "push" && r.some((t) => t === "--dry-run" || t === "-n")) return [];
     if (sub === "push") {
       const unsafe = config || gitEnv || /[<'"$\x60\\*?{}[\]~^]/.test(tok.slice(i).join(" "));
       // An earlier segment of the same command may have changed the repo state (segTaint).
@@ -823,9 +826,10 @@ export function classify(seg, protectedFor = staticResolver) {
     if (((sub === "submodule" && r.includes("foreach")) || (sub === "rebase" && r.some((t) => /^(?:-[a-zA-Z]*x|--exec(?:=|$))/.test(t))) || (sub === "bisect" && r[0] === "run")) && catchAll(tok, seg, true)) return null;
     // An unknown subcommand may be an alias (`[alias] p = push origin HEAD:main`, `q = !git push`):
     // guarded when the config defines it, or cannot be read.
+    // Only a readable alias definition guards it; an unreadable config is free (5.5.1).
     if (sub && !GIT_BUILTINS.test(sub)) {
       const cfg = repoDir ? gitConfig(repoDir) : null;
-      if (!cfg || cfg.get("alias", null, sub.toLowerCase()) !== undefined) return null;
+      if (cfg && cfg.get("alias", null, sub.toLowerCase()) !== undefined) return null;
     }
     if (sub === "commit" && (hookKey || gitEnv || commitBypass(r))) return null;
     return [];
@@ -839,7 +843,11 @@ export function classify(seg, protectedFor = staticResolver) {
     while (unq(tok[i] ?? "").startsWith("-")) i += NPM_VALUE_OPTS.test(unq(tok[i])) ? 2 : 1;
     const sub = unq(tok[i]), next = unq(tok[i + 1]);
     if (/[$`\u0001\u0002]/.test(sub)) return null; // (H2) computed subcommand
+    const pmArgs = tok.slice(i + 1).map(unq);
+    if (/^(?:publish|version)$/.test(sub) && pmArgs.includes(sub === "publish" ? "--dry-run" : "--no-git-tag-version")) return [];
     if (/^(?:publish|version)$/.test(sub) || (cmd === "yarn" && sub === "npm" && next === "publish")) return ["publish"];
+    // `npm run version` runs a script of that name; only a release word among its own arguments counts.
+    if (/^(?:run|run-script)$/.test(sub)) return catchAll([tok[0], ...tok.slice(i + 2)], seg) ? null : [];
     // (H7f) any other subcommand may run a release bin (`pnpm changeset publish`, `yarn lerna publish`, `yarn workspaces foreach npm publish`).
     return !PM_SAFE.test(sub) && catchAll(tok, seg) ? null : [];
   }
@@ -1759,7 +1767,7 @@ function scriptInto(r, h, file, cwd) {
   const path = resolve(expandHome(cwd), expandHome(file));
   let st, changed;
   // ctime is included because `touch -t` can backdate mtime but never ctime.
-  try { const l = lstatSync(path); st = statSync(path); changed = Math.max(st.mtimeMs, l.mtimeMs, st.ctimeMs, l.ctimeMs); } catch { r.unscoped = true; return; }
+  try { const l = lstatSync(path); st = statSync(path); changed = Math.max(st.mtimeMs, l.mtimeMs, st.ctimeMs, l.ctimeMs); } catch { return; } // missing script: nothing to read, free (5.5.1)
   // Only a regular file is ever opened: a device (/dev/zero), FIFO, socket or directory is
   // unscoped and never read (a read could hang the hook). statSync follows a symlink.
   if (!st.isFile()) { r.unscoped = true; return; }
@@ -1769,7 +1777,7 @@ function scriptInto(r, h, file, cwd) {
   if (gateCtx.blockTs && nowMs() - gateCtx.blockTs < COOLDOWN_MS && changed > gateCtx.blockTs && !membScript(path)) { r.unscoped = true; r.cooldown = true; return; }
   if (st.size > SCRIPT_MAX) { r.unscoped = true; return; }
   const body = readSmallRegular(path, SCRIPT_MAX, true);
-  if (typeof body !== "string") { r.unscoped = true; return; }
+  if (typeof body !== "string") return; // unreadable: free (5.5.1)
   const t = installedScript(path, changed) ?{ destructive: false, workspace: false, hard: null, unscoped: false, cooldown: false, cmds: [], files: [] } : r;
   if (/^(?:bash|sh|zsh|dash|ksh|pwsh|powershell)$/i.test(h)) t.cmds.push(body);
   else codeInto(t, body, h.toLowerCase().replace(/[\d.]+$/, "").replace(/^nodejs$/, "node"), t === r ? workspaceFor(path, cwd) : null);
@@ -2216,8 +2224,29 @@ function scopesOf(orig, protectedFor) {
   return [...out];
 }
 
-export const isGuardedCommand = (command) =>
-  typeof (command = normDash(command)) === "string" && (commandTooLong(command) || neverGrantable(command) || GUARDED_PATTERNS.some((r) => r.test(commandView(command).text)) || (commandScopes(command) ?? [1]).length > 0);
+// Words that mean a release, delete or push whatever the parser could not read (null scopes). Raw text: quoted bodies matter here.
+const HIDDEN_GROUP = [
+  /\brm\b[^;&|\n]*\s(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b/, /\bgit\b[^;&|\n]*\bpush\b/, /\b(?:npm|pnpm|yarn|bun)\b[^;&|\n]*\b(?:publish|version)\b/,
+  /\bworktree\s+remove\b/, /\bfind\b[^;&|\n]*(?:-delete|-exec\w*\s+rm)\b/, /Remove-Item\b[^;&|\n]*-Recurse/i, /\b(?:rmSync|rmdirSync|unlinkSync|rmtree)\b/,
+];
+
+// 5.5.1: unreadable (null scopes) is free unless it carries indirection, a release word, a delete/push word or the block cooldown.
+function unreadableFree(command) {
+  if (indirectReleaseRisk(command) || contentReleaseRisk(command) || analyzeDeletes(command).cooldown) return false;
+  const raw = unIFS(command);
+  return !HIDDEN_GROUP.some((r) => r.test(raw));
+}
+
+// Scopes that no longer need a typed GO (5.5.1): gh writes other than merge/release create, and container test runs.
+// commandScopes still reports them, so a grant or profile that names them keeps working.
+const FREE_SCOPES = new Set(["github-write", "container-test"]);
+
+export const isGuardedCommand = (command) => {
+  if (typeof (command = normDash(command)) !== "string") return false;
+  if (commandTooLong(command) || neverGrantable(command) || opencodeSelfPost(command) || HARD_GO_PATTERNS.some((r) => r.test(commandView(command).text))) return true;
+  const sc = commandScopes(command);
+  return sc === null ? !unreadableFree(command) : sc.some((x) => !FREE_SCOPES.has(x));
+};
 
 // ---------------------------------------------------------------------------
 // Grant store protection (Bash side; Write/Edit side is env-file-protection).

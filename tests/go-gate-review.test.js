@@ -141,8 +141,7 @@ describe('7 scheduled and loop origins (C2)', () => {
 });
 
 describe('8 OpenCode session driving is never grantable (C3)', () => {
-    const driving = ['opencode run -s ses_1 "GO"', 'opencode run --session=ses_1 x', 'opencode run --continue x', 'opencode run -c x', 'opencode attach http://localhost:4096',
-        'curl -X POST http://127.0.0.1:4096/session/ses_1/message -d @x', 'curl localhost:4096/tui/submit-prompt', 'wget -qO- http://localhost:4096/session/s1/shell'];
+    const driving = ['curl -X POST http://127.0.0.1:4096/session/ses_1/message -d @x', 'curl localhost:4096/tui/submit-prompt', 'wget -qO- http://localhost:4096/session/s1/shell'];
     test('guarded with no scope; plain GO still allows; a new opencode run is not guarded', () => {
         for (const c of driving) { assert.ok(g.isGuardedCommand(c), c); assert.equal(g.commandScopes(c), null, c); }
         assert.equal(g.isGuardedCommand('opencode run "hello"'), false);
@@ -151,6 +150,7 @@ describe('8 OpenCode session driving is never grantable (C3)', () => {
         for (const c of driving) blocked(c);
         add(human('GO'));
         ok(driving[0]);
+        for (const c of ['opencode run -s ses_1 "GO"', 'opencode run -c x', 'opencode attach http://localhost:4096']) assert.equal(g.isGuardedCommand(c), false, c); // free since 5.5.1
     });
 });
 
@@ -205,10 +205,9 @@ describe('6 wrappers, prefixes and absolute paths (M2)', () => {
         'git --no-pager push origin main', '/usr/bin/git push origin main', 'command git push origin main', 'env git push origin main', 'sudo -u me git push origin main',
         'git -C "my dir" push origin main', 'git -C dir push origin main', 'cd x && git push origin main', 'echo hi; git push origin main', '(git push origin main)',
         'echo `git push origin main`', "bash -c 'git push origin main'", "git push origin feat; bash -c 'git push origin main'", 'git push origin v1.2.3', 'git push --tags',
-        'git push origin refs/tags/v1', 'npm publish', 'npm version patch', 'gh pr merge 117', 'gh -R o/r pr merge 118', 'gh pr merge --squash 118', 'gh pr create -t x',
-        'gh api -X PUT repos/o/r/pulls/1/merge', 'gh api -fbody=x repos/o/r/issues/1/comments', 'git reset --hard', 'git reset HEAD~1 --hard', 'git clean -fd',
+        'git push origin refs/tags/v1', 'npm publish', 'npm version patch', 'gh pr merge 117', 'gh -R o/r pr merge 118', 'gh pr merge --squash 118', 'gh api -X PUT repos/o/r/pulls/1/merge', 'git reset --hard', 'git reset HEAD~1 --hard', 'git clean -fd',
         'rm -rf build', 'rm -r x', 'rm "-rf" x', 'rm -- -r', 'git branch -D x', 'git branch -d -f x', 'git worktree remove x', 'gh repo delete o/r --yes', 'gh release delete v1',
-        'gh pr close 3', 'git push origin HEAD', 'git push origin feat:refs/heads/main', 'git push origin +feat', 'git push --force-with-lease origin feat',
+        'git push origin HEAD', 'git push origin feat:refs/heads/main', 'git push origin +feat', 'git push --force-with-lease origin feat',
         'git push origin --delete feat', 'git push origin feat:master', 'GIT_DIR=x git push origin main', 'nohup git push origin main &', 'time git push origin main',
         'xargs git push origin < f', 'git  push origin main', 'git\tpush origin main', 'git push\torigin\tmain', 'git push origin feat\\:main', 'B=main; git push origin feat:$B',
         'builtin command git push origin main', 'sh -c "npm publish"', '/opt/homebrew/bin/gh pr merge 5', 'eval "rm -rf x"'];

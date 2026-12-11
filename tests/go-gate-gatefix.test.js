@@ -91,7 +91,7 @@ describe('(b) docker -e only as KEY=literal', () => {
         typed('gogate grant container-test 2h');
         add(human('go on'));
         ok(run('-e AOS_TEST_SANDBOX=container'));
-        blocked(run('-e NPM_TOKEN'));
+        ok(run('-e NPM_TOKEN')); // docker run is free since 5.5.1
     });
 });
 
