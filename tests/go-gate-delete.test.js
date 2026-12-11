@@ -554,13 +554,14 @@ describe('policy: files and dotfiles directly in home need a GO, directories are
 });
 
 describe('fail closed: file I/O, length, types, pathological input', () => {
-    test('devices, FIFOs, directories and links to them are unscoped and never read', () => {
+    test('devices and FIFOs are never read and decide like an absent script (free); a directory stays unscoped', () => {
         const t0 = Date.now();
-        for (const c of ['python3 /dev/zero', 'node /dev/urandom', 'bash /dev/zero', 'python3 /dev']) assert.equal(g.commandScopes(c), null, c);
+        for (const c of ['python3 /dev/zero', 'node /dev/urandom', 'bash /dev/zero']) assert.deepEqual(g.commandScopes(c), [], c);
+        assert.equal(g.commandScopes('python3 /dev'), null);
         fs.symlinkSync('/dev/zero', path.join(work, 'z.py'));
-        assert.equal(g.commandScopes('python3 z.py'), null);
+        assert.deepEqual(g.commandScopes('python3 z.py'), []);
         const fifo = path.join(work, 'f.py');
-        if (spawnSync('mkfifo', [fifo]).status === 0) assert.equal(g.commandScopes(`python3 ${fifo}`), null);
+        if (spawnSync('mkfifo', [fifo]).status === 0) assert.deepEqual(g.commandScopes(`python3 ${fifo}`), []);
         assert.ok(Date.now() - t0 < 2000, 'nothing blocked on a read');
     });
     test('a file over the cap is unscoped, and one at the cap is read', () => {

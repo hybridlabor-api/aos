@@ -662,12 +662,24 @@ function ghParts(tok) {
   }
   return { a: unq(tok[i]), b: unq(tok[i + 1]), rest: tok.slice(i + 2).map(unq) };
 }
+// A read-only GraphQL query (`gh api graphql -f query=x`): classify already returns [] for it
+// (no mutation, no method flag), so the broad gh-api-write pattern must not override that
+// verdict in scopesOf. A mutation or an explicit method stays fully guarded.
+function graphqlReadSeg(seg) {
+  const { rest: tok } = stripPrefix(tokens(seg));
+  if (base(tok[0] ?? "") !== "gh") return false;
+  const { a, b, rest } = ghParts(tok);
+  if (a !== "api" || b !== "graphql") return false;
+  const s = [b, ...rest].join(" ");
+  return !/mutation/i.test(s) && !/(?:-X|--method)/i.test(s);
+}
 
 const GIT_VALUE_OPTS = /^(?:-[cC]|--git-dir|--work-tree|--namespace|--super-prefix|--exec-path|--config-env|--list-cmds|--attr-source)$/;
 const GIT_FLAG_OPTS = /^(?:-[pP]|--paginate|--no-pager|--bare|--no-replace-objects|--literal-pathspecs|--glob-pathspecs|--noglob-pathspecs|--icase-pathspecs|--no-optional-locks|--no-lazy-fetch|--no-advice|--html-path|--man-path|--info-path|--version|--help)$/;
 const PUSHY_CONFIG = /push|remote\.|url\.|insteadof|alias\.|hookspath|gpgsign/i;
-// A commit that skips hooks or signing needs a plain GO: --no-verify (and its abbreviations), --no-gpg-sign, a -n
+// A commit that skips hooks or signing: --no-verify (and its abbreviations), --no-gpg-sign, a -n
 // bundle, a -c / --config-env key that sets core.hooksPath or commit.gpgsign (or cannot be read), a bare $word.
+// Free since 5.5.1 (see classify), kept for the catch-all's opaque-text reading.
 const COMMIT_BYPASS_FLAG = /^(?:--no-v(?:e(?:r(?:i(?:f(?:y)?)?)?)?)?|--no-g\S*|-[a-zA-Z]*n[a-zA-Z]*)$/;
 // Config keys that skip or redirect hooks, signing, the editor or helper programs; a commit may set only a few harmless ones.
 const badGitKey = (v) => { const key = String(v ?? "").split("=")[0]; return /^(?:core\.(?:hookspath|editor|fsmonitor|pager|sshcommand|askpass)|commit\.gpgsign|gpg\.program|include(?:if)?\..*|credential\.helper)$/i.test(key) || /[$\x60]/.test(key); };
@@ -774,6 +786,11 @@ export function classify(seg, protectedFor = staticResolver) {
     const inner = commandScopes(innerText(tok), protectedFor);
     return inner?.length && inner.every((x) => x === "destructive") ? ["destructive"] : null;
   }
+  // echo/printf only print their arguments (quoted or not); the words are data, never a
+  // command. A substitution still runs (`echo $(git push)` splits into its own segment,
+  // `echo \`git push\`` likewise) and a pipe into a shell is caught on the raw text in
+  // scopesOf before this is reached.
+  if (cmd === "echo" || cmd === "printf") return [];
   if (cmd === "git" || cmd === "hub") {
     // repoDir: null = unknown (an unresolvable cd/-C target, --git-dir): bare and plain pushes are push-main.
     let i = 1, config = false, hookKey = false, repoDir = segCwd === null ? null : segCwd || gateCtx.cwd || process.cwd();
@@ -832,7 +849,8 @@ export function classify(seg, protectedFor = staticResolver) {
       const cfg = repoDir ? gitConfig(repoDir) : null;
       if (cfg && cfg.get("alias", null, sub.toLowerCase()) !== undefined) return null;
     }
-    if (sub === "commit" && (hookKey || gitEnv || commitBypass(r))) return null;
+    // 5.5.1: a commit that skips hooks/signing is local and outside the four guarded groups: free.
+    if (sub === "commit" && (hookKey || gitEnv || commitBypass(r))) return [];
     return [];
   }
   if (cmd === "docker") return dockerScopes(tok, seg, segTaint, segNoCd ? gateCtx.cwd : "");
@@ -1049,6 +1067,35 @@ function ghRead(rest) {
   const g = a[i] ?? "", v = a[i + 1] ?? "";
   return /^(?:status|search|--version|--help)$/.test(g) || (GH_READ_GROUP.test(g) && GH_READ_VERB.test(v));
 }
+// `gh api ...` keeps its quoted words as command text: the endpoint and the -f/--field
+// values decide the scope (and a quoted mutation word must stay readable). Every other gh
+// command blanks its quoted arguments after the verb (blankGhQuotes below), so a quoted
+// `a|b[0]` title is data, not a new glob-headed segment.
+function ghApiRest(rest) {
+  const a = rest.slice(1).map(unq);
+  let i = 0;
+  for (;;) {
+    if (/^(?:-R|--repo)$/.test(a[i] ?? "")) i += 2;
+    else if (/^--repo=/.test(a[i] ?? "")) i += 1;
+    else break;
+  }
+  return a[i] === "api";
+}
+// Token index (in the raw piece) of the gh verb word: quoted spans at or before it are the
+// command's own words (`gh pr "merge"`) and stay; later quoted spans are arguments (data).
+function ghVerbToken(text, rest) {
+  const raw = tokens(text);
+  let j = raw.indexOf(rest[0] ?? "");
+  if (j === -1) j = 0;
+  j++;
+  for (;;) {
+    const t = unq(raw[j] ?? "");
+    if (/^(?:-R|--repo)$/.test(t)) j += 2;
+    else if (/^--repo=/.test(t)) j += 1;
+    else break;
+  }
+  return j + 1;
+}
 const unqQ = (t) => String(t ?? "").replace(/["']/g, "");
 
 // A command longer than this is not analysed at all: it is guarded without a scope (a GO
@@ -1245,7 +1292,7 @@ function dockerScopes(tok, seg, tainted = segTaint, pwd = "") {
   }
   if (tainted) return null;
   if (/(?:^|[\s;&|(])DOCKER_\w+=/.test(seg)) return null;
-  let rm = false, image = false, mounts = 0, allRo = true, i = sub === "run" ? 2 : 3;
+  let rm = false, image = false, mounts = 0, allRo = true, bareEnv = false, i = sub === "run" ? 2 : 3;
   const expands = (w) => /[$\x60]/.test(w ?? "") && !/^'[^']*'$/.test(w); // an expansion can turn into any flags
   for (; i < tok.length && !image; i++) {
     const raw = tok[i];
@@ -1264,13 +1311,15 @@ function dockerScopes(tok, seg, tainted = segTaint, pwd = "") {
     if (flag === "--network" || flag === "--net") { if (!/^(?:none|bridge)$/.test(val)) return null; if (!eq) i++; continue; }
     if (t === "--rm") { rm = true; continue; }
     if (DOCKER_FLAG.test(t)) continue;
-    // `-e`/`--env` only as KEY=literal: a bare NAME forwards the HOST variable into the
-    // container (GH_TOKEN, NPM_TOKEN, ...), so it is not a literal and fails closed
-    // (null = ordinary guarded command). No `$`, backtick, `~` or whitespace in the value;
-    // the token regex keeps quoted values whole and unq strips their quotes.
+    // `-e`/`--env` as KEY=literal keeps the run ordinary. A bare NAME forwards the HOST
+    // variable into the container (GH_TOKEN, NPM_TOKEN, ...): never free (isGuardedCommand
+    // and profileAllows keep it guarded), but grantable as container-test like any other
+    // qualifying run, so a typed container-test grant covers it. Anything else (dangling,
+    // KEY=$X, KEY=~x, --env-file via the flag check below) stays unscoped (null).
     if (flag === "-e" || flag === "--env") {
       const v = eq ? eq[2] : unq(tok[i + 1] ?? "");
-      if (!/^[A-Za-z_][A-Za-z0-9_]*=[^`$"~\s]*$/.test(v.replace(/["'\\]/g, ""))) return null;
+      if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(v)) bareEnv = true;
+      else if (!/^[A-Za-z_][A-Za-z0-9_]*=[^`$"~\s]*$/.test(v.replace(/["'\\]/g, ""))) return null;
       if (!eq) i++;
       continue;
     }
@@ -1296,7 +1345,7 @@ function dockerScopes(tok, seg, tainted = segTaint, pwd = "") {
   // Missing --rm: a read-only run needs a GO only when its mounts are not all read-only.
   // Rule 16 kept --rm optional (DOCKER_FLAG lists it as one flag among many), a reconnect
   // regression from the reorder placed the unclassified return ahead of this branch.
-  if (mounts && allRo) return []; // rule 16: only read-only project mounts stay free, as before
+  if (mounts && allRo) return bareEnv ? ["container-test"] : []; // rule 16: only read-only project mounts stay free, as before (a bare -e NAME is never free)
   if (!rm) return null;
   return ["container-test"];
 }
@@ -1354,6 +1403,28 @@ function blankQuotes(s) {
   return s.replace(/"((?:[^"\\]|\\.)*)"|'[^']*'/g, (q, dq) =>
     '""' + (dq ? [...dq.matchAll(/\$\(([^)]*)\)|`([^`]*)`/g)].map((m) => ` ; ${m[1] ?? m[2]}`).join("") : ""));
 }
+// blankQuotes for gh arguments only: a quoted span whose token is at or before the verb
+// token stays (it is the subcommand word itself); later spans become "" (with $(...) /
+// backtick substitutions extracted as their own segment, exactly as blankQuotes does).
+function blankGhQuotes(s, keepThrough) {
+  let out = "", seen = -1, inTok = false;
+  for (let i = 0; i < s.length;) {
+    const c = s[i];
+    if (c === " " || c === "\t" || c === "\n") { inTok = false; out += c; i++; continue; }
+    if (!inTok) { seen++; inTok = true; }
+    if (c === "'" || c === '"') {
+      let j = i + 1;
+      while (j < s.length && s[j] !== c) { if (c === '"' && s[j] === "\\") j++; j++; }
+      const body = s.slice(i + 1, j);
+      out += seen <= keepThrough ? s.slice(i, Math.min(j + 1, s.length))
+        : '""' + (c === '"' ? [...body.matchAll(/\$\(([^)]*)\)|`([^`]*)`/g)].map((m) => ` ; ${m[1] ?? m[2]}`).join("") : "");
+      i = j + 1;
+      continue;
+    }
+    out += c; i++;
+  }
+  return out;
+}
 const FEEDS = /^(?:bash|sh|zsh|dash|ksh|fish|xargs|eval|source|\.|parallel|node|nodejs|bun|deno|python[\d.]*|ruby|perl|pwsh|powershell)$/;
 // awk and sed programs can run commands (system(), getline, `| "cmd"`, sed's `e` command and
 // `s///e`); such a program is never blanked as data.
@@ -1390,6 +1461,10 @@ function blankData(text, keepCode = false) {
     const head0 = unq(rest[0] ?? ""), arg1 = unqQ(rest[1] ?? "");
     const a2aCli = !/(?:^|\s)PATH=/.test(p.t) &&
       (head0 === "aos-a2a" || (/^node(?:js)?$/.test(head0) && /^(?:[A-Za-z]:)?\//.test(winSlash(arg1)) && base(winSlash(arg1)) === "aos-a2a.mjs" && trustedDirs().some((d) => (process.platform === "win32" ? winSlash(arg1).toLowerCase().startsWith(winSlash(d + sep).toLowerCase()) : arg1.startsWith(d + sep)))));
+    // gh except `gh api`: quoted arguments after the verb are data (a `-q '...|...'`
+    // filter, a --title/--notes value), never a new segment; `gh api` keeps its quoted
+    // endpoint/field words readable for its scope verdict.
+    if (h === "gh" && !ghApiRest(rest) && !opaque && !executes && !feeds[k]) return blankGhQuotes(p.t, ghVerbToken(p.t, rest)) + p.sep;
     return ((DATA_HEAD.test(h) || sub === "grep" || a2aCli || (h === "gh" && ghRead(rest))) && !opaque && !executes && !feeds[k] ? blankQuotes(p.t) : p.t) + p.sep;
   }).join("");
 }
@@ -1769,9 +1844,10 @@ function scriptInto(r, h, file, cwd) {
   let st, changed;
   // ctime is included because `touch -t` can backdate mtime but never ctime.
   try { const l = lstatSync(path); st = statSync(path); changed = Math.max(st.mtimeMs, l.mtimeMs, st.ctimeMs, l.ctimeMs); } catch { return; } // missing script: nothing to read, free (5.5.1)
-  // Only a regular file is ever opened: a device (/dev/zero), FIFO, socket or directory is
-  // unscoped and never read (a read could hang the hook). statSync follows a symlink.
-  if (!st.isFile()) { r.unscoped = true; return; }
+  // Only a regular file is ever opened: a device (/dev/zero), FIFO or socket is never read
+  // (a read could hang the hook) and decides like an absent script (free, 5.5.1); a directory
+  // stays unscoped. statSync follows a symlink.
+  if (!st.isFile()) { if (st.isDirectory()) r.unscoped = true; return; }
   // Cooldown limits, said plainly: an agent can still backdate a script (touch -t), run one
   // written before the block, or remove the marker through a path built at run time; the
   // last is covered only for literal paths (isHomeLevel knows ~/.aos/gate).
@@ -1898,7 +1974,9 @@ export function analyzeDeletes(command, depth = 0, init = null) {
       const v = homeVerdict(p, { recursive: d.recursive || d.strong, move: d.move });
       if (v === "hard") r.hard ||= t;
       // A non-recursive shell delete/move of one home-level file is free (targeted); a recursive one stays unscoped.
-      else if (v === "go" && d.recursive) r.unscoped = true;
+      // A wildcard-only tail that empties a top-level home directory (`rm ~/Documents/*`, also
+      // non-recursive) empties that directory just the same, so it stays unscoped.
+      else if (v === "go" && (d.recursive || homeKind(p)?.kind === "emptied")) r.unscoped = true;
     }
     // Overwriting a dotfile directly in home (commands with a write target, and `>` redirects).
     const writes = [...(d.writes ?? [])];
@@ -2204,7 +2282,7 @@ function scopesOf(orig, protectedFor) {
         if (st.cwd === null || /(?:^|\/)\.git(?:\/|$)/.test(winSlash(st.cwd))) st.taint = true;
       } else if (!READONLY_HEADS.test(h) && tk.some((x) => /(?:^|\/)\.git(?:\/|$)/.test(unqQ(x)))) st.taint = true;
       if (s === null) return null;
-      if (!s.length && GUARDED_PATTERNS.some((r) => r.test(seg))) return null;
+      if (!s.length && !graphqlReadSeg(seg) && GUARDED_PATTERNS.some((r) => r.test(seg))) return null;
       s.forEach((x) => out.add(x));
     }
   } finally { segCwd = outerCwd; segTaint = outerTaint; segFeed = outerFeed; segNoCd = outerNoCd; }
@@ -2219,7 +2297,7 @@ function scopesOf(orig, protectedFor) {
     if (s === null) return null;
     s.forEach((x) => out.add(x));
   }
-  if (!out.size && GUARDED_PATTERNS.some((r) => r.test(command))) return null;
+  if (!out.size && GUARDED_PATTERNS.some((r) => r.test(command)) && !segments(command).every((seg) => !GUARDED_PATTERNS.some((r) => r.test(seg)) || graphqlReadSeg(seg))) return null;
   if (out.size && UNSAFE_COMPOUND.test(command)) return null;
   return [...out];
 }
@@ -2261,12 +2339,39 @@ function remoteDestructive(command) {
   return false;
 }
 
+// A docker run flag before the image that forwards a host variable by bare NAME (`-e NPM_TOKEN`,
+// `--env=GH_TOKEN`): the run is container-test (grantable) but never free, unlike a KEY=literal
+// run. Only flags before the image count; words after it are the container's own arguments.
+function bareDockerEnv(command) {
+  const view = unIFS(commandView(winNorm(command)).text);
+  for (const p of scanSplit(view)) {
+    const { rest: tok } = stripPrefix(tokens(p.t.trim()));
+    if (!tok.length || unq(tok[0] ?? "") !== "docker") continue;
+    let i = unq(tok[1] ?? "") === "container" ? 3 : 2;
+    if (unq(tok[1] ?? "") !== "run" && unq(tok[1] ?? "") !== "container") continue;
+    for (; i < tok.length; i++) {
+      const t = unq(tok[i]);
+      const eq = /^(--?[\w-]+)=(.*)$/.exec(t);
+      const flag = eq ? eq[1] : t;
+      if (flag === "-e" || flag === "--env") {
+        const v = eq ? eq[2] : unq(tok[i + 1] ?? "");
+        if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(v)) return true;
+        if (!eq) i++;
+        continue;
+      }
+      if (!t.startsWith("-") || t === "-") break; // the image: container arguments follow
+      if (!eq && (flag === "-v" || flag === "--volume" || DOCKER_VALUE.test(flag))) i++;
+    }
+  }
+  return false;
+}
+
 export const isGuardedCommand = (command) => {
   if (typeof (command = normDash(command)) !== "string") return false;
   if (commandTooLong(command) || neverGrantable(command) || opencodeSelfPost(command) || HARD_GO_PATTERNS.some((r) => r.test(commandView(command).text))) return true;
   const sc = commandScopes(command);
   if (sc === null) return true;
-  return sc.some((x) => !FREE_SCOPES.has(x)) || remoteDestructive(command);
+  return sc.some((x) => !FREE_SCOPES.has(x)) || remoteDestructive(command) || bareDockerEnv(command);
 };
 
 // ---------------------------------------------------------------------------
@@ -3811,6 +3916,7 @@ export function profileAllows(command) {
   if (p === "off") return true;
   if (p !== "work") return false;
   const sc = commandScopes(command);
+  if (bareDockerEnv(command)) return false; // a bare -e NAME forwards a host secret: never free, grant or GO only
   return sc ? !sc.some((x) => x === "push-main" || x === "merge" || x === "publish" || x === "destructive") : !(indirectReleaseRisk(command) || contentReleaseRisk(command));
 }
 

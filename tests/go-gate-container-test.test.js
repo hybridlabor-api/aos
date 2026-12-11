@@ -71,7 +71,7 @@ const SAFE = "docker run --rm -v {P}:/src node:24 bash -c 'npm test'";
 const CT = ['container-test'];
 
 // ---------------------------------------------------------------------------
-// Change 1: local git add / git commit never need a GO. A hook bypass still does.
+// Change 1: local git add / git commit never need a GO, hook bypass included (5.5.1).
 // ---------------------------------------------------------------------------
 describe('git add / git commit: no scope, no GO', () => {
     const allowed = [
@@ -117,7 +117,9 @@ describe('git add / git commit: no scope, no GO', () => {
         ['after add', 'git add . && git commit --no-verify -m x'],
         ['wrapped in sudo/env', 'env X=1 git commit --no-verify -m x'],
     ];
-    for (const [why, c] of bypass) test(`still guarded, never grantable (null): ${why}`, () => scopes(c, null));
+    // 5.5.1: a hook bypass on a readable commit is local and free; a persisted config write and
+    // an opaque shell body stay unscoped (null) through their own segment/opaque rule.
+    for (const [why, c] of bypass) test(`free since 5.5.1: ${why}`, () => scopes(c, /persisted|inside/.test(why) ? null : []));
 
     test('hook: a commit bypass flag is free since 5.5.1', () => {
         add(human('commit please'));
@@ -285,7 +287,7 @@ describe('combined commands', () => {
         scopes(`git add . && ${SAFE}`, CT);
         scopes(`${SAFE} && git commit -m x`, CT);
         scopes(`docker run --rm --privileged node:24 true; ${RMRF}`, null);
-        scopes(`git commit --no-verify -m x && ${SAFE}`, null);
+        scopes(`git commit --no-verify -m x && ${SAFE}`, CT);
     });
 
     test('hook with container-test only: git add + commit is free, the rest is not covered', () => {
@@ -416,10 +418,11 @@ describe('hardening: binary name, environment, readers, mount markers, commit ex
         fs.writeFileSync(path.join(flat2, 'package.json'), '{}');
         scopes(`docker run --rm -v ${flat2}:/src node:24 npm test`, CT);
     });
-    test('commit: expansions inside a flag, risky config keys and hook-skipping variables need a GO', () => {
-        for (const c of ['git commit --no-v${A} -m x', 'git commit -n${X} -m x', "sh -c 'git commit $F'", 'git -c include.path=x commit -m x', 'git -c core.editor=x commit -m x', 'HUSKY=0 git commit -m x', 'LEFTHOOK=0 git commit -m x', 'SKIP=lint git commit -m x']) {
-            scopes(c, null);
+    test('commit: readable bypasses are free since 5.5.1; an opaque shell body stays unscoped', () => {
+        for (const c of ['git commit --no-v${A} -m x', 'git commit -n${X} -m x', 'git -c include.path=x commit -m x', 'git -c core.editor=x commit -m x', 'HUSKY=0 git commit -m x', 'LEFTHOOK=0 git commit -m x', 'SKIP=lint git commit -m x']) {
+            scopes(c, []);
         }
+        scopes("sh -c 'git commit $F'", null);
         scopes('git commit -m "cost $5"', []);
         scopes('git -c user.name=x -c user.email=y commit -m x', []);
     });
