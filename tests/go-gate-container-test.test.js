@@ -334,7 +334,7 @@ describe('container-test grant semantics', () => {
         blocked('git reset --hard HEAD~1');
     });
 
-    test('active grant: unsafe docker runs are free since 5.5.1', () => {
+    test('active grant: unsafe docker runs are still blocked (privileged, host namespaces, socket and home mounts)', () => {
         typed('gogate grant container-test 2h');
         add(human('go on'));
         for (const c of [
@@ -343,7 +343,7 @@ describe('container-test grant semantics', () => {
             'docker run --rm -v {H}/.claude:/c node:24 true', 'docker run --rm -v {H}/.aos:/c:rw node:24 true', 'docker run --rm -v {H}:/h node:24 true',
             'docker run --rm --mount type=bind,source={P},target=/src node:24 true', 'docker run --rm --volumes-from x node:24 true',
             'docker run --rm --cap-add ALL node:24 true', 'docker run --rm $FLAGS node:24 true', 'docker run -v {P}:/src node:24 true',
-        ]) ok(c);
+        ]) blocked(c);
     });
 
     test('a block earlier in the session (cooldown marker) does not stop a covered run', () => {
