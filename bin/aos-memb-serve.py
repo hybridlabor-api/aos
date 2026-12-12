@@ -35,6 +35,8 @@ if not port:
     print("MEMB_DAEMON_PORT is required", file=sys.stderr)
     raise SystemExit(2)
 token = os.environ.get("MEMB_DAEMON_TOKEN") or ""
+if not token:  # never serve unauthenticated: an empty token would open memB to every local process
+    print("MEMB_DAEMON_TOKEN is required", file=sys.stderr); raise SystemExit(2)
 idle_sec = max(1, int(float(os.environ.get("AOS_MEMB_IDLE_SEC") or 1800)))
 clients_dir = os.environ.get("MEMB_CLIENTS_DIR") or os.path.expanduser("~/.aos/run/memb-clients")
 
