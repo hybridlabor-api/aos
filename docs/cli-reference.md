@@ -32,6 +32,7 @@ Every AOS CLI answers `--help`, `-h` and `help` without side effects (exit 0). `
 | `go-check` | A runner outside a harness (for example AO) must ask the GO gate before executing a command. | `node ~/.aos/bin/go-check.mjs --session w1 --command "git push"` |
 | `mcsc` | Decide which worker CLI should take a task type, or run it there. | `mcsc route --task-type refactor --json` |
 | `aos-mcp-env` | Wire an MCP server that needs API keys into a harness config without putting keys in the config. | `aos-mcp-env --vars GITHUB_PERSONAL_ACCESS_TOKEN -- npx -y @modelcontextprotocol/server-github@2025.4.8` |
+| `aos-mcp-shim` | Never by hand: harness configs carry it as the memb_mcp entry (node ~/.agents/bin/aos-mcp-shim.mjs memb). | `aos-mcp-shim memb` |
 | `aos-memb-ingest` | Normally never by hand. Use `aos memory` to configure paths and time. | `aos-memb-ingest --dry-run` |
 | `aos-cli` | A human wants a terminal chat with AOS. Not meant for agents to call. | `aos-cli --continue` |
 | `aos-setup-doctor` | Used by the aos-setup skill before installing. For an installed system use `aos doctor`. | `node aos-doctor.mjs --json` |
@@ -1133,6 +1134,37 @@ aos-mcp-env --vars A,B [--memb-llm] -- <command> [args...]
 
 ```sh
 aos-mcp-env --vars GITHUB_PERSONAL_ACCESS_TOKEN -- npx -y @modelcontextprotocol/server-github@2025.4.8
+```
+
+## aos-mcp-shim
+
+Stdio shim: forward memb_mcp JSON-RPC lines to the one shared per-user memB daemon over local HTTP.
+
+- **When to use:** Never by hand: harness configs carry it as the memb_mcp entry (node ~/.agents/bin/aos-mcp-shim.mjs memb).
+- **Agent safety:** safe to call. Starts the shared memB daemon on first use (lib/memb-daemon.js); exits when stdin closes. Windows and AOS_MEMB_SHARED=0 use the old direct server.
+- **Entry:** `bin/aos-mcp-shim.mjs`
+
+```text
+aos-mcp-shim memb
+```
+
+| Command | Usage | What it does |
+|---|---|---|
+| `memb` | `aos-mcp-shim memb` | Shim stdio to the shared memB daemon (streamable-http on 127.0.0.1, token in ~/.aos/run/memb.json). |
+
+| Environment | What it does |
+|---|---|
+| `AOS_MEMB_SHARED` | Set to 0 to run the old per-session direct memB server instead of the shared daemon. |
+
+| Exit code | Meaning |
+|---|---|
+| 0 | stdin closed |
+| 2 | usage error (only "memb" is supported) |
+
+**JSON:** None.
+
+```sh
+aos-mcp-shim memb
 ```
 
 ## aos-memb-ingest

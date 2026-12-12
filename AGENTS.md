@@ -144,6 +144,7 @@ Never call `aos-uninstall`, `aos-gate`, `aos-cli` unprompted: they are for the h
 - `go-check` - A runner outside a harness (for example AO) must ask the GO gate before executing a command.
 - `mcsc` - Decide which worker CLI should take a task type, or run it there. (side effects)
 - `aos-mcp-env` - Wire an MCP server that needs API keys into a harness config without putting keys in the config.
+- `aos-mcp-shim` - Never by hand: harness configs carry it as the memb_mcp entry (node ~/.agents/bin/aos-mcp-shim.mjs memb).
 - `aos-memb-ingest` - Normally never by hand. Use `aos memory` to configure paths and time. (side effects)
 - `aos-cli` - A human wants a terminal chat with AOS. Not meant for agents to call.
 - `aos-setup-doctor` - Used by the aos-setup skill before installing. For an installed system use `aos doctor`.
