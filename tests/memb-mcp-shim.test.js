@@ -6,7 +6,8 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
+const http = require('node:http');
 
 const ROOT = path.resolve(__dirname, '..');
 const daemon = require('../lib/memb-daemon.js');
@@ -364,12 +365,111 @@ srv.listen(Number(process.env.MEMB_DAEMON_PORT), '127.0.0.1');
 
 test('shim with AOS_MEMB_SHARED=0 uses the fallback path, not a daemon', async (t) => {
     const home = tempHome(t);
-    const membDir = fakeMemb(home);
+    // stdio fake memb: the fallback (direct launcher) path must actually serve requests, not just start.
+    const membDir = path.join(home, 'fake-memb');
+    const pyDir = path.join(membDir, '.venv', 'bin');
+    fs.mkdirSync(pyDir, { recursive: true });
+    fs.writeFileSync(path.join(pyDir, 'python'), [
+        '#!/usr/bin/env node',
+        "const rl = require('readline').createInterface({ input: process.stdin });",
+        "rl.on('line', (line) => { let m; try { m = JSON.parse(line); } catch { return; } if (m.id === undefined) return; process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { method: m.method } }) + '\\n'); });",
+        '',
+    ].join('\n'), { mode: 0o755 });
+    fs.writeFileSync(path.join(membDir, 'run.py'), '# fake stdio run.py\n');
     const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'aos-mcp-shim.mjs'), 'memb'], {
         env: { ...process.env, HOME: home, MEMB_MCP_DIR: membDir, AOS_MEMB_SHARED: '0' }, stdio: ['pipe', 'pipe', 'pipe'],
     });
     t.after(() => { try { child.stdin.end(); } catch { /* gone */ } try { child.kill('SIGKILL'); } catch { /* gone */ } });
-    await sleep(1200);
+    const firstLine = new Promise((resolve) => { let buf = ''; child.stdout.on('data', (c) => { buf += c; const i = buf.indexOf('\n'); if (i >= 0) resolve(JSON.parse(buf.slice(0, i))); }); });
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/list', params: {} }) + '\n');
+    const served = await Promise.race([firstLine, sleep(10000).then(() => { throw new Error('fallback did not serve a response'); })]);
+    assert.equal(served.id, 7, 'fallback direct server answered the request');
+    assert.equal(served.result.method, 'tools/list');
     assert.equal(fs.existsSync(daemon.daemonPaths(home).runFile), false, 'no daemon run file in opt-out mode');
     child.stdin.end();
+});
+
+test('integration: real aos-memb-serve.py + FastMCP fixture through the shim (auth, tools, idle)', async (t) => {
+    // Needs a python with mcp/FastMCP + uvicorn (the memb venv). MEMB_TEST_PYTHON wins; otherwise the
+    // usual venv locations, then python3. No candidate -> the test skips instead of faking coverage.
+    const candidates = [
+        process.env.MEMB_TEST_PYTHON,
+        path.join(os.homedir(), '.gemini', 'config', 'mcps', 'memb-mcp', '.venv', 'bin', 'python'),
+        path.join(os.homedir(), '.agents', 'mcps', 'memb-mcp', '.venv', 'bin', 'python'),
+        'python3',
+    ].filter(Boolean);
+    let py = null;
+    for (const c of candidates) {
+        if (c.includes('/') && !fs.existsSync(c)) continue;
+        const r = spawnSync(c, ['-c', 'import uvicorn\nfrom mcp.server.fastmcp import FastMCP\n'], { encoding: 'utf8', env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' }, timeout: 30000 });
+        if (r.status === 0) { py = c; break; }
+    }
+    if (!py) { t.skip('no python with mcp/FastMCP + uvicorn found (set MEMB_TEST_PYTHON)'); return; }
+    if (!py.includes('/')) { const w = spawnSync('which', [py], { encoding: 'utf8' }); if (w.status === 0) py = w.stdout.trim(); }
+
+    const fixtureRunPy = [
+        'import sys',
+        'sys.dont_write_bytecode = True',
+        'try:',
+        '    from mcp.server.fastmcp import FastMCP',
+        'except ImportError:',
+        '    from fastmcp import FastMCP',
+        'mcp = FastMCP("aos-test-fixture")',
+        '',
+        '@mcp.tool()',
+        'def add_numbers(a: int, b: int) -> int:',
+        '    """Add two numbers."""',
+        '    return a + b',
+        '',
+    ].join('\n');
+
+    // Through the shim: fake venv wrapping the candidate python + fixture run.py in a temp HOME.
+    const home = tempHome(t);
+    const membDir = path.join(home, 'fake-memb');
+    const pyDir = path.join(membDir, '.venv', 'bin');
+    fs.mkdirSync(pyDir, { recursive: true });
+    // Wrapper script (not a symlink): the venv python must keep its own argv0 so it finds its venv.
+    fs.writeFileSync(path.join(pyDir, 'python'), `#!/bin/sh\nexec ${JSON.stringify(py)} "$@"\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(membDir, 'run.py'), fixtureRunPy);
+    const { child, nextLine } = runShim(t, home, membDir);
+
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'aos-test', version: '0' } } }) + '\n');
+    const init = await nextLine(30000);
+    assert.equal(init.id, 1);
+    assert.ok(init.result && (init.result.serverInfo || init.result.protocolVersion), 'real FastMCP answered initialize');
+
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} }) + '\n');
+    const list = await nextLine(30000);
+    assert.equal(list.id, 2);
+    assert.ok((list.result.tools || []).some((tool) => tool.name === 'add_numbers'), 'fixture tool listed by real FastMCP');
+
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'add_numbers', arguments: { a: 2, b: 3 } } }) + '\n');
+    const call = await nextLine(30000);
+    assert.equal(call.id, 3);
+    assert.ok(JSON.stringify(call.result).includes('5'), `tools/call result carries 5: ${JSON.stringify(call.result)}`);
+
+    // Bearer auth on the real serve wrapper: no token -> 401, run-file token -> 200 on /healthz.
+    const run = daemon.readRunFile(home);
+    assert.ok(run && run.port > 0, 'real daemon recorded its run file');
+    const probe = (token) => new Promise((resolve, reject) => {
+        const req = http.request({ host: '127.0.0.1', port: run.port, path: '/healthz', method: 'GET', headers: token ? { Authorization: `Bearer ${token}` } : {} }, (res) => { res.resume(); resolve(res.statusCode); });
+        req.on('error', reject); req.end();
+    });
+    assert.equal(await probe(null), 401, 'unauthenticated probe rejected by the real Guard');
+    assert.equal(await probe(run.token), 200, 'authenticated health probe passes');
+
+    child.stdin.end();
+    await new Promise((r) => child.on('exit', r));
+
+    // Idle self-stop on the real wrapper: no leases + short idle -> the daemon exits on its own.
+    const home2 = tempHome(t);
+    const servePy = path.join(ROOT, 'bin', 'aos-memb-serve.py');
+    const fixture2 = path.join(home2, 'run.py');
+    fs.writeFileSync(fixture2, fixtureRunPy);
+    const idleRun = await daemon.ensureDaemon({ home: home2, command: [py, servePy, fixture2], idleMs: 2000, waitMs: 30000 });
+    assert.equal(idleRun.started, true);
+    const deadline = Date.now() + 15000;
+    while (daemon.pidAlive(idleRun.pid) && Date.now() < deadline) await sleep(250);
+    assert.equal(daemon.pidAlive(idleRun.pid), false, 'real daemon self-stopped after the idle span with no leases');
 });
