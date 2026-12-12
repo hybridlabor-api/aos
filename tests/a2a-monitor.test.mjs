@@ -142,26 +142,40 @@ test("UserPromptSubmit drain stays the backstop and also claims, so the monitor 
   assert.deepEqual(mon.drainOnce("claude-backstop"), []);
 });
 
-test("runMonitor: re-resolves the name each tick, writes one line per message, stops when the parent is gone", () => {
+test("runMonitor: resolves the name at most every 30 s while unresolved, caches it once found, writes one line per message, stops when the parent is gone", () => {
   const out = [];
   const timers = [];
+  const delays = [];
   let alive = true;
   let env = {};
+  let fakeNow = 1_000_000;
   const m = mon.runMonitor({
     write: (s) => out.push(s),
     env: new Proxy({}, { get: (_, k) => env[k] }),
     pids: [],
     parentAlive: () => alive,
-    setTimer: (fn) => timers.push(fn),
+    setTimer: (fn, ms) => { timers.push(fn); delays.push(ms); },
+    now: () => fakeNow,
   });
   assert.equal(out.length, 0, "no name yet: nothing printed, loop keeps running");
   assert.equal(timers.length, 1);
+  assert.deepEqual(delays, [5000], "safety poll defaults to 5 s (new mail wakes via fs.watch)");
   env = { AOS_A2A_NAME: "claude-loop0001" };
   inbox.writeMessage("claude-loop0001", { taskId: "l-1", from: "peer", text: "tick" });
+  timers.shift()();
+  assert.equal(out.length, 0, "an unresolved name is re-resolved at most every 30 s, not per tick");
+  fakeNow += 30_000;
   timers.shift()();
   assert.equal(out.length, 1);
   assert.match(out[0], /^\[a2a from peer\].*> tick.*reply --name claude-loop0001 l-1 .*\n$/);
   assert.equal(out[0].indexOf("\n"), out[0].length - 1, "exactly one line");
+  // cached: a later env change does not re-resolve
+  env = { AOS_A2A_NAME: "claude-other001" };
+  inbox.writeMessage("claude-other001", { taskId: "l-2", from: "peer", text: "stale" });
+  fakeNow += 60_000;
+  timers.shift()();
+  assert.equal(out.length, 1, "the resolved name is cached, not re-resolved per tick");
+  assert.equal(inbox.pending("claude-other001").length, 1, "the other inbox stays pending");
   timers.shift()();
   assert.equal(out.length, 1, "claimed messages are not repeated");
   alive = false;
