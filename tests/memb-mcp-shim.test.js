@@ -70,6 +70,13 @@ test('wrapServer: memb_mcp becomes the shim entry, opt-out keeps the launcher fo
     assert.ok(direct.args.includes('GEMINI_API_KEY'));
     const win = wrapServer('memb_mcp', cfg, '/h/.agents/bin/aos-mcp-env.mjs', [], { platform: 'win32', env: {} });
     assert.match(win.args[0], /aos-mcp-env\.mjs$/);
+    // Shim entry written while shared was on, then AOS_MEMB_SHARED=0: direct form must point at the
+    // real gemini mcps python (home is three dirname levels up from ~/.agents/bin/<launcher>).
+    const back = wrapServer('memb_mcp', shim, '/h/.agents/bin/aos-mcp-env.mjs', [], { env: { AOS_MEMB_SHARED: '0' } });
+    const sep = back.args.indexOf('--');
+    assert.equal(back.args[sep + 1], '/h/.gemini/config/mcps/memb-mcp/.venv/bin/python');
+    assert.equal(back.args[sep + 2], '/h/.gemini/config/mcps/memb-mcp/run.py');
+    assert.ok(back.args.includes('GEMINI_API_KEY'));
 });
 
 test('session reaper reaps shims but never the shared daemon', () => {
