@@ -207,6 +207,25 @@ test('ensureDaemon health timeout escalates TERM to KILL before allowing a respa
     assert.equal(fs.existsSync(daemon.daemonPaths(home).runFile), false, 'run file removed only after the pid died');
 });
 
+test('ensureDaemon retries with a fresh port when the daemon dies before binding (port race)', async (t) => {
+    const home = tempHome(t);
+    const script = path.join(home, 'aos-memb-serve.py.js');
+    fs.writeFileSync(script, FAKE_DAEMON);
+    const ports = [];
+    let calls = 0;
+    const flakySpawn = (file, args, opts) => {
+        calls++;
+        ports.push(opts.env.MEMB_DAEMON_PORT);
+        if (calls === 1) return spawn(process.execPath, ['-e', 'process.exit(3)'], opts); // bind lost: died at once
+        return spawn(file, args, opts);
+    };
+    const run = await daemon.ensureDaemon({ home, spawnFn: flakySpawn, command: [process.execPath, script], waitMs: 8000 });
+    assert.equal(run.started, true);
+    assert.equal(calls, 2, 'retried internally instead of stalling every shim on a health timeout');
+    assert.notEqual(ports[0], ports[1], 'the retry used a fresh port');
+    assert.equal(String(run.port), ports[1]);
+});
+
 function runShim(t, home, membDir) {
     const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'aos-mcp-shim.mjs'), 'memb'], {
         env: { ...process.env, HOME: home, MEMB_MCP_DIR: membDir }, stdio: ['pipe', 'pipe', 'pipe'],
