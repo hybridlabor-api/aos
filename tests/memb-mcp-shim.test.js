@@ -160,6 +160,24 @@ test('start lock: a stale lock is stolen, a live lock times out', async (t) => {
     await assert.rejects(daemon.ensureDaemon({ home: home2, spawnFn: fakeSpawn, command: [process.execPath, script], lockWaitMs: 300, waitMs: 1000 }), /lock/);
 });
 
+test('start lock: two waiters racing one stale lock cannot both hold it', async (t) => {
+    const home = tempHome(t);
+    const p = daemon.daemonPaths(home);
+    fs.mkdirSync(p.lockDir, { recursive: true });
+    fs.writeFileSync(path.join(p.lockDir, 'holder.json'), JSON.stringify({ pid: 2147483646, at: Date.now() - 60000 }));
+    const attempt = () => daemon.acquireLock(home, { lockWaitMs: 600, staleMs: 1000 });
+    const results = await Promise.allSettled([attempt(), attempt()]);
+    const held = results.filter((r) => r.status === 'fulfilled');
+    const timedOut = results.filter((r) => r.status === 'rejected' && /lock/.test(r.reason.message));
+    assert.equal(held.length, 1, 'exactly one waiter steals the stale lock');
+    assert.equal(timedOut.length, 1, 'the other waiter does not delete the fresh lock and waits');
+    held[0].value();
+    const leftovers = fs.readdirSync(p.dir).filter((n) => n.includes('.stale-'));
+    assert.deepEqual(leftovers, [], 'the renamed-aside stale lock was cleaned up');
+    const again = await daemon.acquireLock(home, { lockWaitMs: 1000 });
+    again();
+});
+
 function runShim(t, home, membDir) {
     const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'aos-mcp-shim.mjs'), 'memb'], {
         env: { ...process.env, HOME: home, MEMB_MCP_DIR: membDir }, stdio: ['pipe', 'pipe', 'pipe'],
