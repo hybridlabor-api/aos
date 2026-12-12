@@ -274,6 +274,17 @@ test('daemon log is 0600 and a pre-existing run dir is chmodded 0700', async (t)
     assert.equal(fs.statSync(p.logFile).mode & 0o777, 0o600, 'daemon log is not world-readable');
 });
 
+test('ensureDaemon fails fast when the memb install is missing (no 20s health poll)', async (t) => {
+    const home = tempHome(t);
+    const started = Date.now();
+    await assert.rejects(
+        daemon.ensureDaemon({ home, env: { MEMB_MCP_DIR: path.join(home, 'no-such-memb') } }),
+        /memb daemon not found/,
+    );
+    assert.ok(Date.now() - started < 5000, 'rejected immediately instead of polling a dead child for waitMs');
+    assert.equal(fs.existsSync(daemon.daemonPaths(home).runFile), false);
+});
+
 function runShim(t, home, membDir) {
     const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'aos-mcp-shim.mjs'), 'memb'], {
         env: { ...process.env, HOME: home, MEMB_MCP_DIR: membDir }, stdio: ['pipe', 'pipe', 'pipe'],
