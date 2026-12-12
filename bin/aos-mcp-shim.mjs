@@ -9,6 +9,7 @@ import * as http from 'node:http';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import * as readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
 const req = createRequire(import.meta.url);
 const lib = (n) => { try { return req(`../lib/${n}`); } catch { return null; } };
 const daemonLib = lib('memb-daemon.js'), secretsLib = lib('mcp-secrets.js'), membLlm = lib('memb-llm.js');
@@ -17,7 +18,7 @@ const arg = process.argv[2];
 if (arg !== 'memb') { console.error('aos-mcp-shim: usage: aos-mcp-shim memb'); process.exit(2); }
 function fallback() { // old direct path through aos-mcp-env (which resolves secrets, --memb-llm and Windows spawn)
     const { py, runPy } = daemonLib ? daemonLib.resolveMembPaths(home) : { py: path.join(home, '.gemini', 'config', 'mcps', 'memb-mcp', '.venv', 'bin', 'python'), runPy: path.join(home, '.gemini', 'config', 'mcps', 'memb-mcp', 'run.py') };
-    const launcher = path.join(path.dirname(new URL(import.meta.url).pathname), 'aos-mcp-env.mjs');
+    const launcher = path.join(path.dirname(fileURLToPath(import.meta.url)), 'aos-mcp-env.mjs');
     const child = spawn(process.execPath, [launcher, '--vars', 'GEMINI_API_KEY', '--memb-llm', '--', py, runPy], { stdio: 'inherit', windowsHide: true });
     const kill = () => { try { child.kill('SIGTERM'); } catch { /* gone */ } };
     process.stdin.on('end', kill);
