@@ -82,22 +82,33 @@ test('wrapServer: memb_mcp becomes the shim entry, opt-out keeps the launcher fo
 });
 
 test('daemon env is allowlisted: no harness secrets reach the shared daemon', async (t) => {
-    const picked = daemon.allowDaemonEnv({ PATH: '/bin', HOME: '/h', GITHUB_PERSONAL_ACCESS_TOKEN: 'ghp_secret', RANDOM_SECRET: 'x', GEMINI_API_KEY: 'g', MEMB_LLM_API_KEY: 'm', LC_ALL: 'C' });
+    const picked = daemon.allowDaemonEnv({ PATH: '/bin', HOME: '/h', GITHUB_PERSONAL_ACCESS_TOKEN: 'ghp_secret', RANDOM_SECRET: 'x', GEMINI_API_KEY: 'g', MEMB_LLM_API_KEY: 'm', LC_ALL: 'C', MEMB_DATA_DIR: '/data', MEMB_USER_ID: 'ann', MEMB_GROUP_IDS: 'crew', MEMB_API_KEY: 'leak', MEMB_DAEMON_TOKEN: 'leak', MEMB_FOO_SECRET: 'leak' });
     assert.equal(picked.PATH, '/bin');
     assert.equal(picked.GEMINI_API_KEY, 'g');
     assert.equal(picked.MEMB_LLM_API_KEY, 'm');
+    assert.equal(picked.MEMB_DATA_DIR, '/data');
+    assert.equal(picked.MEMB_USER_ID, 'ann');
+    assert.equal(picked.MEMB_GROUP_IDS, 'crew');
     assert.equal(picked.GITHUB_PERSONAL_ACCESS_TOKEN, undefined);
     assert.equal(picked.RANDOM_SECRET, undefined);
+    assert.equal(picked.MEMB_API_KEY, undefined, 'non-LLM MEMB_* keys must not reach the shared daemon');
+    assert.equal(picked.MEMB_DAEMON_TOKEN, undefined);
+    assert.equal(picked.MEMB_FOO_SECRET, undefined);
 
     const home = tempHome(t);
     const script = path.join(home, 'aos-memb-serve.py.js');
     fs.writeFileSync(script, FAKE_DAEMON);
     let seenEnv = null;
     const capturingSpawn = (file, args, opts) => { seenEnv = opts.env; return spawn(file, args, opts); };
-    const run = await daemon.ensureDaemon({ home, spawnFn: capturingSpawn, command: [process.execPath, script], waitMs: 8000, env: { ...process.env, GITHUB_PERSONAL_ACCESS_TOKEN: 'ghp_secret', GEMINI_API_KEY: 'gkey' } });
+    const dataDir = path.join(home, 'memb-data');
+    const run = await daemon.ensureDaemon({ home, spawnFn: capturingSpawn, command: [process.execPath, script], waitMs: 8000, env: { ...process.env, GITHUB_PERSONAL_ACCESS_TOKEN: 'ghp_secret', GEMINI_API_KEY: 'gkey', MEMB_DATA_DIR: dataDir, MEMB_USER_ID: 'ann', MEMB_GROUP_IDS: 'crew', MEMB_API_KEY: 'leak' } });
     assert.equal(run.started, true);
     assert.equal(seenEnv.GITHUB_PERSONAL_ACCESS_TOKEN, undefined, 'github token must not sit in the long-lived daemon env');
     assert.equal(seenEnv.GEMINI_API_KEY, 'gkey');
+    assert.equal(seenEnv.MEMB_DATA_DIR, dataDir, 'MEMB_DATA_DIR set in the parent reaches the daemon child');
+    assert.equal(seenEnv.MEMB_USER_ID, 'ann');
+    assert.equal(seenEnv.MEMB_GROUP_IDS, 'crew');
+    assert.equal(seenEnv.MEMB_API_KEY, undefined, 'non-LLM MEMB_* keys must not reach the daemon child');
     assert.ok(seenEnv.PATH);
 });
 
