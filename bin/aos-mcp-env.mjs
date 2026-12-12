@@ -7,7 +7,9 @@ import { spawn } from 'node:child_process';
 
 const parentPid = process.ppid; // read before any await: the first import below can take longer than a short-lived parent
 import { createRequire } from 'node:module';
+import fs from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
 
 // The help guard is optional here: the launcher starts every MCP server and may sit next to only its three lib files.
 await import('../lib/cli-help-guard.mjs').catch((e) => { if (e?.code !== 'ERR_MODULE_NOT_FOUND') throw e; });
@@ -69,10 +71,48 @@ if (process.platform === 'win32' && cliSpawn) {
     try { ({ file, args: spawnArgs, options: spawnOpts } = cliSpawn.buildInvocation(resolved, args, { env })); }
     catch (e) { console.error(`aos-mcp-env: cannot start ${command}: ${e.message}`); process.exit(127); }
 }
+// POSIX with process.execve (Node 22.15+/23.11+): replace this launcher image with the server so no Node
+// stays resident just to hold env. execve does no PATH lookup and a failed syscall aborts instead of throwing,
+// so resolve the file and vet it (regular, executable, shebang or ELF/Mach-O) first; spawn remains the fallback.
+const execFile = (() => {
+    if (process.platform === 'win32' || process.env.AOS_MCP_NO_EXECVE || typeof process.execve !== 'function') return null;
+    const candidates = command.includes('/')
+        ? [path.isAbsolute(command) ? command : path.resolve(process.cwd(), command)]
+        : String(env.PATH || '').split(path.delimiter).map((d) => path.join(d || '.', command));
+    for (const c of candidates) {
+        try {
+            if (!fs.statSync(c).isFile()) continue;
+            fs.accessSync(c, fs.constants.X_OK);
+            const fd = fs.openSync(c, 'r');
+            const head = Buffer.alloc(4);
+            try { fs.readSync(fd, head, 0, 4, 0); } finally { fs.closeSync(fd); }
+            const magic = head.toString('hex');
+            if ((head[0] === 0x23 && head[1] === 0x21) || ['7f454c46', 'feedface', 'feedfacf', 'cefaedfe', 'cffaedfe', 'cafebabe', 'cafebabf'].includes(magic)) return c;
+        } catch { /* next candidate, then the spawn fallback */ }
+    }
+    return null;
+})();
+if (execFile) {
+    // process.execve emits an ExperimentalWarning on a later tick; swallow only that one and forward the rest.
+    const savedWarnings = process.listeners('warning');
+    const swallowExecveWarning = (w) => {
+        if (w?.name === 'ExperimentalWarning' && String(w.message || '').includes('process.execve')) return;
+        for (const f of savedWarnings) { try { f(w); } catch { /* a forwarded listener must not break startup */ } }
+    };
+    process.removeAllListeners('warning');
+    process.on('warning', swallowExecveWarning);
+    try {
+        process.execve(execFile, [execFile, ...args], env);
+    } catch {
+        // Validation failed before any syscall; restore the warning listeners once the queued warning is swallowed.
+        setTimeout(() => { process.removeListener('warning', swallowExecveWarning); for (const f of savedWarnings) process.on('warning', f); }, 0);
+    }
+}
 const child = spawn(file, spawnArgs, { stdio: 'inherit', env, windowsHide: true, ...spawnOpts });
 const forward = (sig) => () => { try { child.kill(sig); } catch { /* already gone */ } };
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, forward(sig));
-// The server must not outlive the harness that started this launcher (a crashed or killed session leaves it holding RAM).
+// Spawn fallback only (the execve path above has no launcher left to poll): the server must not outlive the harness
+// that started it (a crashed or killed session leaves it holding RAM).
 // Poll the parent: a changed ppid means it died and we were re-parented.
 const pollMs = Number(process.env.AOS_MCP_PARENT_POLL_MS) >= 100 ? Number(process.env.AOS_MCP_PARENT_POLL_MS) : 5000;
 if (parentPid > 1) {

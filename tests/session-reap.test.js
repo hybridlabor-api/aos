@@ -2,9 +2,10 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
 const { spawn } = require('child_process');
-const { findSessionRoot, descendants, reapSessionMcps, processTable } = require('../lib/session-reap');
+const { findSessionRoot, descendants, reapSessionMcps, processTable, isSessionMcp } = require('../lib/session-reap');
 
 // Fake process table: two Claude sessions, each with launchers; one foreign launcher outside any session.
+// 113/114 are execve'd servers: the launcher pid now shows the real server command line.
 const T = [
     { pid: 100, ppid: 1, cmd: '/usr/local/bin/claude' },
     { pid: 101, ppid: 100, cmd: 'sh -c node hook.mjs' },
@@ -12,9 +13,13 @@ const T = [
     { pid: 110, ppid: 100, cmd: 'node /h/.agents/bin/aos-mcp-env.mjs --vars A -- npx -y srv' },
     { pid: 111, ppid: 110, cmd: 'npx -y srv' },
     { pid: 112, ppid: 100, cmd: 'node /x/other-server.js' },
+    { pid: 113, ppid: 100, cmd: '/h/.gemini/config/mcps/memb-mcp/.venv/bin/python /h/.gemini/config/mcps/memb-mcp/run.py' },
+    { pid: 114, ppid: 100, cmd: 'node /h/.gemini/config/mcps/mcsc/server.js' },
     { pid: 200, ppid: 1, cmd: '/usr/local/bin/claude' },
     { pid: 210, ppid: 200, cmd: 'node /h/.agents/bin/aos-mcp-env.mjs --vars A -- npx -y srv' },
+    { pid: 215, ppid: 200, cmd: '/h/.gemini/config/mcps/memb-mcp/.venv/bin/python /h/.gemini/config/mcps/memb-mcp/run.py' },
     { pid: 300, ppid: 1, cmd: 'node /h/.agents/bin/aos-mcp-env.mjs -- npx -y orphan' },
+    { pid: 310, ppid: 1, cmd: 'node /h/.gemini/config/mcps/mcsc/server.js' },
 ];
 
 test('session root is the nearest harness ancestor', () => {
@@ -28,11 +33,24 @@ test('descendants walks the tree and survives a cycle', () => {
     assert.deepEqual(descendants(cyc, 5).map((r) => r.pid), [6]);
 });
 
-test('reap signals only launchers of this session, never other sessions, orphans or plain servers', () => {
+test('reap signals only launchers and execve markers of this session, never other sessions, orphans or plain servers', () => {
     const killed = [];
     const r = reapSessionMcps({ table: T, startPid: 102, selfPid: 102, kill: (p) => killed.push(p) });
-    assert.deepEqual(r, [110]);
-    assert.deepEqual(killed, [110]);
+    assert.deepEqual(r, [110, 113, 114]);
+    assert.deepEqual(killed, [110, 113, 114]);
+});
+
+test('markers match the shipped servers and nothing broader', () => {
+    assert.ok(isSessionMcp('node /h/.agents/bin/aos-mcp-env.mjs -- npx x'));
+    assert.ok(isSessionMcp('/h/mcps/memb-mcp/.venv/bin/python /h/mcps/memb-mcp/run.py'));
+    assert.ok(isSessionMcp('python3 /h/mcps/memb-mcp/run.py'));
+    assert.ok(isSessionMcp('/h/mcps/memb-mcp/.venv/bin/python -m memb_mcp'));
+    assert.ok(isSessionMcp('node /h/.gemini/config/mcps/mcsc/server.js'));
+    assert.ok(!isSessionMcp('node /x/other-server.js'));
+    assert.ok(!isSessionMcp('npx -y srv'));
+    assert.ok(!isSessionMcp('python3 /x/run.py'));
+    assert.ok(!isSessionMcp('node /m/mcsc/server.js'));
+    assert.ok(!isSessionMcp('node /h/.agents/bin/aos-mcp-env.mjs.bak -- npx x'));
 });
 
 test('no harness ancestor: nothing is signalled', () => {
@@ -47,11 +65,13 @@ test('processTable parses ps rows and is empty on win32 or error', () => {
     assert.deepEqual(processTable({ run: () => { throw new Error('x'); } }), []);
 });
 
+// The poll exists only in the spawn fallback: an execve'd server has no launcher left to poll (session-reap stops
+// it by marker instead), so this test pins the fallback with AOS_MCP_NO_EXECVE=1.
 test('aos-mcp-env exits when its parent is gone (parent exits on its own, nothing is killed by the test)', async () => {
     const launcher = path.join(__dirname, '..', 'bin', 'aos-mcp-env.mjs');
     // Parent starts the launcher with a long-running child, prints the launcher pid, then exits by itself.
     const parentSrc = `const {spawn}=require('child_process');
-        const l=spawn(process.execPath,[${JSON.stringify(launcher)},'--','node','-e','setInterval(()=>{},1000)'],{stdio:'ignore',detached:true,env:{...process.env,AOS_MCP_PARENT_POLL_MS:'200'}});
+        const l=spawn(process.execPath,[${JSON.stringify(launcher)},'--','node','-e','setInterval(()=>{},1000)'],{stdio:'ignore',detached:true,env:{...process.env,AOS_MCP_PARENT_POLL_MS:'200',AOS_MCP_NO_EXECVE:'1'}});
         l.unref(); console.log(l.pid); setTimeout(()=>process.exit(0),3000);`;
     const parent = spawn(process.execPath, ['-e', parentSrc], { stdio: ['ignore', 'pipe', 'inherit'] });
     let out = '';
