@@ -1013,6 +1013,18 @@ function computeFileHash(filePath) {
     }
 }
 
+// Byte-identical target: size first, then one hash comparison. Used by the plain (non-manifest) copy
+// path so a no-op update does not rewrite files it already placed (skill library, templates).
+function sameFileContent(a, b) {
+    try {
+        const sa = fs.statSync(a);
+        const sb = fs.statSync(b);
+        if (!sa.isFile() || !sb.isFile() || sa.size !== sb.size) return false;
+        const ha = computeFileHash(a);
+        return ha !== null && ha === computeFileHash(b);
+    } catch { return false; }
+}
+
 // Hash of a text file with CRLF read as LF; null for binary or unreadable files. Windows git checkouts (core.autocrlf) leave
 // CRLF copies of our own files, which must not count as user edits.
 function lfNormalizedHash(filePath) {
@@ -1133,6 +1145,18 @@ function resolveFileConflict(sourcePath, targetPath, manifest, knownSourceHashes
         return 'wrote';
     }
 
+    const diskHash = computeFileHash(targetPath);
+
+    // Identical to the payload is never a user edit, with or without a manifest entry (an interrupted or
+    // dev-built run leaves none), and needs no copy. Checked first: the shipped-hash and CRLF branches below
+    // used to copy even these files, which is most of a no-op update. Byte-identical hook files also have
+    // equal hook versions, so the newer-on-disk check below cannot disagree.
+    if (diskHash && diskHash === sourceHash) {
+        manifest[targetPath] = { path: targetPath, sha256: sourceHash, version: pkg.version, installedAt: new Date().toISOString() };
+        try { fs.rmSync(`${targetPath}.new`, { force: true }); } catch { /* a stale .new is only noise */ }
+        return 'wrote';
+    }
+
     const force = process.argv.includes('--force') || Boolean(process.env.AOS_FORCE);
     if (path.basename(targetPath).endsWith('.mjs') || path.basename(targetPath).endsWith('.js')) {
         const sourceContent = fs.readFileSync(sourcePath, 'utf8');
@@ -1155,8 +1179,6 @@ function resolveFileConflict(sourcePath, targetPath, manifest, knownSourceHashes
         return 'wrote';
     }
 
-    const diskHash = computeFileHash(targetPath);
-
     // Case: an older release of our own file. Its hash appears in the
     // shipped-hashes list (built from every released payload), so it is
     // AOS-owned even if no manifest entry survives -- overwrite directly,
@@ -1171,14 +1193,6 @@ function resolveFileConflict(sourcePath, targetPath, manifest, knownSourceHashes
     const lfHash = lfNormalizedHash(targetPath);
     if (lfHash && (lfHash === sourceHash || shippedHashes.has(lfHash))) {
         fs.copyFileSync(sourcePath, targetPath);
-        manifest[targetPath] = { path: targetPath, sha256: sourceHash, version: pkg.version, installedAt: new Date().toISOString() };
-        try { fs.rmSync(`${targetPath}.new`, { force: true }); } catch { /* a stale .new is only noise */ }
-        return 'wrote';
-    }
-
-    // Identical to the payload is never a user edit, with or without a manifest entry (an interrupted or
-    // dev-built run leaves none). Checked before the unrecognised-content case, which would keep it as a phantom edit.
-    if (diskHash === sourceHash) {
         manifest[targetPath] = { path: targetPath, sha256: sourceHash, version: pkg.version, installedAt: new Date().toISOString() };
         try { fs.rmSync(`${targetPath}.new`, { force: true }); } catch { /* a stale .new is only noise */ }
         return 'wrote';
@@ -1203,19 +1217,6 @@ function resolveFileConflict(sourcePath, targetPath, manifest, knownSourceHashes
     // lands beside it as <file>.new.
     if (!manifestEntry && !knownSourceHashes.has(diskHash)) {
         return keepOrReplaceGuard(sourcePath, targetPath, manifest, sourceHash);
-    }
-
-    // Case: first-run bootstrap – disk hash matches source hash but no manifest entry.
-    if (!manifestEntry && diskHash === sourceHash) {
-        adoptFileIntoManifest(manifest, targetPath, sourceHash);
-        // File is already identical – no need to copy again, but update manifest.
-        return 'wrote';
-    }
-
-    // Case: ours + unmodified on disk (disk == source).
-    if (diskHash === sourceHash) {
-        manifest[targetPath] = { path: targetPath, sha256: sourceHash, version: pkg.version, installedAt: new Date().toISOString() };
-        return 'wrote';
     }
 
     // Case: ours + user-edited (manifest recorded our hash, but disk now differs).
@@ -1281,7 +1282,11 @@ let _sessionHashes = null;
 
 function initSessionManifest(existingManifest, sourceDirs) {
     _sessionManifest = existingManifest || {};
-    _sessionHashes = buildKnownSourceHashes(sourceDirs);
+    // Lazy: hashing every source file costs about as much as the copy it exists to avoid, and the set is
+    // only consulted for a differing file with no manifest entry -- on a mature install, never. Build on
+    // first use; the source tree does not change during a run, so the result is identical.
+    let built = null;
+    _sessionHashes = { has: (h) => { if (!built) built = buildKnownSourceHashes(sourceDirs); return built.has(h); } };
 }
 
 // Resolves tokens in harness skill directory paths from lib/harnesses.json
@@ -2059,7 +2064,7 @@ function copyDirRecursiveSync(source, target, excludeList = [], manifest = null,
         if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
         if (mfst && hashes) {
             resolveFileConflict(source, target, mfst, hashes);
-        } else {
+        } else if (!sameFileContent(source, target)) {
             fs.copyFileSync(source, target);
         }
         return;
@@ -2111,7 +2116,7 @@ function copyDirRecursiveSync(source, target, excludeList = [], manifest = null,
             } else {
                 if (mfst && hashes) {
                     if (resolveFileConflict(curSource, curTarget, mfst, hashes) === 'skipped') copyFailures++;
-                } else {
+                } else if (!sameFileContent(curSource, curTarget)) {
                     fs.copyFileSync(curSource, curTarget);
                 }
             }
@@ -3352,40 +3357,60 @@ async function installTokenSaver() {
     }
 }
 
-function checkModuleUpdate(pkgName, targetDir) {
+// The latest-version lookup goes through the shared 24 h cache (lib/v5/versions.js): the menu's parallel
+// version check warms it before any step runs, so a module check is then a file read, not a 15-30 s npm view
+// per module per run. A miss still fetches synchronously (bounded timeouts, fail open below).
+function checkModuleUpdate(pkgName, targetDir, opts = {}) {
     const modulePkgPath = path.join(targetDir, 'package.json');
     if (!fs.existsSync(modulePkgPath)) {
         return { installed: false, updateAvailable: false, localVer: null, remoteVer: null };
     }
+    let localVer;
     try {
-        const localVer = JSON.parse(fs.readFileSync(modulePkgPath, 'utf8')).version;
-        let remoteVer = null;
-        let checkFailed = false;
+        localVer = JSON.parse(fs.readFileSync(modulePkgPath, 'utf8')).version;
+    } catch (e) {
+        return { installed: true, updateAvailable: false, localVer: null, remoteVer: null, checkFailed: true };
+    }
+    const versions = require('./lib/v5/versions');
+    const home = opts.home || homeDir;
+    const now = typeof opts.now === 'function' ? opts.now() : (typeof opts.now === 'number' ? opts.now : Date.now());
+    let remoteVer = null;
+    let checkFailed = false;
+    let fromCache = false;
+    const hit = versions.readCacheEntry(home, pkgName);
+    if (hit && now - hit.t < versions.DAY) {
+        remoteVer = hit.v;
+        fromCache = true;
+    } else {
         try {
-            const npmCmd = process.platform === 'win32' ? 'npm.cmd' : 'npm';
-            if (process.platform === 'win32') {
+            let out;
+            if (typeof opts.npmViewSync === 'function') {
+                out = opts.npmViewSync(pkgName);
+            } else if (process.platform === 'win32') {
                 // npm.cmd needs ~2 s warm and more under load: the old 4 s limit reported a reachable registry as unreachable.
                 const r = require('./lib/cli-spawn').run('npm', ['view', pkgName, 'version'], { timeout: 30000 });
                 if (r.error || r.status !== 0) throw r.error || new Error(`npm view exited ${r.status}`);
-                remoteVer = r.stdout.trim();
+                out = r.stdout;
             } else {
-                remoteVer = execFileSync(npmCmd, ['view', pkgName, 'version'], { stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8', timeout: 15000, windowsHide: true }).trim();
+                out = execFileSync('npm', ['view', pkgName, 'version'], { stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8', timeout: 15000, windowsHide: true });
             }
+            remoteVer = out ? String(out).trim().split(/\s+/)[0] : null;
+            if (!remoteVer) throw new Error('npm view returned no version');
         } catch (e) {
             // Offline, a proxy, or a misconfigured registry. Swallowing this
             // made every module report "up to date" forever on such a machine,
             // indistinguishable from a real answer -- so say which one it is.
             checkFailed = true;
             logDebug(e, `npm view ${pkgName}`);
+            // A stale entry still proves an update: registry versions only move forward.
+            if (hit && hit.v) { remoteVer = hit.v; checkFailed = false; fromCache = true; }
         }
-
-        if (remoteVer && (!localVer || isNewerVersion(localVer, remoteVer))) {
-            return { installed: true, updateAvailable: true, localVer, remoteVer, checkFailed };
-        }
-        return { installed: true, updateAvailable: false, localVer, remoteVer, checkFailed };
-    } catch (e) {
-        return { installed: true, updateAvailable: false, localVer: null, remoteVer: null, checkFailed: true };
+        if (remoteVer && !fromCache) versions.writeCacheEntry(home, pkgName, remoteVer, now);
     }
+    if (remoteVer && (!localVer || isNewerVersion(localVer, remoteVer))) {
+        return { installed: true, updateAvailable: true, localVer, remoteVer, checkFailed, fromCache };
+    }
+    return { installed: true, updateAvailable: false, localVer, remoteVer, checkFailed, fromCache };
 }
 
 // Anything a module generated in place -- venvs, caches, local state -- is not in its tarball and must
@@ -3421,7 +3446,9 @@ function recoverStaleSwaps(targetDir) {
 const { renameWithRetry } = require('./lib/rename-retry.js');
 const { stopModuleProcesses, isServiceModule, retryLocked, LOCKED_RE } = require('./lib/stop-module-processes.js');
 function downloadOrUpdateModule(pkgName, targetDir, displayName) {
+    const checkStart = Date.now();
     const status = checkModuleUpdate(pkgName, targetDir);
+    log.step(`[timing] ${displayName} update check: ${((Date.now() - checkStart) / 1000).toFixed(1)}s${status.fromCache ? ' (cached)' : ''}`);
     if (status.installed && !status.updateAvailable) {
         if (status.checkFailed) {
             log.warn(`${displayName}: could not reach the npm registry — keeping the installed v${status.localVer}, which may be stale.`);
@@ -3549,18 +3576,45 @@ function ensureDejaExclude(excludePath) {
 
 const { DEJA_VERSION } = require('./lib/v5/pins.js');
 
-async function installDeja() {
+// Installed deja-vu version: the global package.json first (one file read), then the CLI. Null = unreadable,
+// and the caller fails open (reinstalls the pin) rather than guessing.
+function installedDejaVersion(rootG) {
+    if (rootG) {
+        try {
+            const v = JSON.parse(fs.readFileSync(path.join(rootG, '@vshulcz', 'deja-vu', 'package.json'), 'utf8')).version;
+            if (v) return String(v);
+        } catch { /* fall through to the CLI */ }
+    }
+    try {
+        const out = execSync('deja --version', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 8000, windowsHide: true });
+        const m = String(out).match(/\d+\.\d+\.\d+/);
+        return m ? m[0] : null;
+    } catch { return null; }
+}
+
+async function installDeja(deps = {}) {
+    const dejaStart = Date.now();
+    const sayTiming = () => log.step(`[timing] deja: ${((Date.now() - dejaStart) / 1000).toFixed(1)}s`);
     if (DRY_RUN) {
         log.step(`[dry-run] would install deja-vu ${DEJA_VERSION} globally and add its exclude pattern`);
+        sayTiming();
         return;
     }
     try {
-        // A copy the user installed stays theirs: not reinstalled, not recorded. One AOS recorded earlier is updated.
+        // A copy the user installed stays theirs: not reinstalled, not recorded. One AOS recorded earlier is updated --
+        // unless it already is the pin: a global npm install per update (also via every memB install) bought nothing.
+        let rootG = null;
         let present = false;
-        try { present = fs.existsSync(path.join(execSync('npm root -g', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim(), '@vshulcz', 'deja-vu')); } catch { /* npm missing: the install below reports it */ }
+        try {
+            rootG = execSync('npm root -g', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim();
+            present = fs.existsSync(path.join(rootG, '@vshulcz', 'deja-vu'));
+        } catch { /* npm missing: the install below reports it */ }
         const ours = (uninstallRecords.readRecords(homeDir).npmGlobal || []).includes('@vshulcz/deja-vu');
+        const have = present && ours ? (typeof deps.dejaVersion === 'function' ? deps.dejaVersion() : installedDejaVersion(rootG)) : null;
         if (present && !ours) {
             log.step('deja-vu is already installed globally; left as it is.');
+        } else if (have && have === DEJA_VERSION) {
+            log.step(`deja ${have} up to date`);
         } else {
             log.step('Installing deja-vu session memory...');
             // stderr is kept: npm's own reason (EACCES, ETARGET, a network error) is the only useful part of a failure.
@@ -3584,6 +3638,7 @@ async function installDeja() {
     } catch (e) {
         log.warn(`Could not update the deja exclude list at ${excludePath}: ${e.message}. Add the line 'secret' to it by hand.`);
     }
+    sayTiming();
     return dejaOnPath ? undefined : false;
 }
 
@@ -8509,13 +8564,16 @@ async function universalHarnessSync(primaryMcpConfigPath) {
 
 // Kernel = skills, plugin migration; Harnesses = rules/hooks/MCP secrets. v5 runs them as separate steps.
 function quickUpdateKernel(installState) {
+    const kernelStart = Date.now();
     const s = spinner();
     s.start('Quick Update: refreshing skills & syncing installed submodules...');
 
     const excludeSkills = getTierExcludeSkills(storedTierOpts(installState).tier);
     const paths = resolveTargetPaths(defaultPlatformValue(), null);
 
+    const libraryStart = Date.now();
     populateSkillLibrary();
+    log.step(`[timing] kernel populateSkillLibrary: ${((Date.now() - libraryStart) / 1000).toFixed(1)}s`);
     retireLaunchpad();
     fs.mkdirSync(paths.targetSkillDir, { recursive: true });
     fs.mkdirSync(paths.targetWorkspaceDir, { recursive: true });
@@ -8573,6 +8631,7 @@ function quickUpdateKernel(installState) {
     if (migration.error) failures.push(`plugin migration: ${migration.error}`);
     const agy = runAgyPluginStep();
     if (agy) failures.push(`agy plugin: ${agy}`);
+    log.step(`[timing] kernel: ${((Date.now() - kernelStart) / 1000).toFixed(1)}s`);
     return failures;
 }
 
@@ -9630,6 +9689,7 @@ module.exports = {
     installCodebaseMemory,
     installDevToolInstaller,
     installDeja,
+    installedDejaVersion,
     installTokenSaver,
     readGoBuildInfo,
     parseGoBuildInfo,
@@ -9728,6 +9788,7 @@ module.exports = {
     ensureDejaExclude,
     // Manifest store (exported for verification tests)
     computeFileHash,
+    sameFileContent,
     reconcileMembVenv,
     installMemB,
     pickPython,

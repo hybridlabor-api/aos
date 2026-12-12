@@ -159,10 +159,26 @@ export function runHint(output) {
 
 // 1mcp's /health is the path the S1 spike polled (200 = up). Per-upstream health is UNVERIFIED: every
 // upstream reports the state of 1mcp as a whole until a per-server endpoint is confirmed.
-export async function gatewayStatus({ dir, port = GATEWAY_PORT, upstreamPort = UPSTREAM_PORT, hubPort = HUB_PORT }) {
+export async function gatewayStatus({ dir, port = GATEWAY_PORT, upstreamPort = UPSTREAM_PORT, hubPort = HUB_PORT, light = false, skipMetrics = false }) {
     const fw = await get(port, '/healthcheck');
     const running = fw.status === 200 && fw.headers['x-aos-gateway'] === '1';
     const inUse = !running && fw.error !== 'ECONNREFUSED';
+    // Light = the forwarder's own answer only (pkg-gateway's forwarderOnly verify): no upstream, hub or
+    // metrics probes. Callers that need tool counts or hub state use the full status below.
+    if (light) {
+        return {
+            running,
+            pid: running ? readPid(dir) : null,
+            lazyLoading: null,
+            restartPending: false,
+            asyncLoading: false,
+            asyncRestartPending: false,
+            port,
+            upstreamsScope: 'global',
+            upstreams: [],
+            ...(inUse ? { error: `port ${port} in use by another process` } : {}),
+        };
+    }
     // 1mcp answers slowly while it rebuilds its capability catalog (uv upstreams take minutes): one longer retry,
     // and a timeout after that is "busy", not "down" (F14). Refused or a non-200 answer stays a failure.
     let inner = running ? await get(upstreamPort, '/health') : null;
@@ -231,7 +247,7 @@ export async function gatewayStatus({ dir, port = GATEWAY_PORT, upstreamPort = U
     let toolCount = null;
     let nodeCount = null;
     let sizeWarning = null;
-    if (running) {
+    if (running && !skipMetrics) {
         try {
             const tokenFile = path.join(dir, 'token');
             if (fs.existsSync(tokenFile)) {
