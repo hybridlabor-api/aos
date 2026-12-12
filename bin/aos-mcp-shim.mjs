@@ -26,7 +26,7 @@ function fallback() { // old direct path through aos-mcp-env (which resolves sec
     child.on('error', (e) => { console.error(`aos-mcp-shim: cannot start fallback memB: ${e.code || e.message}`); process.exit(127); });
     child.on('exit', (c, s) => process.exit(s ? 0 : (c ?? 1)));
 }
-if (!daemonLib || !daemonLib.membShared({ env: process.env })) { fallback(); await new Promise(() => {}); }
+if (!daemonLib || typeof daemonLib.allowDaemonEnv !== 'function' || !daemonLib.membShared({ env: process.env })) { fallback(); await new Promise(() => {}); }
 // Daemon env shortcut: keys are captured at first start and kept until idle-stop, so a key change needs a daemon restart.
 // Allowlist only (lib/memb-daemon.js): the long-lived shared daemon must not carry the harness env or
 // every secrets.env var. resolveMembLlm reads env/secrets/openwiki itself; only its memb-llm output is copied.
