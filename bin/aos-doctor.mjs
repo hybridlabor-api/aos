@@ -374,14 +374,14 @@ function checkHarnesses() {
 function checkHooks() {
   const claudeHooksDir = hc('hooks');
   const gateOff = req('../lib/v5/profile.js').readSettings(HOME, () => {}).gate === 'off';
-  if (gateOff) add('hooks', 'go-gate: off (by setting)', true, 'go-gate, go-token, go-grant and graph-gate are not registered; turn on: aos, Settings, Go-gate', '');
+  if (gateOff) add('hooks', 'go-gate: off (by setting)', true, 'go-gate, go-token and go-grant are not registered (graph-gate stays); turn on: aos, Settings, Go-gate', '');
   const EXPECTED_VERSION = { 'memb-inject.mjs': 9 };
   const versionOf = (text) => {
     const m = /^\/\/\s*aos-hook-version:\s*(\d+)/m.exec(text);
     return m ? Number(m[1]) : null;
   };
 
-  for (const file of ['aos-hooks.mjs', 'go-gate.mjs', 'graph-gate.mjs', 'memb-inject.mjs']) {
+  for (const file of ['aos-hooks.mjs', 'go-gate.mjs', 'graph-gate.mjs', 'memb-inject.mjs'].filter((f) => !(gateOff && f === 'go-gate.mjs'))) {
     const p = path.join(claudeHooksDir, file);
     if (!existsSync(p)) {
       add('hooks', file, false, 'missing from ~/.claude/hooks',
@@ -432,7 +432,7 @@ function checkHooks() {
   const agHooks = agHooksFile ? readJson(agHooksFile) : null;
   // New format: one named hook per concern at the top level; legacy: all handlers under "hooks".
   const AG_NAMED = ['aos-go-gate', 'aos-conventional-commits', 'aos-env-protection', 'aos-trail-relay', 'aos-graph-gate', 'aos-context', 'aos-a2a-inbox']
-    .filter((n) => !(gateOff && (n === 'aos-go-gate' || n === 'aos-graph-gate')));
+    .filter((n) => !(gateOff && n === 'aos-go-gate'));
   const namedWired = AG_NAMED.filter((n) => agHooks && agHooks[n]);
   const legacyWired = JSON.stringify(agHooks?.hooks || {}).includes('memb-inject.mjs');
   const missingNamed = AG_NAMED.filter((n) => !(agHooks && agHooks[n]));

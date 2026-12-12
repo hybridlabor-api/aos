@@ -272,6 +272,8 @@ test('dropping a module (gate off, memory off, no context hooks) edits the dispa
   const gateOff = cmd('PreToolUse', (c) => profile.GATE_HOOKS.some((n) => c.includes(n)));
   assert.ok(!gateOff[0].includes('go-gate.mjs') && !gateOff[0].includes('|| exit 2') && gateOff[0].includes('conventional-commits.mjs'));
   assert.ok(gateOff[0].includes('trail-relay.mjs') && gateOff[0].includes('env-file-protection.mjs'));
+  const stopGateOff = cmd('Stop', (c) => profile.GATE_HOOKS.some((n) => c.includes(n)));
+  assert.ok(stopGateOff[0].includes('graph-gate.mjs') && !stopGateOff[0].includes('go-gate.mjs'), 'graph-gate is not dropped with the GO gate');
   const noMemory = cmd('UserPromptSubmit', (c) => /memb-inject\.mjs/.test(c));
   assert.ok(!noMemory[0].includes('memb-inject.mjs') && noMemory[0].includes('rules-inject.mjs') && noMemory[0].includes('go-token.mjs'));
 });

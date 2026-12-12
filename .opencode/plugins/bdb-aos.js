@@ -39,7 +39,7 @@ const OPENCODE_RUN = process.argv.slice(1, 4).includes('run');
 // memory: false = unified memory not installed (no memB engine), so memB injection is off as well.
 let contextHooks = true;
 let memory = true;
-let gateOn = true; // flag gate:false (Settings: go-gate off) skips the go-gate checks below; commit/env checks stay
+let gateOn = true; // flag gate:false (Settings: go-gate off) skips the go-gate checks below; commit/env checks and the graph-gate nudge stay
 try { const flag = JSON.parse(readFileSync(new URL('./aos-hooks/aos-profile.json', import.meta.url), 'utf8')); if (flag?.contextHooks === false) contextHooks = false; if (flag?.memory === false) memory = false; if (flag?.gate === false) gateOn = false; } catch {}
 const noContext = { buildMemoryBlock: async () => '', rulesText: () => '', buildHint: async () => '' };
 const [gate, { issueGoToken }, { checkConventionalCommit }, { envFileReason, targetsOf }, { buildMemoryBlock }, bus, { applyGogate }, { rulesText }, { buildHint }] =
@@ -402,6 +402,7 @@ export default async function bdbAosPlugin(input) {
       } catch {}
 
       try {
+        // Independent of the GO gate: gate:false skips go-gate checks, never this nudge.
         if (!event || event.type !== 'session.idle') return;
         const sessionID = event.properties && event.properties.sessionID;
         if (!sessionID || !input.client) return;

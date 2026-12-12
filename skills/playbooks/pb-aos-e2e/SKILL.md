@@ -61,7 +61,7 @@ The check must run against a throwaway `$HOME` inside a container, VM or dedicat
    - Pass: every detected harness shows its gate hook and the setting is on. Fail: a detected harness missing its hook.
 5. **Settings gate toggle off/on round trip** (the `gate` setting, `lib/v5/profile.js` `GATE_HOOKS`):
    - Command: set `"gate": "off"` in `~/.aos/v5-settings.json`, run `HOME=<sandbox_home> aos repair -y --platforms=1,2,5`; then set `"gate": "on"` and repair again.
-   - Expected: with the setting off, repair drops the gate hook registrations (go-gate, go-token, go-grant, graph-gate) from the harness configs while the script files stay on disk, and update/repair never re-enables a user-disabled gate; with it on, the hooks are registered again.
+   - Expected: with the setting off, repair drops the gate hook registrations (go-gate, go-token, go-grant) from the harness configs while graph-gate (the fabric-graph loop keeper) stays registered, and update/repair never re-enables a user-disabled gate; with it on, the hooks are registered again.
    - Pass: off → hook entries gone from `~/.claude/settings.json`; on → entries back. Fail: hooks still registered while off, or not restored while on.
 6. **Fresh-session injected context stays under the profile caps**:
    - Command: `node scripts/measure-session-context.mjs` when the script exists in `repo_dir`; else record `SKIP (measure-session-context.mjs not present)`.

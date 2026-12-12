@@ -239,7 +239,7 @@ function effectivePackSelection(meta = readJsonFile(path.join(homeDir, '.agents'
 }
 // Unified memory (docs/unified-memory.md): off when memb is excluded; then no memb_mcp, deja MCP or memb-inject is wired.
 let memoryOn = true;
-// `gate` setting (Settings menu): off = go-gate, go-token, go-grant and graph-gate are not registered; the script files stay on disk.
+// `gate` setting (Settings menu): off = go-gate, go-token and go-grant are not registered; graph-gate (the fabric-graph loop keeper) and every other hook stay registered.
 let gateOn = true;
 // Harness keys whose config is AOS-wired but registers no gate hook any more (removed there by hand).
 // gateReenableStep fills this on non-interactive runs so an update never silently re-enables the gate.
@@ -1708,10 +1708,10 @@ function gateMissingInHarnesses({ home = homeDir } = {}) {
         && !v5Profile.GATE_HOOKS.some((n) => claude.includes(n))) missing.push('claudecode');
     const agyHooks = read(path.join(home === homeDir ? geminiDir : path.join(home, '.gemini'), 'config', 'hooks.json'));
     if (agyHooks && /aos-conventional-commits|aos-env-protection/.test(agyHooks)
-        && !/aos-go-gate|aos-graph-gate/.test(agyHooks)) missing.push('antigravity');
+        && !/aos-go-gate/.test(agyHooks)) missing.push('antigravity');
     const codexToml = read(path.join(home, '.codex', 'config.toml'));
     if (codexToml.includes('# AOS:HOOKS:START')
-        && !/go-gate\.mjs|graph-gate\.mjs/.test(codexToml)) missing.push('codex');
+        && !/go-gate\.mjs/.test(codexToml)) missing.push('codex');
     return missing;
 }
 
@@ -7287,7 +7287,7 @@ function mergeAntigravityHooks(hooksPath, { projectLocal = false, selfCheck = sp
     const allHookNames = Object.keys(bdbHooks);
     if (!contextHooksOn) delete bdbHooks['aos-trail-relay'];
     if (!contextHooksOn || !memoryOn) delete bdbHooks['aos-memb-save'];
-    if (!gateOnFor('antigravity')) { delete bdbHooks['aos-go-gate']; delete bdbHooks['aos-graph-gate']; }
+    if (!gateOnFor('antigravity')) { delete bdbHooks['aos-go-gate']; }
     bdbHooks['aos-context'].PreInvocation = bdbHooks['aos-context'].PreInvocation.filter((h) => !droppedHook(h.command, 'antigravity'));
 
     // Earlier AOS versions wrote all handlers under one named hook called "hooks" (old wrapped shapes

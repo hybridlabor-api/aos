@@ -225,6 +225,37 @@ describe('OpenCode graph plugin: W-6 session.idle loop-keeper', () => {
         await bare.event({ event: { type: 'session.idle', properties: { sessionID: 's1' } } });
     });
 
+    test('gate:false (GO gate off) does not skip the session.idle nudge', async () => {
+        // The plugin reads gate:false from aos-hooks/aos-profile.json next to itself,
+        // so this loads a copy of the plugin with a real flag file and real hook copies.
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-graph-gateoff-'));
+        try {
+            const proj = path.join(root, 'proj');
+            const pluginsDir = path.join(proj, '.opencode', 'plugins');
+            fs.mkdirSync(pluginsDir, { recursive: true });
+            fs.symlinkSync(path.join(REPO_ROOT, 'lib'), path.join(proj, 'lib'), 'dir');
+            fs.copyFileSync(PLUGIN_PATH, path.join(pluginsDir, 'bdb-aos.js'));
+            const hooksDir = path.join(pluginsDir, 'aos-hooks');
+            fs.cpSync(path.join(REPO_ROOT, '.claude', 'hooks'), hooksDir, { recursive: true });
+            fs.writeFileSync(path.join(hooksDir, 'aos-profile.json'), JSON.stringify({ gate: false }) + '\n');
+            writeState(proj, { phase: 'build', findings: [] });
+            const prompts2 = [];
+            const client2 = {
+                session: {
+                    prompt: async (args) => { prompts2.push(args); return { data: {} }; },
+                    messages: async () => ({ data: [] }),
+                },
+            };
+            const mod = await import(`file://${path.join(pluginsDir, 'bdb-aos.js')}?t=${Date.now()}gateoff`);
+            const hooks2 = await mod.default({ directory: proj, client: client2 });
+            await hooks2.event({ event: { type: 'session.idle', properties: { sessionID: 's-gateoff' } } });
+            assert.strictEqual(prompts2.length, 1, 'graph-gate nudge must fire with gate:false');
+            assert.ok(prompts2[0].body.parts[0].text.includes('phase is "build"'));
+        } finally {
+            fs.rmSync(root, { recursive: true, force: true });
+        }
+    });
+
     test('a rejected client call is swallowed', async () => {
         const mod = await import(`file://${PLUGIN_PATH}?t=${Date.now()}y`);
         const client = { session: { prompt: async () => { throw new Error('network down'); } } };

@@ -9,7 +9,7 @@ const path = require('path');
 
 const gateOff = require('../lib/gate-off');
 
-const GATE_FILES = ['go-gate.mjs', 'go-token.mjs', 'go-grant.mjs', 'graph-gate.mjs', 'gate-profile.mjs'];
+const GATE_FILES = ['go-gate.mjs', 'go-token.mjs', 'go-grant.mjs', 'gate-profile.mjs'];
 const OTHER_HOOKS = ['aos-hooks.mjs', 'conventional-commits.mjs', 'env-file-protection.mjs', 'memb-inject.mjs', 'rules-inject.mjs', 'trail-relay.mjs', 'a2a-inbox.mjs', 'session-reap.mjs'];
 
 const mkHome = () => fs.mkdtempSync(path.join(os.tmpdir(), 'aos-gateoff-'));
@@ -60,6 +60,9 @@ const buildHome = () => {
             UserPromptSubmit: [{
                 hooks: [{ type: 'command', command: 'node "$HOME/.claude/hooks/go-gate.mjs"' }],
             }],
+            Stop: [{
+                hooks: [{ type: 'command', command: 'node "$HOME/.claude/hooks/aos-hooks.mjs" Stop graph-gate.mjs a2a-inbox.mjs trail-relay.mjs' }],
+            }],
         },
     });
     // codex config.toml: AOS:HOOKS blocks, one gate, one not.
@@ -75,6 +78,12 @@ const buildHome = () => {
         'command = "node "' + path.join(codexHooks, 'conventional-commits.mjs') + '"',
         '',
         '[[hooks.PreToolUse.hooks]]',
+        'type = "command"',
+        '',
+        '[[hooks.Stop]]',
+        'command = "node "' + path.join(codexHooks, 'graph-gate.mjs') + '"',
+        '',
+        '[[hooks.Stop.hooks]]',
         'type = "command"',
         '# AOS:HOOKS:END',
         '',
@@ -97,6 +106,7 @@ const buildHome = () => {
 };
 
 test('gate off removal removes only the gate files and their registrations', () => {
+    assert.deepStrictEqual(gateOff.GATE_FILES, GATE_FILES, 'graph-gate.mjs is not a gate-off file');
     const home = buildHome();
     const r = gateOff.removeGateOffArtifacts({ home });
     // gate files gone, other hooks kept
@@ -106,22 +116,29 @@ test('gate off removal removes only the gate files and their registrations', () 
         }
         assert.ok(!fs.existsSync(path.join(home, '.agents', 'lib', f)), `gate file ${f} should be removed from ~/.agents/lib`);
     }
+    // graph-gate is independent of the GO gate: its files stay in every harness dir
+    for (const d of [path.join(home, '.claude', 'hooks'), path.join(home, '.codex', 'hooks'), path.join(home, '.gemini', 'config', 'hooks'), path.join(home, '.config', 'opencode', 'plugins', 'aos-hooks')]) {
+        assert.ok(fs.existsSync(path.join(d, 'graph-gate.mjs')), `graph-gate.mjs must stay in ${d}`);
+    }
     for (const f of OTHER_HOOKS) assert.ok(fs.existsSync(path.join(home, '.claude', 'hooks', f)), `other hook ${f} must stay`);
     for (const f of ['conventional-commits.mjs', 'env-file-protection.mjs']) assert.ok(fs.existsSync(path.join(home, '.codex', 'hooks', f)), `codex other hook ${f} must stay`);
     // claude settings: dispatcher command lost go-gate.mjs, standalone go-gate handler gone
     const settings = JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8'));
     const cmds = JSON.stringify(settings);
     assert.ok(!cmds.includes('go-gate.mjs'), 'no go-gate.mjs left in claude settings');
+    assert.ok(cmds.includes('graph-gate.mjs'), 'graph-gate.mjs stays in the claude Stop dispatcher command');
     assert.ok(cmds.includes('conventional-commits.mjs'), 'conventional-commits.mjs stays in the dispatcher command');
     assert.ok(cmds.includes('env-file-protection.mjs'), 'env-file-protection.mjs stays in the dispatcher command');
     assert.ok(cmds.includes('trail-relay.mjs'), 'trail-relay.mjs stays in the dispatcher command');
     // codex config: gate blocks gone, the conventional-commits block stays
     const codex = fs.readFileSync(path.join(home, '.codex', 'config.toml'), 'utf8');
     assert.ok(!codex.includes('go-gate.mjs'), 'codex config has no go-gate.mjs');
+    assert.ok(codex.includes('graph-gate.mjs'), 'codex config keeps the graph-gate block');
     assert.ok(codex.includes('conventional-commits.mjs'), 'codex config keeps the conventional-commits block');
     // agy hooks: gate named hooks gone, others stay
     const agy = JSON.parse(fs.readFileSync(path.join(home, '.gemini', 'config', 'hooks.json'), 'utf8'));
-    assert.ok(!('aos-go-gate' in agy) && !('aos-graph-gate' in agy), 'agy gate named hooks removed');
+    assert.ok(!('aos-go-gate' in agy), 'agy go-gate named hook removed');
+    assert.ok('aos-graph-gate' in agy, 'agy graph-gate named hook stays');
     assert.ok('aos-conventional-commits' in agy && 'user-hook' in agy, 'agy other named hooks stay');
     // codex rules file gone
     assert.ok(!fs.existsSync(path.join(home, '.codex', 'rules', 'aos-gate.rules')), 'codex rules file removed');
