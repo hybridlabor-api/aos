@@ -2826,11 +2826,18 @@ function loadExistingEnv(targetMcpDir) {
             : ow.OPENWIKI_PROVIDER;
     if (aosProvider && OPENWIKI_CLI_PROVIDERS[aosProvider] && !envData.OPENWIKI_PROVIDER) {
         envData.OPENWIKI_PROVIDER = aosProvider;
+    }
+    // The key merge is unconditional: a provider already known from another file must not hide a key that
+    // sits only in ~/.openwiki/.env (under the CLI's own key name), or promptCredentials asks for it again.
+    if (aosProvider && OPENWIKI_CLI_PROVIDERS[aosProvider]) {
         if (ow.OPENWIKI_MODEL_ID && !envData.OPENWIKI_MODEL_ID) envData.OPENWIKI_MODEL_ID = ow.OPENWIKI_MODEL_ID;
         if (base && !envData.OPENWIKI_BASE_URL) envData.OPENWIKI_BASE_URL = base;
         const keyName = PROVIDER_KEY_ENV_NAMES[aosProvider];
         const key = ow[OPENWIKI_CLI_PROVIDERS[aosProvider].key];
         if (keyName && key && !envData[keyName]) envData[keyName] = key;
+    }
+    for (const k of ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'OPENAI_API_KEY', 'GROQ_API_KEY', 'XAI_API_KEY', 'NVIDIA_API_KEY', 'OPENROUTER_API_KEY', 'OPENAI_COMPATIBLE_API_KEY']) {
+        if (ow[k] && !envData[k]) envData[k] = ow[k];
     }
 
     for (const k of ['GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GITHUB_PERSONAL_ACCESS_TOKEN', 'GROQ_API_KEY', 'XAI_API_KEY', 'NVIDIA_API_KEY', 'OPENROUTER_API_KEY', 'OPENAI_API_KEY']) {
@@ -3081,7 +3088,67 @@ function writeOpenWikiEnv(apiKey, openwikiEnv = {}, envPath = path.join(homeDir,
     return added;
 }
 
-async function installOpenWikiDaemon(apiKey, targetSkillDir, openwikiEnv = {}) {
+// Already-current check for the daemon/visualizer services: registered, loaded/running, and stamped with
+// the CLI version they were installed for. The stamp is written on install, so an upgrade of the CLI (or a
+// service installed by an older AOS without a stamp) never skips the restart.
+function openWikiCliVersion() {
+    try {
+        const r = require('./lib/cli-spawn').run('openwiki', ['--help'], { timeout: 10000 });
+        if (r.error || r.status !== 0) return null;
+        const m = String(r.stdout || '').match(/(\d+\.\d+\.\d+)/);
+        return m ? m[1] : null;
+    } catch { return null; }
+}
+const openWikiVersionStampPath = (home = homeDir) => path.join(home, '.openwiki', '.aos-openwiki-version');
+function readOpenWikiVersionStamp(home = homeDir) {
+    try { return fs.readFileSync(openWikiVersionStampPath(home), 'utf8').trim() || null; } catch { return null; }
+}
+function stampOpenWikiVersion(home = homeDir) {
+    const v = openWikiCliVersion();
+    if (!v) return;
+    try {
+        fs.mkdirSync(path.dirname(openWikiVersionStampPath(home)), { recursive: true });
+        fs.writeFileSync(openWikiVersionStampPath(home), `${v}\n`);
+    } catch (e) { logDebug(e, 'openwiki version stamp'); }
+}
+function openWikiDaemonRegistered(home = homeDir, platform = process.platform) {
+    if (platform === 'darwin') return fs.existsSync(path.join(home, 'Library', 'LaunchAgents', 'com.bdb.openwiki.daemon.plist'));
+    if (platform === 'linux') return fs.existsSync(systemdUnits.unitPath(home, 'openwiki-daemon.timer')) || fs.existsSync(systemdUnits.unitPath(home, 'openwiki-daemon.service'));
+    if (platform === 'win32') return fs.existsSync(path.join(process.env.APPDATA || path.join(home, 'AppData', 'Roaming'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'BDB_OpenWiki_Daemon.cmd'));
+    return false;
+}
+function openWikiVisualizerRegistered(home = homeDir, platform = process.platform) {
+    if (platform === 'darwin') return fs.existsSync(path.join(home, 'Library', 'LaunchAgents', 'com.bdb.openwiki-visualize.plist'));
+    if (platform === 'linux') return fs.existsSync(systemdUnits.unitPath(home, 'com.bdb.openwiki-visualize.service'));
+    if (platform === 'win32') return fs.existsSync(path.join(home, '.openwiki', 'run-openwiki-visualize.bat'));
+    return false;
+}
+function openWikiDaemonLoaded(platform = process.platform, home = homeDir) {
+    if (v5Profile.isTestSandbox(home)) return openWikiDaemonRegistered(home, platform);
+    try {
+        if (platform === 'darwin') return spawnSync('launchctl', ['list', 'com.bdb.openwiki.daemon'], { stdio: 'ignore', windowsHide: true }).status === 0;
+        if (platform === 'linux') return spawnSync('systemctl', ['--user', 'is-active', '--quiet', 'openwiki-daemon.timer'], { stdio: 'ignore', windowsHide: true }).status === 0;
+        if (platform === 'win32') return spawnSync('schtasks', ['/Query', '/TN', 'BDB_OpenWiki_Daemon'], { stdio: 'ignore', windowsHide: true }).status === 0;
+    } catch { return false; }
+    return false;
+}
+// opts.loaded / opts.listening / opts.version are injection seams for tests; production uses the probes above.
+async function openWikiDaemonCurrent({ home = homeDir, platform = process.platform, loaded, version } = {}) {
+    if (!openWikiDaemonRegistered(home, platform)) return false;
+    const isLoaded = loaded === undefined ? openWikiDaemonLoaded(platform, home) : (typeof loaded === 'function' ? loaded() : loaded);
+    if (!isLoaded) return false;
+    const want = version === undefined ? openWikiCliVersion() : version;
+    return Boolean(want && readOpenWikiVersionStamp(home) === want);
+}
+async function openWikiVisualizerCurrent({ home = homeDir, platform = process.platform, listening, version } = {}) {
+    if (!openWikiVisualizerRegistered(home, platform)) return false;
+    const isUp = listening === undefined ? await verifyDaemonListening(4321, 'OpenWiki Visualizer', 1000) : (typeof listening === 'function' ? await listening() : listening);
+    if (!isUp) return false;
+    const want = version === undefined ? openWikiCliVersion() : version;
+    return Boolean(want && readOpenWikiVersionStamp(home) === want);
+}
+
+async function installOpenWikiDaemon(apiKey, targetSkillDir, openwikiEnv = {}, opts = {}) {
     const prov = openwikiEnv.provider || "google";
     if (!apiKey && !["ollama", "lmstudio"].includes(prov)) {
         log.step('Skipping OpenWiki Daemon background installation (no API key provided)');
@@ -3093,6 +3160,10 @@ async function installOpenWikiDaemon(apiKey, targetSkillDir, openwikiEnv = {}) {
     }
     const added = writeOpenWikiEnv(apiKey, openwikiEnv);
     if (added.length) log.step(`Wrote ${added.join(', ')} to ~/.openwiki/.env`);
+    if (!opts.changed && await openWikiDaemonCurrent()) {
+        log.step('OpenWiki Daemon already installed and running on the current OpenWiki version; not reinstalling');
+        return;
+    }
     const s = spinner();
     s.start('Installing OpenWiki Daemon...');
 
@@ -3132,6 +3203,7 @@ async function installOpenWikiDaemon(apiKey, targetSkillDir, openwikiEnv = {}) {
                 } else {
                     s.message('OpenWiki Daemon installed (scheduled every 2 hours)');
                 }
+                stampOpenWikiVersion();
                 try {
                     const pythonCmd = os.platform() === 'win32' ? 'python' : 'python3';
                     const daemonPath = path.join(scriptBase, 'openwiki_daemon.py');
@@ -3915,9 +3987,13 @@ async function installSynapse() {
     }
 }
 
-async function installOpenWikiVisualizer() {
+async function installOpenWikiVisualizer(opts = {}) {
     if (DRY_RUN) {
         log.step('[dry-run] would register the OpenWiki Visualizer background daemon (Port 4321)');
+        return;
+    }
+    if (!opts.changed && await openWikiVisualizerCurrent()) {
+        log.step('OpenWiki Visualizer already running on :4321 on the current OpenWiki version; not reinstalling');
         return;
     }
     if (!hasExecutable('openwiki')) {
@@ -4064,6 +4140,7 @@ async function installOpenWikiVisualizer() {
         try {
             fs.mkdirSync(path.join(homeDir, '.openwiki'), { recursive: true });
             fs.writeFileSync(plistPath, plistContent);
+            stampOpenWikiVersion();
             if (v5Profile.isTestSandbox(homeDir)) {
                 log.success('OpenWiki Visualizer LaunchAgent active (Port 4321)');
             } else {
@@ -4092,6 +4169,7 @@ async function installOpenWikiVisualizer() {
                 logErr: path.join(homeDir, '.openwiki', 'visualize.stderr.log'),
             });
             fs.writeFileSync(unitFile, unit);
+            stampOpenWikiVersion();
             await systemdUnits.enableUnit(async (cmd, args) => {
                 execFileSync(cmd, args, { stdio: 'ignore', windowsHide: true });
                 return { ok: true };
@@ -4120,6 +4198,7 @@ async function installOpenWikiVisualizer() {
             assertVbsSafe(homeDir, batPath, openwikiBin, wikiPath);
             fs.writeFileSync(batPath, batContent, 'utf-8');
             fs.writeFileSync(vbsPath, vbsContent, 'utf-8');
+            stampOpenWikiVersion();
             spawn('wscript.exe', [vbsPath], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
             // Same reasoning as the Synapse Windows path: wscript -> WshShell.Run is
             // multiple layers of indirection, so allow the generous 12s budget here too.
@@ -8521,15 +8600,17 @@ function quickUpdateHarnesses() {
 }
 
 // No prompt: only refreshes when a key (or ollama) is already configured. Returns false when there is nothing to refresh.
-async function refreshOpenWikiSilently({ key: given } = {}) {
+async function refreshOpenWikiSilently({ key: given, changed } = {}) {
     const paths = resolveTargetPaths('1', null);
     const env = loadExistingEnv(paths.targetMcpDir);
     const provider = env['OPENWIKI_PROVIDER'] || 'google';
     const keyName = PROVIDER_KEY_ENV_NAMES[provider] || 'GEMINI_API_KEY';
     const key = given || env[keyName] || env['GEMINI_API_KEY'] || env['GOOGLE_API_KEY'] || env['OPENWIKI_API_KEY'] || '';
     if (!key && provider !== 'ollama') return false;
-    await installOpenWikiDaemon(key, paths.targetSkillDir, { provider, model: env['OPENWIKI_MODEL_ID'] || env['OPENWIKI_MODEL'] || '', baseUrl: env['OPENWIKI_BASE_URL'] || '' });
-    await installOpenWikiVisualizer();
+    // changed = the CLI was just upgraded by the caller: the services restart onto it. Without it, a
+    // service already running on the current version is left alone.
+    await installOpenWikiDaemon(key, paths.targetSkillDir, { provider, model: env['OPENWIKI_MODEL_ID'] || env['OPENWIKI_MODEL'] || '', baseUrl: env['OPENWIKI_BASE_URL'] || '' }, { changed: !!changed });
+    await installOpenWikiVisualizer({ changed: !!changed });
     return true;
 }
 
@@ -9685,7 +9766,7 @@ module.exports = {
     findSynapseBinary,
     describeMissingSynapseBinary,
     isValidOpenWikiModelId,
-    loadExistingEnv,
+    loadExistingEnv, promptCredentials, openWikiCliVersion, openWikiDaemonCurrent, openWikiVisualizerCurrent, openWikiDaemonRegistered, openWikiVisualizerRegistered,
     // installer v5 host surface (lib/v5/*)
     applyCodingModeStep, quickUpdateKernel, quickUpdateHarnesses, refreshOpenWikiSilently, detectInstallState, installMemB, installSynapse,
     saveManifest, DEJA_VERSION, moduleBasePath, resolveTargetPaths, uvBin, isNewerVersion, checkModuleUpdate, runUninstaller, PROVIDER_KEY_ENV_NAMES,
