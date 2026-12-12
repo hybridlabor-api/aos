@@ -1744,6 +1744,18 @@ function gateReenableAsk() {
     return async (message) => { const a = await askConfirm({ message, initialValue: false }); return isCancel(a) ? false : Boolean(a); };
 }
 
+// Gate off (Settings: Go-gate off): remove the gate files a previous install
+// created, strip their registrations and move the gate profile config to
+// ~/.aos/backups. Turning the gate back on reinstalls everything.
+function gateOffRemoveArtifacts({ targetHome = homeDir } = {}) {
+    try {
+        const st = v5Profile.readSettings(targetHome);
+        if (!st || st.gate !== 'off') return;
+        require('./lib/gate-off').removeGateOffArtifacts({ home: targetHome });
+        log.step('Go-gate: off (gate files removed). Turn it on in Settings.');
+    } catch (e) { log.warn(`Could not remove the gate artifacts: ${e.message}`); }
+}
+
 function harnessSummaryLine() {
     const keys = new Set(detectPlatforms().map((d) => d.key));
     if (keys.size === 0) keys.add('claudecode');
@@ -6708,6 +6720,9 @@ function installGlobalHooks({ targetHome = homeDir, targetGemini = geminiDir, ha
 
     // 6. Fixed-path GO check for AO and other non-hook callers
     installGoCheck({ targetHome });
+
+    // Gate off (Settings: Go-gate off): the gate files go, the registrations go.
+    gateOffRemoveArtifacts({ targetHome });
 }
 
 // Copies only the named hook scripts (never the whole dir). Scripts an older install left behind stay untouched.
@@ -9432,6 +9447,10 @@ async function main() {
 
     // Flush file-level install manifest after all writes are done.
     flushSessionManifest();
+
+    // Gate off (Settings: Go-gate off): remove the gate files a previous install
+    // created, strip their registrations and move the gate profile config.
+    gateOffRemoveArtifacts({ targetHome: homeDir });
 
     // After the skill sync, because AOS CLI is useless without ~/.agents.
     if (aosCliRequested) installAosCli();

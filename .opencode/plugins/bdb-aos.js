@@ -31,7 +31,7 @@ const { ensureSidecar = () => ({ skipped: 'lib' }), sessionName = () => null, en
 // (plugins/aos-hooks), else the repo's .claude/hooks. existsSync, not try/catch,
 // so a broken installed hook fails loudly instead of silently falling back.
 const HOOKS = existsSync(new URL('./aos-hooks/go-gate.mjs', import.meta.url)) ? './aos-hooks/' : '../../.claude/hooks/';
-const hook = (f) => import(new URL(HOOKS + f, import.meta.url).href);
+const hook = (f) => import(new URL(HOOKS + f, import.meta.url).href).catch(() => ({})); // a missing hook (gate off) fails open
 // `opencode run "..."` is scriptable by an agent, so it never sets gogate modes or grants
 const OPENCODE_RUN = process.argv.slice(1, 4).includes('run');
 // Profile flag written by the installer (--no-hooks / minimal profile = contextHooks false). Fails open to true.

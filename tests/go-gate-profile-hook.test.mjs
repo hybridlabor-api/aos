@@ -52,7 +52,7 @@ test("work: an unscoped guarded command without indirection is free", () => {
 test("a go-gate copy without gate-profile.mjs still runs and keeps hard blocks and strict", () => {
   const dir = mkdtempSync(join(tmpdir(), "gp-nosib-"));
   copyFileSync(HOOK, join(dir, "go-gate.mjs"));
-  const go = (command) => spawnSync("node", [join(dir, "go-gate.mjs")], { input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, transcript_path: join(dir, "none.jsonl") }), encoding: "utf8" }).status;
+  const go = (command) => spawnSync("node", [join(dir, "go-gate.mjs")], { input: JSON.stringify({ tool_name: "Bash", tool_input: { command }, transcript_path: join(dir, "none.jsonl") }), encoding: "utf8", env: { ...process.env, HOME: dir, USERPROFILE: dir } }).status;
   assert.equal(go("rm -rf ~/Desktop"), 2);
   assert.equal(go("npm publish"), 2);
   assert.equal(go("ls"), 0);

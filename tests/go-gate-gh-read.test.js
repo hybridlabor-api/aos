@@ -5,6 +5,9 @@ const { test, before } = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const fs = require('fs');
+const os = require('os');
+const ghHome = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-ghread-'));
 
 const GATE = path.resolve(__dirname, '..', '.claude', 'hooks', 'go-gate.mjs');
 let g;
@@ -46,7 +49,7 @@ test('aos-uninstall needs a plain GO unless it is a dry run', () => {
 
 test('Codex exec_command input (tool_input.cmd) reaches the gate and is blocked', () => {
     const { spawnSync } = require('child_process');
-    const r = spawnSync(process.execPath, [GATE], { input: JSON.stringify({ tool_name: 'exec_command', tool_input: { cmd: 'git push origin main' } }), encoding: 'utf8', env: { ...process.env, AOS_TEST_SANDBOX: '1' } });
+    const r = spawnSync(process.execPath, [GATE], { input: JSON.stringify({ tool_name: 'exec_command', tool_input: { cmd: 'git push origin main' } }), encoding: 'utf8', env: { ...process.env, HOME: ghHome, USERPROFILE: ghHome, AOS_TEST_SANDBOX: '1' } });
     assert.equal(r.status, 2, r.stderr);
 });
 
@@ -85,7 +88,7 @@ test('non-Codex payload keeps the Claude output: empty stdout, stderr, exit 2', 
 test('AOS_GATE_DEBUG appends one decision line per exit', () => {
     const fs = require('fs'), os = require('os');
     const log = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'gate-dbg-')), 'gate.log');
-    require('child_process').spawnSync(process.execPath, [GATE], { input: JSON.stringify(CODEX_PAYLOAD('git push origin main')), encoding: 'utf8', env: { ...process.env, AOS_TEST_SANDBOX: '1', AOS_GATE_DEBUG: log } });
+    require('child_process').spawnSync(process.execPath, [GATE], { input: JSON.stringify(CODEX_PAYLOAD('git push origin main')), encoding: 'utf8', env: { ...process.env, HOME: ghHome, USERPROFILE: ghHome, AOS_TEST_SANDBOX: '1', AOS_GATE_DEBUG: log } });
     const rec = fs.readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).find((x) => x.decision);
     assert.equal(rec.decision, 'deny');
     assert.equal(rec.exit, 2);
@@ -94,7 +97,7 @@ test('AOS_GATE_DEBUG appends one decision line per exit', () => {
 });
 
 const CODEX_JS ='const r = await tools.exec_command({cmd:"git push C:\\\\x\\\\target.git main",workdir:"C:\\\\x\\\\repo"}); text(r.output);';
-const runGate = (payload) => require('child_process').spawnSync(process.execPath, [GATE], { input: JSON.stringify(payload), encoding: 'utf8', env: { ...process.env, AOS_TEST_SANDBOX: '1' } });
+const runGate = (payload) => require('child_process').spawnSync(process.execPath, [GATE], { input: JSON.stringify(payload), encoding: 'utf8', env: { ...process.env, HOME: ghHome, USERPROFILE: ghHome, AOS_TEST_SANDBOX: '1' } });
 
 test('Codex code mode (tool exec, JS source) is blocked like Bash', () => {
     for (const tool_input of [CODEX_JS, { code: CODEX_JS }, { input: CODEX_JS }, { source: CODEX_JS },

@@ -9,7 +9,10 @@ import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { slug } from "./go-gate.mjs";
+// go-gate.mjs may be absent (gate off): fail open, no crash.
+let gateSlug = null;
+try { gateSlug = (await import("./go-gate.mjs")).slug; } catch { /* absent */ }
+const slug = gateSlug || ((x) => String(x ?? ""));
 
 // Checkout layout (../../lib), else the machine-wide ~/.agents/lib copy — the same resolution
 // the a2a hooks use: the installed hook lives in ~/.claude/hooks, where ../../lib does not exist.

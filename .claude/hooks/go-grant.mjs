@@ -15,10 +15,20 @@
 
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import {
-  parseGogate, textHash, sessionKey, readState, writeState, gateLog, effectiveGate,
-  gogateCommandsFor, statusText, listStateKeys, readStdinBounded,
-} from "./go-gate.mjs";
+// go-gate.mjs may be absent (gate off): fail open, no crash.
+let gateMod = null;
+try { gateMod = await import("./go-gate.mjs"); } catch { /* absent */ }
+const parseGogate = gateMod?.parseGogate || (() => null);
+const textHash = gateMod?.textHash || ((p) => JSON.stringify(p ?? null));
+const sessionKey = gateMod?.sessionKey || ((id) => id || "");
+const readState = gateMod?.readState || (() => null);
+const writeState = gateMod?.writeState || (() => {});
+const gateLog = gateMod?.gateLog || (() => {});
+const effectiveGate = gateMod?.effectiveGate || (() => ({ mode: "soft", grants: [], rejected: [] }));
+const gogateCommandsFor = gateMod?.gogateCommandsFor || (() => []);
+const statusText = gateMod?.statusText || (() => "");
+const listStateKeys = gateMod?.listStateKeys || (() => []);
+const readStdinBounded = gateMod?.readStdinBounded || (async () => "");
 
 const emptyState = (source) => ({ transcript: source, grants: [] });
 
