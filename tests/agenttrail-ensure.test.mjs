@@ -51,15 +51,52 @@ function repoWithPlan(plan = PLAN) {
 }
 
 // --ensure reuses or starts the repo's own map (protocol 2, /whoami repoPath) and never stops another map.
-function fakeMap(port, repoPath) {
+async function fakeMap(port, repoPath) {
   const state = { shutdowns: 0 };
-  const s = http.createServer((req, res) => {
-    if (req.url === '/shutdown') { state.shutdowns += 1; req.resume(); res.writeHead(500).end('no'); return }
-    res.end(JSON.stringify({ protocol: 2, project: 'x', port, repoPath }));
+  // The probed-free port can still be held by a map that is shutting down; retry briefly instead of crashing on EADDRINUSE.
+  for (let tries = 0; ; tries += 1) {
+    const s = http.createServer((req, res) => {
+      if (req.url === '/shutdown') { state.shutdowns += 1; req.resume(); res.writeHead(500).end('no'); return }
+      res.end(JSON.stringify({ protocol: 2, project: 'x', port, repoPath }));
+    });
+    s.state = state;
+    try {
+      await new Promise((resolve, reject) => {
+        s.once('error', reject);
+        s.listen(port, '127.0.0.1', () => { s.removeAllListeners('error'); resolve(); });
+      });
+      servers.push(s);
+      return s;
+    } catch (e) {
+      if (e.code !== 'EADDRINUSE' || tries >= 30) throw e;
+      await sleep(100);
+    }
+  }
+}
+
+function shutdownMap(port, repoPath) {
+  return new Promise((resolve) => {
+    const req = http.request({ host: '127.0.0.1', port, path: '/shutdown', method: 'POST', headers: { 'content-type': 'application/json' } }, (res) => { res.resume(); res.on('end', resolve); });
+    req.on('error', () => resolve());
+    req.setTimeout(300, () => { req.destroy(); resolve(); });
+    req.end(JSON.stringify({ repoPath }));
   });
-  servers.push(s);
-  s.state = state;
-  return new Promise((resolve) => s.listen(port, '127.0.0.1', () => resolve(s)));
+}
+
+// A detached map started by --ensure is not in `servers`, and killing its listener needs lsof, which
+// minimal Linux sandboxes lack. Ask it to shut down over HTTP instead, then wait until the range is free.
+async function stopMaps() {
+  for (const p of portRange(LO, HI)) {
+    const who = await fetch(`http://127.0.0.1:${p}/whoami`, { signal: AbortSignal.timeout(300) }).then((r) => r.json()).catch(() => null);
+    if (who && typeof who.repoPath === 'string') await shutdownMap(p, who.repoPath);
+  }
+  stopTrailHubs(portRange(LO, HI));
+  for (let i = 0; i < 50; i += 1) {
+    let free = true;
+    for (const p of portRange(LO, HI)) free = (await canBind(p)) && free;
+    if (free) return;
+    await sleep(100);
+  }
 }
 
 function recorder(name) {
@@ -115,16 +152,14 @@ before(async () => {
 });
 after(async () => {
   for (const s of servers) await new Promise((r) => s.close(r));
-  stopTrailHubs(portRange(LO, HI));
-  await sleep(100);
+  await stopMaps();
   fs.rmSync(tmp, { recursive: true, force: true });
 });
 
 describe('aos-trail --ensure', () => {
   afterEach(async () => {
     for (const s of servers.splice(0)) await new Promise((r) => { s.close(r); s.closeAllConnections?.(); });
-    stopTrailHubs(portRange(LO, HI));
-    await sleep(150);
+    await stopMaps();
   });
 
   test('no plan -> no start', async () => {
