@@ -7,7 +7,15 @@ import { mkdirSync, realpathSync, readdirSync, unlinkSync, constants as FS } fro
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { slug, TOKEN_TTL_MS, readSmallRegular, writeNoHang, fileLines, readStdinBounded } from "./go-gate.mjs";
+// go-gate.mjs may be absent (gate off): fail open, no crash.
+let gateMod = null;
+try { gateMod = await import("./go-gate.mjs"); } catch { /* absent */ }
+const slug = gateMod?.slug || ((x) => String(x ?? ""));
+const TOKEN_TTL_MS = gateMod?.TOKEN_TTL_MS || 24 * 3600 * 1000;
+const readSmallRegular = gateMod?.readSmallRegular || (() => { throw new Error("go-gate.mjs absent"); });
+const writeNoHang = gateMod?.writeNoHang || (() => {});
+const fileLines = gateMod?.fileLines || (() => []);
+const readStdinBounded = gateMod?.readStdinBounded || (async () => "");
 
 // Regular-file text or a throw: a planted FIFO/device must not hang the hook.
 function mustRead(f, max) {

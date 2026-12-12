@@ -38,7 +38,12 @@ function runStandalone(name, raw) {
 // gate: may block. tools: PreToolUse tool names it applies to (absent = every event/tool).
 // budgetMs bounds the async part of a slow module so it cannot eat the whole hook timeout.
 export const REGISTRY = {
-  'go-gate.mjs': { gate: true, closed: true, tools: BASH, run: async (c) => (await import('./go-gate.mjs')).hook(c.raw) },
+  'go-gate.mjs': { gate: true, closed: true, tools: BASH, run: async (c) => {
+    // An absent go-gate.mjs (gate off) fails open; a broken one still blocks (exit 2).
+    let mod = null;
+    try { mod = await import('./go-gate.mjs'); } catch (e) { if (e?.code !== 'ERR_MODULE_NOT_FOUND') throw e; return NONE; }
+    return mod.hook(c.raw);
+  } },
   'conventional-commits.mjs': { gate: true, tools: BASH, run: async (c) => (await import('./conventional-commits.mjs')).hook(c.raw) },
   'env-file-protection.mjs': { gate: true, tools: FILE_TOOLS, run: async (c) => (await import('./env-file-protection.mjs')).hook(c.raw) },
   'graph-gate.mjs': { gate: true, run: async (c) => (await import('./graph-gate.mjs')).hook(c.raw) },
