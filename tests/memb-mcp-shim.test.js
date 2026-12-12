@@ -178,6 +178,35 @@ test('start lock: two waiters racing one stale lock cannot both hold it', async 
     again();
 });
 
+test('ensureDaemon kills the child when writing the run file fails (no untracked daemon)', async (t) => {
+    const home = tempHome(t);
+    const script = path.join(home, 'aos-memb-serve.py.js');
+    fs.writeFileSync(script, FAKE_DAEMON);
+    const p = daemon.daemonPaths(home);
+    fs.mkdirSync(p.runFile, { recursive: true }); // memb.json as a directory: the rename onto it fails
+    let pid = null;
+    const capturingSpawn = (file, args, opts) => { const c = spawn(file, args, opts); pid = c.pid; return c; };
+    await assert.rejects(daemon.ensureDaemon({ home, spawnFn: capturingSpawn, command: [process.execPath, script], waitMs: 2000, killGraceMs: 300 }));
+    assert.ok(pid > 1);
+    await sleep(200);
+    assert.equal(daemon.pidAlive(pid), false, 'the just-spawned daemon was killed, not left untracked');
+});
+
+test('ensureDaemon health timeout escalates TERM to KILL before allowing a respawn', async (t) => {
+    const home = tempHome(t);
+    const script = path.join(home, 'aos-memb-serve.py.js');
+    fs.writeFileSync(script, "process.on('SIGTERM', () => {});\nsetInterval(() => {}, 1000);\n"); // hung import, ignores TERM, never listens
+    let pid = null;
+    const capturingSpawn = (file, args, opts) => { const c = spawn(file, args, opts); pid = c.pid; return c; };
+    await assert.rejects(
+        daemon.ensureDaemon({ home, spawnFn: capturingSpawn, command: [process.execPath, script], waitMs: 800, killGraceMs: 300 }),
+        /did not become healthy/,
+    );
+    assert.ok(pid > 1);
+    assert.equal(daemon.pidAlive(pid), false, 'SIGTERM-ignoring daemon was SIGKILLed before the throw');
+    assert.equal(fs.existsSync(daemon.daemonPaths(home).runFile), false, 'run file removed only after the pid died');
+});
+
 function runShim(t, home, membDir) {
     const child = spawn(process.execPath, [path.join(ROOT, 'bin', 'aos-mcp-shim.mjs'), 'memb'], {
         env: { ...process.env, HOME: home, MEMB_MCP_DIR: membDir }, stdio: ['pipe', 'pipe', 'pipe'],
