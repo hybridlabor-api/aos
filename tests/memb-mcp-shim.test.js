@@ -79,6 +79,26 @@ test('wrapServer: memb_mcp becomes the shim entry, opt-out keeps the launcher fo
     assert.ok(back.args.includes('GEMINI_API_KEY'));
 });
 
+test('daemon env is allowlisted: no harness secrets reach the shared daemon', async (t) => {
+    const picked = daemon.allowDaemonEnv({ PATH: '/bin', HOME: '/h', GITHUB_PERSONAL_ACCESS_TOKEN: 'ghp_secret', RANDOM_SECRET: 'x', GEMINI_API_KEY: 'g', MEMB_LLM_API_KEY: 'm', LC_ALL: 'C' });
+    assert.equal(picked.PATH, '/bin');
+    assert.equal(picked.GEMINI_API_KEY, 'g');
+    assert.equal(picked.MEMB_LLM_API_KEY, 'm');
+    assert.equal(picked.GITHUB_PERSONAL_ACCESS_TOKEN, undefined);
+    assert.equal(picked.RANDOM_SECRET, undefined);
+
+    const home = tempHome(t);
+    const script = path.join(home, 'aos-memb-serve.py.js');
+    fs.writeFileSync(script, FAKE_DAEMON);
+    let seenEnv = null;
+    const capturingSpawn = (file, args, opts) => { seenEnv = opts.env; return spawn(file, args, opts); };
+    const run = await daemon.ensureDaemon({ home, spawnFn: capturingSpawn, command: [process.execPath, script], waitMs: 8000, env: { ...process.env, GITHUB_PERSONAL_ACCESS_TOKEN: 'ghp_secret', GEMINI_API_KEY: 'gkey' } });
+    assert.equal(run.started, true);
+    assert.equal(seenEnv.GITHUB_PERSONAL_ACCESS_TOKEN, undefined, 'github token must not sit in the long-lived daemon env');
+    assert.equal(seenEnv.GEMINI_API_KEY, 'gkey');
+    assert.ok(seenEnv.PATH);
+});
+
 test('session reaper reaps shims but never the shared daemon', () => {
     assert.ok(isSessionMcp('node /h/.agents/bin/aos-mcp-shim.mjs memb'));
     assert.ok(!isSessionMcp('python /h/.agents/bin/aos-memb-serve.py /h/.gemini/config/mcps/memb-mcp/run.py'));

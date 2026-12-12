@@ -27,10 +27,11 @@ function fallback() { // old direct path through aos-mcp-env (which resolves sec
 }
 if (!daemonLib || !daemonLib.membShared({ env: process.env })) { fallback(); await new Promise(() => {}); }
 // Daemon env shortcut: keys are captured at first start and kept until idle-stop, so a key change needs a daemon restart.
-const daemonEnv = { ...process.env };
+// Allowlist only (lib/memb-daemon.js): the long-lived shared daemon must not carry the harness env or
+// every secrets.env var. resolveMembLlm reads env/secrets/openwiki itself; only its memb-llm output is copied.
+const daemonEnv = daemonLib.allowDaemonEnv(process.env);
 try {
-    if (secretsLib) { const s = secretsLib.readSecretsFile(secretsLib.secretsPath(home)); if (s.state === 'ok') for (const [k, v] of Object.entries(s.vars)) if (!daemonEnv[k]) daemonEnv[k] = v; }
-    if (membLlm) for (const [k, v] of Object.entries(membLlm.resolveMembLlm({ home, env: daemonEnv }))) if (!daemonEnv[k]) daemonEnv[k] = v;
+    if (membLlm) for (const [k, v] of Object.entries(membLlm.resolveMembLlm({ home, env: process.env }))) if (!daemonEnv[k]) daemonEnv[k] = v;
 } catch { /* memB keeps its own defaults */ }
 let daemon = null, sessionId = null, ready = null;
 const ensure = () => (ready ||= daemonLib.ensureDaemon({ home, env: daemonEnv }).then((d) => { daemon = d; return d; }).catch((e) => { ready = null; throw e; }));
