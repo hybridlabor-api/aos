@@ -58,6 +58,32 @@ test('membShared: Windows and AOS_MEMB_SHARED=0 opt out', () => {
     assert.equal(daemon.membShared({ platform: 'linux', env: { AOS_MEMB_SHARED: 'off' } }), false);
 });
 
+test('resolveMembPaths finds the installer-default Claude mcps copy, not only .gemini', (t) => {
+    // Regression: a fresh install targets platform '2' (Claude) by default, so on Linux the only
+    // complete memb-mcp copy is ~/.config/Claude/mcps/memb-mcp; resolving to the missing .gemini
+    // run.py made `aos status`/`update` report memb broken in shared-daemon mode.
+    const writeFakeMemb = (dir) => {
+        fs.mkdirSync(path.join(dir, '.venv', 'bin'), { recursive: true });
+        fs.writeFileSync(path.join(dir, '.venv', 'bin', 'python'), '#!/usr/bin/env node\n', { mode: 0o755 });
+        fs.writeFileSync(path.join(dir, 'run.py'), '# fake run.py\n');
+    };
+    const home = tempHome(t);
+    const gemini = path.join(home, '.gemini', 'config', 'mcps', 'memb-mcp');
+    fs.mkdirSync(gemini, { recursive: true });
+    fs.writeFileSync(path.join(gemini, 'run.py'), '# run.py without a venv python: incomplete, must not win\n');
+    const linuxDir = path.join(home, '.config', 'Claude', 'mcps', 'memb-mcp');
+    writeFakeMemb(linuxDir);
+    const linux = daemon.resolveMembPaths(home, { platform: 'linux', env: {} });
+    assert.equal(linux.dir, linuxDir);
+    assert.equal(linux.runPy, path.join(linuxDir, 'run.py'));
+    assert.ok(fs.existsSync(linux.py) && fs.existsSync(linux.runPy));
+
+    const home2 = tempHome(t);
+    const darwinDir = path.join(home2, 'Library', 'Application Support', 'Claude', 'mcps', 'memb-mcp');
+    writeFakeMemb(darwinDir);
+    assert.equal(daemon.resolveMembPaths(home2, { platform: 'darwin', env: {} }).dir, darwinDir);
+});
+
 test('wrapServer: memb_mcp becomes the shim entry, opt-out keeps the launcher form', () => {
     const cfg = { command: '/py/python', args: ['/x/memb-mcp/run.py'], env: { GEMINI_API_KEY: 'AIza-secret-value', KEEP: '1' } };
     const shim = wrapServer('memb_mcp', cfg, '/h/.agents/bin/aos-mcp-env.mjs');
