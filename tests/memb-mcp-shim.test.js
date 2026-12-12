@@ -12,6 +12,7 @@ const ROOT = path.resolve(__dirname, '..');
 const daemon = require('../lib/memb-daemon.js');
 const { wrapServer, unwrap } = require('../lib/mcp-secrets.js');
 const { isSessionMcp } = require('../lib/session-reap.js');
+const uninstallRecords = require('../lib/uninstall-records.js');
 
 const FAKE_DAEMON = `
 const http = require('http');
@@ -224,6 +225,40 @@ test('ensureDaemon retries with a fresh port when the daemon dies before binding
     assert.equal(calls, 2, 'retried internally instead of stalling every shim on a health timeout');
     assert.notEqual(ports[0], ports[1], 'the retry used a fresh port');
     assert.equal(String(run.port), ports[1]);
+});
+
+test('uninstall stops the shared daemon, removes run artifacts, keeps secrets.env; recorded shim files go', async (t) => {
+    const home = tempHome(t);
+    const script = path.join(home, 'aos-memb-serve.py.js');
+    fs.writeFileSync(script, FAKE_DAEMON);
+    const run = await daemon.ensureDaemon({ home, spawnFn: fakeSpawn, command: [process.execPath, script], waitMs: 8000 });
+    daemon.registerClient({ home });
+    const p = daemon.daemonPaths(home);
+    fs.writeFileSync(p.logFile, 'log');
+    fs.writeFileSync(mcpSecretsPath(home), 'GEMINI_API_KEY="x"\n', { mode: 0o600 });
+    function mcpSecretsPath(h) { return path.join(h, '.aos', 'secrets.env'); }
+
+    const dry = uninstallRecords.reverseMembDaemon({ home, dryRun: true });
+    assert.ok(dry.some((l) => l.includes('would be stopped')));
+    assert.equal(daemon.pidAlive(run.pid), true, 'dry run stops nothing');
+    assert.ok(fs.existsSync(p.runFile));
+
+    const lines = uninstallRecords.reverseMembDaemon({ home, dryRun: false });
+    assert.ok(lines.some((l) => l.includes('stopped')));
+    await sleep(200);
+    assert.equal(daemon.pidAlive(run.pid), false, 'daemon stopped by uninstall');
+    assert.equal(fs.existsSync(p.runFile), false, 'bearer-token run file removed');
+    assert.equal(fs.existsSync(p.clientsDir), false, 'client leases removed');
+    assert.equal(fs.existsSync(p.logFile), false, 'daemon log removed');
+    assert.ok(fs.existsSync(mcpSecretsPath(home)), 'secrets.env (user data) is kept');
+
+    // Recorded generated files (the installer records the shim/serve/libs) are removed while unedited.
+    const shimDest = path.join(home, '.agents', 'bin', 'aos-mcp-shim.mjs');
+    fs.mkdirSync(path.dirname(shimDest), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, 'bin', 'aos-mcp-shim.mjs'), shimDest);
+    uninstallRecords.recordGeneratedFiles(home, [shimDest]);
+    uninstallRecords.reverseGeneratedFiles({ home, dryRun: false });
+    assert.equal(fs.existsSync(shimDest), false, 'recorded installed shim file removed by uninstall');
 });
 
 function runShim(t, home, membDir) {

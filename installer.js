@@ -5080,6 +5080,9 @@ function installMcpLauncher() {
         try { copyDirRecursiveSync(src, dest); } catch (e) { log.warn(`Could not install ${path.basename(dest)}: ${e.message}`); }
         if (!fs.existsSync(dest)) ok = false;
     }
+    // The shared-daemon files (shim, serve wrapper, memb-daemon/memb-llm libs) are recorded as
+    // generated so uninstall removes them (only while unedited) instead of leaving them behind.
+    try { uninstallRecords.recordGeneratedFiles(homeDir, pairs.slice(1, 5).map(([, dest]) => dest).filter((f) => fs.existsSync(f))); } catch (e) { logDebug(e, 'record memb daemon files'); }
     mcpLauncherFailed = !ok;
     if (!ok) log.warn('The MCP secrets launcher could not be installed: MCP entries are not rewritten and inline secrets stay where they are. Fix the error above and re-run the installer.');
     return ok;
