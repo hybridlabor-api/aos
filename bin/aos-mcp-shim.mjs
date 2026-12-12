@@ -60,8 +60,11 @@ async function post(line, retry = true) {
     await ensure();
     try { return await postOnce(line); }
     catch (e) {
-        if (!retry || !['ECONNREFUSED', 'ECONNRESET', 'EPIPE'].includes(e.code)) throw e;
-        ready = null; daemon = null; sessionId = null; // daemon died mid-session: start a fresh one, retry once
+        // Only ECONNREFUSED proves nothing was sent (refused before connect, so nothing executed).
+        // ECONNRESET/EPIPE can strike after the daemon already ran a mutating tools/call: surface the
+        // error instead of retrying and duplicating the write.
+        if (!retry || e.code !== 'ECONNREFUSED') throw e;
+        ready = null; daemon = null; sessionId = null; // daemon died before connect: start a fresh one, retry once
         await ensure();
         return postOnce(line);
     }

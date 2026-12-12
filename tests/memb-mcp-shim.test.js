@@ -215,6 +215,52 @@ test('shim forwards JSON-RPC, swallows notifications, auto-starts and reconnects
     assert.equal(code, 0);
 });
 
+test('shim does not retry a tools/call after ECONNRESET (no duplicated write)', async (t) => {
+    const home = tempHome(t);
+    const dir = path.join(home, 'fake-memb');
+    const pyDir = path.join(dir, '.venv', 'bin');
+    fs.mkdirSync(pyDir, { recursive: true });
+    const countFile = path.join(home, 'calls.log');
+    const script = `#!/usr/bin/env node
+const http = require('http'); const fs = require('fs');
+const countFile = ${JSON.stringify(countFile)};
+const srv = http.createServer((req, res) => {
+  if (req.headers.authorization !== 'Bearer ' + process.env.MEMB_DAEMON_TOKEN) { res.writeHead(401); return res.end('{}'); }
+  if (req.url === '/healthz') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"ok":true}'); }
+  if (req.url === '/mcp' && req.method === 'POST') {
+    let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => {
+      let m; try { m = JSON.parse(b); } catch { res.writeHead(400); return res.end('{}'); }
+      if (m.method === 'tools/call') {
+        const lines = fs.existsSync(countFile) ? fs.readFileSync(countFile, 'utf8').split('\\n').filter(Boolean) : [];
+        fs.appendFileSync(countFile, 'call\\n');
+        if (lines.length === 0) { req.socket.destroy(); return; } // reset AFTER the call arrived/executed
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ jsonrpc: '2.0', id: m.id, result: { method: m.method } }));
+    }); return;
+  }
+  res.writeHead(404); res.end('{}');
+});
+srv.listen(Number(process.env.MEMB_DAEMON_PORT), '127.0.0.1');
+`;
+    fs.writeFileSync(path.join(pyDir, 'python'), script, { mode: 0o755 });
+    fs.writeFileSync(path.join(dir, 'run.py'), '# fake\n');
+    const { child, nextLine } = runShim(t, home, dir);
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) + '\n');
+    assert.equal((await nextLine()).id, 1);
+    const first = daemon.readRunFile(home);
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'add_memory' } }) + '\n');
+    const failed = await nextLine();
+    assert.equal(failed.id, 2);
+    assert.ok(failed.error, 'reset after execution surfaces an error instead of retrying');
+    await sleep(300);
+    const calls = fs.readFileSync(countFile, 'utf8').split('\n').filter(Boolean);
+    assert.equal(calls.length, 1, 'the mutating call reached the daemon exactly once');
+    assert.equal(daemon.readRunFile(home).pid, first.pid, 'no fresh daemon was spawned for a retry');
+    child.stdin.end();
+    await new Promise((r) => child.on('exit', r));
+});
+
 test('shim with AOS_MEMB_SHARED=0 uses the fallback path, not a daemon', async (t) => {
     const home = tempHome(t);
     const membDir = fakeMemb(home);
