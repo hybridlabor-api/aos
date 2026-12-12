@@ -279,7 +279,7 @@ test('daemon log is 0600 and a pre-existing run dir is chmodded 0700', async (t)
     const p = daemon.daemonPaths(home);
     fs.mkdirSync(p.dir, { recursive: true, mode: 0o755 });
     fs.writeFileSync(p.logFile, '', { mode: 0o644 });
-    const run = await daemon.ensureDaemon({ home, env: { MEMB_MCP_DIR: membDir }, waitMs: 8000 });
+    const run = await daemon.ensureDaemon({ home, env: { ...process.env, MEMB_MCP_DIR: membDir }, waitMs: 8000 });
     assert.equal(run.started, true);
     assert.equal(fs.statSync(p.dir).mode & 0o777, 0o700, 'run dir tightened even when it pre-existed');
     assert.equal(fs.statSync(p.logFile).mode & 0o777, 0o600, 'daemon log is not world-readable');
