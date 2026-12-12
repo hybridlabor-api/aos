@@ -88,7 +88,8 @@ describe('writers never emit an inline secret', () => {
         const f = path.join(fresh(), '.claude.json');
         quiet(() => installer.mirrorMcpServersTo([f], JSON.stringify(master())));
         noToken(read(f), 'mirror');
-        assert.match(JSON.parse(read(f)).mcpServers.memb_mcp.args[0], /aos-mcp-env\.mjs$/);
+        assert.match(JSON.parse(read(f)).mcpServers.memb_mcp.args[0], /aos-mcp-shim\.mjs$/);
+        assert.deepEqual(JSON.parse(read(f)).mcpServers.memb_mcp.args.slice(1), ['memb']);
     });
 
     test('A2: the shipped remoteos entry never carries the placeholder gateway URL; the launcher reads it', () => {
@@ -218,7 +219,8 @@ describe('migration of an existing install', () => {
         assert.equal(s.numStartups, 3);
         assert.deepEqual(s.mcpServers.github.args.slice(1, 3), ['--vars', 'GITHUB_PERSONAL_ACCESS_TOKEN']);
         assert.deepEqual(s.mcpServers.github.env, { KEEP_ME: 'yes' });
-        assert.equal(s.mcpServers.memb_mcp.args[2], 'GEMINI_API_KEY');
+        assert.match(s.mcpServers.memb_mcp.args[0], /aos-mcp-shim\.mjs$/);
+        assert.equal(s.mcpServers.memb_mcp.args[1], 'memb');
         assert.equal(s.mcpServers.mine.env.SOME_TOKEN, T.other, 'user entry untouched');
 
         const stored = sec.parseEnvText(read(SECRETS));

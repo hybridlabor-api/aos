@@ -35,8 +35,9 @@ test('migrateMemoryDirect adds direct memb_mcp and deja entries to Claude, Codex
     assert.ok(cData.mcpServers.memb_mcp, 'Claude has memb_mcp');
     assert.ok(cData.mcpServers.deja, 'Claude has deja');
     assert.equal(cData.mcpServers.memb_mcp.command, process.execPath);
-    assert.ok(cData.mcpServers.memb_mcp.args.some((a) => a.includes('aos-mcp-env.mjs')));
-    assert.ok(cData.mcpServers.memb_mcp.args.includes('GEMINI_API_KEY'));
+    assert.ok(cData.mcpServers.memb_mcp.args.some((a) => a.includes('aos-mcp-shim.mjs')));
+    assert.ok(cData.mcpServers.memb_mcp.args.includes('memb'));
+    assert.ok(!cData.mcpServers.memb_mcp.args.includes('GEMINI_API_KEY'), 'secrets stay out of the shim entry');
 
     // 2. Codex
     const codexText = fs.readFileSync(codexToml, 'utf8');
@@ -44,7 +45,7 @@ test('migrateMemoryDirect adds direct memb_mcp and deja entries to Claude, Codex
     assert.ok(tables.memb_mcp, 'Codex has memb_mcp table');
     assert.ok(tables.deja, 'Codex has deja table');
     assert.equal(tables.memb_mcp.fields.command, process.execPath);
-    assert.ok(tables.memb_mcp.fields.args.some((a) => a.includes('aos-mcp-env.mjs')));
+    assert.ok(tables.memb_mcp.fields.args.some((a) => a.includes('aos-mcp-shim.mjs')));
 
     // 3. OpenCode
     const ocData = JSON.parse(fs.readFileSync(opencodeJson, 'utf8'));

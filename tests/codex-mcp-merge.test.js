@@ -5,6 +5,7 @@ const path = require('path');
 const os = require('os');
 
 const { mergeCodexTomlMcpServers } = require('../installer.js');
+const { membShared, parseCodexTables } = require('../lib/mcp-secrets.js');
 
 describe('mergeCodexTomlMcpServers', () => {
     test('merges AOS servers into config.toml, skips user-owned tables, and is idempotent', () => {
@@ -30,7 +31,20 @@ describe('mergeCodexTomlMcpServers', () => {
         assert.ok(afterFirst.includes('# AOS:MCP:START'));
         assert.ok(afterFirst.includes('# AOS:MCP:END'));
         assert.ok(!afterFirst.includes('env = { GEMINI_API_KEY'), 'secret variables are declared to the launcher, not written as env');
-        assert.ok(afterFirst.includes('"--vars", "GEMINI_API_KEY"'));
+        const memb = parseCodexTables(afterFirst).memb_mcp;
+        assert.ok(memb && !memb.unparsed.length, 'memb_mcp table parses');
+        assert.deepEqual(memb.env, {}, 'no inline env on the memb_mcp entry');
+        if (membShared()) {
+            // Shared daemon (POSIX, AOS_MEMB_SHARED unset): memb_mcp is the stdio shim
+            // `node <shim> memb`; the shim resolves GEMINI_API_KEY for the daemon it starts,
+            // so the entry carries no --vars declaration (fallback below keeps it).
+            assert.equal(memb.fields.command, 'node');
+            assert.match(memb.fields.args[0], /aos-mcp-shim\.mjs$/);
+            assert.deepEqual(memb.fields.args.slice(1), ['memb']);
+            assert.ok(!memb.fields.args.includes('--vars'), 'shim entry declares no launcher vars');
+        } else {
+            assert.ok(afterFirst.includes('"--vars", "GEMINI_API_KEY"'));
+        }
 
         mergeCodexTomlMcpServers(file, servers);
         const afterSecond = fs.readFileSync(file, 'utf8');
