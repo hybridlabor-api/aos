@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "bdb-aos-design",
-  "version": "5.5.0",
+  "version": "6.0.0",
   "description": "Design router plus design skills for direction, matrix, motion, scroll stories, Apple-style rules and verification. Entry point: /design.",
   "author": {
     "name": "Tim Rennings / Hybridlabor Global LLC"
