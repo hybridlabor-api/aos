@@ -13,18 +13,31 @@ test('repo .claude/settings.json has no hooks key (installed hooks are the only 
     assert.ok(Array.isArray(s.permissions && s.permissions.allow));
 });
 
-test('config/claude-hooks.json is the hook template: hooks only, one repo-anchored dispatcher entry per event', () => {
+test('config/claude-hooks.json is the hook template: hooks only, matcher-partitioned entries per event', () => {
     const t = readJson('config/claude-hooks.json');
     assert.deepStrictEqual(Object.keys(t), ['hooks']);
-    assert.strictEqual(t.hooks.PreToolUse.length, 1, 'one catch-all PreToolUse entry: the dispatcher filters by tool');
-    const [pre] = t.hooks.PreToolUse;
-    assert.ok(!pre.matcher);
-    assert.strictEqual(pre.hooks[0].timeout, 15);
-    assert.strictEqual(pre.hooks[0].command, 'node "${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs" PreToolUse go-gate.mjs conventional-commits.mjs env-file-protection.mjs trail-autostart.mjs trail-relay.mjs || exit 2');
+    // PreToolUse is partitioned by matcher: Bash, file writes, Agent|Task
+    assert.strictEqual(t.hooks.PreToolUse.length, 3, 'three PreToolUse entries partitioned by matcher');
+    const [preBash, preWrite, preAgent] = t.hooks.PreToolUse;
+    assert.strictEqual(preBash.matcher, 'Bash');
+    assert.strictEqual(preWrite.matcher, 'Write|Edit|MultiEdit|NotebookEdit');
+    assert.strictEqual(preAgent.matcher, 'Agent|Task');
+    // PostToolUse only runs for Agent|Task (subagent completion)
+    assert.strictEqual(t.hooks.PostToolUse.length, 1);
+    assert.strictEqual(t.hooks.PostToolUse[0].matcher, 'Agent|Task');
+    // Stop, SessionStart, UserPromptSubmit, SessionEnd have one entry each
+    for (const event of ['Stop', 'SessionStart', 'UserPromptSubmit', 'SessionEnd']) {
+        assert.strictEqual(t.hooks[event].length, 1, `${event}: one entry`);
+    }
+    // No Notification, SubagentStop entries (trail-relay removed)
+    assert.ok(!t.hooks.Notification, 'Notification: no trail-relay');
+    assert.ok(!t.hooks.SubagentStop, 'SubagentStop: removed');
+    // Each entry has exactly one aos-hooks.mjs dispatcher call
     for (const [event, entries] of Object.entries(t.hooks)) {
-        const cmds = entries.flatMap((e) => e.hooks).map((h) => h.command);
-        assert.strictEqual(cmds.length, 1, `${event}: one process per event`);
-        if (event !== 'SessionEnd') assert.ok(cmds[0].includes(`aos-hooks.mjs" ${event} `), cmds[0]);
+        for (const entry of entries) {
+            assert.strictEqual(entry.hooks.length, 1, `${event}: one dispatcher per entry`);
+            assert.ok(entry.hooks[0].command.includes('aos-hooks.mjs'), `${event}: uses aos-hooks.mjs`);
+        }
     }
 });
 
