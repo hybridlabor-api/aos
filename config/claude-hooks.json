@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" Stop graph-gate.mjs a2a-inbox.mjs",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" Stop graph-gate.mjs",
             "timeout": 15
           }
         ]
@@ -71,7 +71,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" UserPromptSubmit go-token.mjs go-grant.mjs memb-inject.mjs rules-inject.mjs a2a-inbox.mjs",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" UserPromptSubmit go-token.mjs go-grant.mjs memb-inject.mjs rules-inject.mjs",
             "timeout": 15
           }
         ]
