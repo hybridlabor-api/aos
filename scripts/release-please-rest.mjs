@@ -28,8 +28,13 @@
 // version with exactly X.Y.Z.
 //
 // Env:
-//   FORGEJO_TOKEN or GITHUB_TOKEN  token for REST calls and git push
-//                                  (the workflow passes secrets.GITHUB_TOKEN)
+//   FORGEJO_TOKEN or GITHUB_TOKEN  token for REST calls and git push.
+//                                  FORGEJO_TOKEN (a repo secret with repo
+//                                  write) is preferred when both are set:
+//                                  the per-run github.token can clone/push
+//                                  on this Forgejo but cannot create PRs
+//                                  (POST pulls -> 404). The workflow also
+//                                  passes GITHUB_TOKEN for clone/push.
 //   FORGEJO_API_URL                 default https://git.awsbdb.rcentry.pro/api/v1
 //   GITHUB_REPOSITORY               owner/repo (the workflow sets this);
 //                                   falls back to tim/aos
@@ -474,12 +479,18 @@ async function forgejoApi({ apiUrl, token, method, pathname, body }) {
 }
 
 async function findOpenPrForHead({ apiUrl, token, repoSlug, branch }) {
+  // Idempotent re-runs: ask Forgejo for open PRs whose head is this branch
+  // (head=<owner>:<branch>) and reuse one instead of POSTing a duplicate.
+  // The local head.ref check keeps this correct even if a server ignores
+  // the head filter.
+  const owner = String(repoSlug).split('/')[0];
+  const head = owner ? `${encodeURIComponent(owner)}:${encodeURIComponent(branch)}` : encodeURIComponent(branch);
   for (let page = 1; page <= 20; page += 1) {
     const prs = await forgejoApi({
       apiUrl,
       token,
       method: 'GET',
-      pathname: `/repos/${repoSlug}/pulls?state=open&limit=50&page=${page}`,
+      pathname: `/repos/${repoSlug}/pulls?state=open&head=${head}&limit=50&page=${page}`,
     });
     if (!Array.isArray(prs) || prs.length === 0) return null;
     const hit = prs.find((pr) => pr?.head?.ref === branch);
@@ -700,8 +711,11 @@ if (isMain) {
   main().then(
     (code) => process.exit(code ?? 0),
     (err) => {
-      const token = resolveToken(process.env);
-      console.error(`release-please-rest failed: ${sanitize(err?.message ?? String(err), token)}`);
+      const message = sanitize(
+        sanitize(err?.message ?? String(err), process.env.FORGEJO_TOKEN),
+        process.env.GITHUB_TOKEN,
+      );
+      console.error(`release-please-rest failed: ${message}`);
       process.exit(1);
     },
   );

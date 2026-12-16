@@ -219,4 +219,8 @@ test('workflow uses the REST script in both modes and never the GraphQL CLI', ()
   assert.ok(!workflow.includes('release-please release-pr'));
   assert.ok(workflow.includes('image: node:24-bookworm'));
   assert.ok(workflow.includes('oauth2:${{ github.token }}@'));
+  assert.ok(
+    workflow.includes('FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN }}'),
+    'PR step must pass the FORGEJO_TOKEN repo secret (github.token cannot create PRs on this Forgejo)',
+  );
 });
