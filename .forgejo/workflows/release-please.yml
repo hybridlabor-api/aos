@@ -16,54 +16,33 @@ jobs:
     container:
       image: node:24-bookworm
     steps:
-      # Shell steps only, no `uses:` — Forgejo cannot clone the pinned JS
-      # action from its mirror ("repository not found" for
-      # data.forgejo.org/googleapis/release-please-action). This mirrors
-      # .forgejo/workflows/release.yml: same container, same clone method.
-      # The npm publish on release_created from the GitHub original is
-      # intentionally not duplicated here: on Forgejo the v* tag push
-      # already publishes via .forgejo/workflows/release.yml.
+      # Shell steps only, no `uses:` — Forgejo cannot clone external actions
+      # from its mirror. This mirrors .forgejo/workflows/release.yml: same
+      # container, same oauth2 clone method.
+      #
+      # The npm release-please CLI (17.3.0, used until now) cannot run here:
+      # it lists releases via GraphQL POST /api/graphql, which this Forgejo
+      # instance answers with 405 (GET is 404), and its --latest-tag-*
+      # overrides are ignored in manifest mode. scripts/release-please-rest.mjs
+      # is a REST-only replacement (git + Forgejo REST, no GraphQL, no deps):
+      # --mode pr opens/updates the release PR, --mode tag tags HEAD once the
+      # release PR has merged and the manifest version is ahead of the newest
+      # v* tag (a no-op while manifest == newest tag, e.g. 6.0.0 / v6.0.0).
+      # The v* tag push then publishes via .forgejo/workflows/release.yml.
       - name: Checkout
         run: |
           URL=$(echo "${{ github.server_url }}/${{ github.repository }}.git" | sed "s#^https://#https://oauth2:${{ github.token }}@#")
           git clone "$URL" src
           cd src && git checkout "${{ github.ref }}"
 
-      # Pinned to 17.3.0: the exact release-please version bundled by
-      # googleapis/release-please-action v4 at commit 5c625bf (its
-      # package-lock.json). Verified against the installed CLI --help:
-      # flags are --api-url / --graphql-url / --repo-url (required) /
-      # --token / --config-file / --manifest-file.
-      - name: Install release-please CLI
-        run: npm i -g release-please@17.3.0
-
-      # Same order as the action itself (createReleases, then
-      # createPullRequests). --graphql-url is the API base, without a
-      # trailing /graphql: Octokit appends /graphql itself (verified
-      # locally), and the action strips the suffix the same way, so the
-      # effective endpoint is https://git.awsbdb.rcentry.pro/api/graphql.
-      - name: Create GitHub release
-        working-directory: src
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          release-please github-release \
-            --token "$GITHUB_TOKEN" \
-            --repo-url "${{ github.server_url }}/${{ github.repository }}" \
-            --api-url https://git.awsbdb.rcentry.pro/api/v1 \
-            --graphql-url https://git.awsbdb.rcentry.pro/api \
-            --config-file release-please-config.json \
-            --manifest-file .release-please-manifest.json
-
       - name: Create or update release PR
         working-directory: src
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          release-please release-pr \
-            --token "$GITHUB_TOKEN" \
-            --repo-url "${{ github.server_url }}/${{ github.repository }}" \
-            --api-url https://git.awsbdb.rcentry.pro/api/v1 \
-            --graphql-url https://git.awsbdb.rcentry.pro/api \
-            --config-file release-please-config.json \
-            --manifest-file .release-please-manifest.json
+        run: node scripts/release-please-rest.mjs --mode pr
+
+      - name: Create release tag if manifest is ahead
+        working-directory: src
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/release-please-rest.mjs --mode tag
