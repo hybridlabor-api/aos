@@ -56,7 +56,7 @@ Voice is opt-in. If `--voice` is present, use Kokoro via Hyperframes and do
 not add any provider-selection logic. The voice workflow is intentionally
 single-provider.
 
-Tone can be a preset (`default`, `polished`, `yc-parody`, `chaotic`, `deadpan`, `cinematic`, `app-store`) or a creative direction such as "fake Series A launch from 2016", "museum exhibit", or "overproduced mobile game ad".
+Tone can be a preset (`default`, `polished`, `yc-parody`, `chaotic`, `deadpan`, `cinematic`, `app-store`, `cinetic`, `unslop`) or a creative direction such as "fake Series A launch from 2016", "museum exhibit", or "overproduced mobile game ad".
 
 When the user gives freeform tone direction, map it to the nearest preset for pacing and structure, but preserve the user's direction in the plan and composition brief.
 
@@ -151,6 +151,11 @@ Full definitions: [references/tones.md](references/tones.md)
 | `deadpan` | Calm, dry, understated | The joke is that nothing is a joke |
 | `cinematic` | Dramatic, trailer-scale | Big motion, bigger claims |
 | `app-store` | Smooth, feature-card clean | Corporate but not boring |
+
+Two style recipes can layer under any tone (or be picked directly with `--tone`):
+
+- `cinetic` — Cinematic launch-film craft: one world, carried joins, type as an event. Full recipe: [references/styles-cinetic.md](references/styles-cinetic.md)
+- `unslop` — Anti-slop motion restraint: no gratuitous loops, fades, or page chrome. Full recipe: [references/styles-unslop.md](references/styles-unslop.md)
 
 Always allow a freeform creative direction to refine or override the preset.
 

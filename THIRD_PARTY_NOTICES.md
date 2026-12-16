@@ -866,3 +866,46 @@ The `deep-research` skill contains merged ideas from demolab deep-research in re
 Discrepancy: the upstream `manifest.json` declares `"license": "community"` and `"owner": "buildwithomar"`, while the upstream `LICENSE` file is MIT. This notice follows the LICENSE file, which governs. Which of the two the author intended is unverified.
 
 `skills/global_config/scroll-beat-kit/SKILL.md` is written in our own words from the upstream `RESOURCE.md` and `README.md`. `skills/global_config/scroll-beat-kit/assets/template/` is a copy of the upstream `template/` folder (engine, gallery, scripts, docs, templates) with no edits; the default brand stays the neutral wireframe. The upstream `manifest.json`, `README.md`, `RESOURCE.md` at the kit root, `CHANGELOG.md` and `icon.svg` are not vendored.
+
+---
+
+## Phase 2 (video) method sources — summarized in own words, not vendored
+
+The Phase 2 video additions were written from the methods and principles of
+the projects below. No upstream code, scripts, or verbatim text was vendored;
+each shipped file is written in our own words and carries a one-line
+attribution. All seven projects were screened with NVIDIA SkillSpector
+(static pass, 2026-12-15) before use; see
+`production_artifacts/aos-skills-tools-integration/scan-results.md` in the
+integration worktree history.
+
+- **brenoepics/video-to-skill** — MIT, Copyright (c) 2026 Breno Epics
+  (<https://github.com/brenoepics/video-to-skill>): the video-to-skill
+  pipeline method behind `skills/global_config/video-to-skill/SKILL.md`,
+  reimplemented in our own words. The upstream step that downloads an
+  external binary was deliberately not adopted (SkillSpector SC2 external
+  script fetching).
+- **JuneYaooo/rea-video** — Apache-2.0
+  (<https://github.com/JuneYaooo/rea-video>): the shot-by-shot breakdown and
+  remake method behind
+  `skills/global_config/video-to-skill/references/shot-breakdown-rea.md`.
+- **Leonxlnx/cinetic** — MIT, Copyright (c) 2026 Leonxlnx
+  (<https://github.com/Leonxlnx/cinetic>): cinematic launch-film style
+  principles behind `skills/global_config/brag/references/styles-cinetic.md`.
+- **Tejashmakwana/motionmaxxing** — Apache-2.0
+  (<https://github.com/Tejashmakwana/motionmaxxing>): anti-slop motion
+  principles (`/unslopvideo`) behind
+  `skills/global_config/brag/references/styles-unslop.md`.
+- **precious112/demo-director** — MIT, Copyright (c) 2026 precious112
+  (<https://github.com/precious112/demo-director>): the planned-walkthrough
+  (demo-script-first) pattern behind
+  `skills/playbooks/pb-launch-video/references/demo-director-pattern.md`.
+- **iart-ai/motion-skills** — MIT, Copyright (c) 2026 iart.ai
+  (<https://github.com/iart-ai/motion-skills>): pack descriptions curated
+  (pointers only, nothing vendored) in
+  `skills/basic/godmode-media-creation/references/motion-packs-curated.md`.
+  Two packs (`javascript-animation`, `talking-head-b-roll`) scored
+  DO_NOT_INSTALL in the scan and are excluded there.
+- **usefulagents/screencli** — MIT, Copyright (c) 2026 Dan Leshem
+  (<https://github.com/usefulagents/screencli>): one-line optional-tooling
+  watchlist note in the same curated reference; not vendored.
