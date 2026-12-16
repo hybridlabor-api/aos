@@ -41,6 +41,7 @@ Use this order for any non-trivial design task. Skip a step only when the user a
 3. **Layout and components**: `senior-frontend`, `shadcn`, `tailwind-patterns` or `bdb-ui-library`, as the table says.
 4. **Motion**: `design-spells`, `bdbdesignpro`, `scroll-beat-kit` for pinned stories, only where the brief asks for motion.
 5. **Verification by screenshot**: check the result at **390px** and **1440px** width. Both must work with no horizontal page scroll and a 16px side gutter on phone width.
+6. **Finish gate**: after the build, run the browser consistency check and copy lint in `references/finish-gate.md`; handoff waits for its PASS (or a recorded waiver) and links the screenshots per width.
 
 ## Rules
 

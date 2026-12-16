@@ -23,6 +23,7 @@
     "./skills/scroll-beat-kit",
     "./skills/design-spells",
     "./skills/creative-direction",
+    "./skills/seed",
     "./skills/godmode-ui-ux"
   ],
   "commands": [

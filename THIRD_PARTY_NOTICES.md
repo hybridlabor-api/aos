@@ -987,3 +987,28 @@ Implemented 2026-12-16; all screened with NVIDIA SkillSpector beforehand.
 - **help-its-adhd** — rename of the existing AOS skill `i-have-adhd`
   (content carried over; compatibility note inside the skill for old
   invocations). No external source.
+
+---
+
+## Phase 1 (design, caught up 2026-12-16) — patterns distilled, nothing vendored
+
+- **scrolltide/ai-studio-skill** — skill texts MIT; the 9 build folders'
+  code is © Scrolltide and not redistributable as templates (per upstream
+  LICENSE). Pattern ideas (frame-film, layer parallax, self-drawing path,
+  sideways reel, typo moves, sticky/stacked reveals + checkpoint-screenshot
+  method) were distilled in own words into
+  `skills/global_config/scroll-beat-kit/references/scrolltide-patterns.md`.
+  No build code, components, or assets were copied.
+- **scrolltide/components-skill** — MIT, Copyright (c) 2026 Scrolltide
+  (<https://github.com/scrolltide/components-skill>): physical-interaction
+  techniques (springs, pointer/drag physics, canvas/WebGL surfaces)
+  distilled in own words into
+  `skills/global_config/design-spells/references/components-physics.md`.
+- **Leonxlnx/taste-skill** — MIT, Copyright (c) 2026 Leonxlnx
+  (<https://github.com/Leonxlnx/taste-skill>): the browser-consistency +
+  copy-lint gate concept reimplemented as the AOS finish gate in
+  `skills/global_config/design-router/references/finish-gate.md`
+  (wired into design-router step 6 and the design-matrix verification
+  checklist). The upstream 39 MB skill corpus and its scripts were not
+  vendored or copied. All three were SkillSpector-screened (static pass)
+  before use; see `scan-results.md` in the integration artifacts.

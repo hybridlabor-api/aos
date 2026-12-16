@@ -64,3 +64,4 @@ Nothing is built until the matrix exists and its status is `approved`. A `draft`
 - [ ] Section 9 gives a DO and a DON'T for each context in section 8.
 - [ ] The template opens offline: no external fonts, scripts or images.
 - [ ] Light and dark both render from the same CSS variables; no colour is set outside `:root` or the theme classes.
+- [ ] Built UI passed the `design-router` finish gate (see that skill's finish-gate reference): browser screenshots at desktop and mobile widths plus a copy lint, recorded with PASS/FAIL and evidence links.

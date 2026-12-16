@@ -26,7 +26,7 @@ Trigger this skill when:
 ## Execution Workflow
 
 1. **Name the job**: what state change, success or location does the spell explain or confirm? No job, no spell.
-2. **Pick a recipe**: choose from `references/spell-recipes.md` and adapt names and tokens to the project.
+2. **Pick a recipe**: choose from `references/spell-recipes.md` and adapt names and tokens to the project. For pointer-following, drag/inertia, canvas/WebGL surfaces or kinetic text that genuinely need physics, consult `references/components-physics.md` instead.
 3. **Implement**: CSS first, transform and opacity only. Add JS only when the state needs it.
 4. **Verify**: check the reduced-motion path, performance and the budget below.
 
@@ -60,6 +60,7 @@ Trigger this skill when:
 ## Hand-offs
 
 - Pinned scroll stories (scroll-linked or pinned sections) belong to scroll-beat-kit. Do not build scroll choreography here.
+- For scroll-driven spell selection (which scroll pattern fits a job), see `../scroll-beat-kit/references/scrolltide-patterns.md`.
 - Brief, token and layout questions go to design-router before any spell is added.
 
 ## Core Process

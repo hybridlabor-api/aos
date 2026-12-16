@@ -22,6 +22,7 @@ const SOURCES = [
   'skills/global_config/scroll-beat-kit',
   'skills/global_config/design-spells',
   'skills/global_config/creative-direction',
+  'skills/global_config/seed',
   'skills/basic/godmode-ui-ux',
 ];
 const DST = join(ROOT, 'plugins', 'bdb-aos-design', 'skills');

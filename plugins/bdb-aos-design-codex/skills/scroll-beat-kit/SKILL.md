@@ -31,6 +31,7 @@ A beat section is a pinned stage where text and a visual move through a short se
 - Moves: assemble, flip, spin, split into two, split into three, fold back into one, backflip, go responsive, come apart in 3D.
 - Layouts (`data-layout`): `stack`, `stack-below`, `split`, `split-reverse`.
 - `scroll/gallery.html` performs every move. It is a reference, not a deck. Copy its mechanics, then compose freely. A deck that still looks like the grey wireframe is not finished.
+- Beyond the beat kit's moves, `references/scrolltide-patterns.md` collects six scroll-story patterns (frame-film, layer parallax, self-drawing path, sideways reel, typo moves, sticky/stacked reveals) and the checkpoint screenshot method.
 
 ## Interview (one message)
 
