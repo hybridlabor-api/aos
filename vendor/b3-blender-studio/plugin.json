@@ -1,0 +1,74 @@
+{
+  "name": "b3-blender-studio",
+  "version": "1.1.2",
+  "license": "Apache-2.0",
+  "description": "Max-Level ECC Blender 2.5D/3D Motion Studio & Video Generation Plugin for AOS",
+  "mcp_dependencies": [
+    {
+      "name": "blender-mcp",
+      "repo": "https://github.com/ahujasid/blender-mcp",
+      "required": true
+    }
+  ],
+  "upstreams_manifest": "upstreams.json",
+  "modes": {
+    "2d5-cartoon": {
+      "command": "/motion-studio",
+      "skill": "skills/cartoon-studio/SKILL.md",
+      "default_resolution": [
+        1080,
+        1920
+      ],
+      "default_fps": 30
+    },
+    "3d-scene-studio": {
+      "command": "/scene-studio",
+      "skill": "skills/farm-3d-studio/SKILL.md",
+      "default_resolution": [
+        1080,
+        1920
+      ],
+      "default_fps": 30
+    },
+    "code-motion-hybrid": {
+      "command": "/hybrid-motion",
+      "skill": "skills/code-motion-hybrid/SKILL.md",
+      "default_resolution": [
+        1920,
+        1080
+      ],
+      "default_fps": 30
+    }
+  },
+  "hooks": {
+    "pre_asset_route": "hooks/pre_asset_route.py",
+    "post_blender_exec": "hooks/post_blender_audit.py",
+    "pre_final_mux": "hooks/pre_final_mux.py"
+  },
+  "schemas": {
+    "timeline": "schemas/timeline.schema.json",
+    "shot_metrics": "schemas/shot_metrics.schema.json"
+  },
+  "skills": [
+    "skills/cartoon-studio/SKILL.md",
+    "skills/farm-3d-studio/SKILL.md",
+    "skills/code-motion-hybrid/SKILL.md",
+    "skills/blender-2d5-set-builder/SKILL.md",
+    "skills/blender-tripo-character/SKILL.md",
+    "skills/video-audio-post/SKILL.md"
+  ],
+  "agents": [
+    "agents/motion-studio-director.md",
+    "agents/set-and-anim-builder.md",
+    "agents/asset-rig-pipeline.md",
+    "agents/audio-caption-mixer.md",
+    "agents/visual-qa-critic.md"
+  ],
+  "tools": [
+    "tools/run_blender_headless.py",
+    "tools/timeline_compiler.py",
+    "tools/style_adapter.py",
+    "tools/contact_sheet.py",
+    "tools/stitch_episode.py"
+  ]
+}
