@@ -1,0 +1,51 @@
+{
+  "name": "@hybridlabor-api/aos-blender-studio",
+  "version": "1.1.2",
+  "description": "Max-Level ECC Blender 2.5D/3D Motion Studio & Video Generation Plugin for AOS: 2.5D cartoon studio, full 3D scene studio, Blender + code-motion hybrid, headless rendering, captions and audio QA.",
+  "license": "Apache-2.0",
+  "bin": {
+    "b3-blender-studio": "bin/b3-blender-studio.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://git.awsbdb.rcentry.pro/tim/b3-blender-studio.git"
+  },
+  "files": [
+    ".claude-plugin/",
+    "plugin.json",
+    "package.json",
+    "skills/",
+    "agents/",
+    "commands/",
+    "hooks/",
+    "schemas/",
+    "tools/",
+    "bin/",
+    "scripts/check-manifests.mjs",
+    "install.sh",
+    "install.py",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md",
+    "tests/smoke_test.py",
+    "bootstrap_upstreams.py",
+    "bootstrap_upstreams.sh",
+    "upstreams.json",
+    "AGENTS.md",
+    "episodes/_template/",
+    "scripts/check-pack.mjs",
+    "!episodes/**/qa/**",
+    "!**/__pycache__/**",
+    "!**/*.pyc"
+  ],
+  "scripts": {
+    "test": "python3 tests/smoke_test.py && node scripts/check-manifests.mjs && node scripts/check-pack.mjs",
+    "check": "node scripts/check-manifests.mjs"
+  }
+}

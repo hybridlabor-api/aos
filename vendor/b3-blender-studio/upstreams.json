@@ -1,0 +1,304 @@
+{
+  "schema_version": "1.0",
+  "default_clone_root": "vendor",
+  "tiers": {
+    "core_skills": [
+      {
+        "id": "el4cteo-blender-skills",
+        "repo": "https://github.com/EL4CTEO/blender-skills.git",
+        "target": "vendor/skills/el4cteo-blender-skills",
+        "license": "MIT",
+        "role": "28 core Blender 5.2+ agent skills",
+        "post_clone": "install_script"
+      },
+      {
+        "id": "blender-mcp-assembly-skill",
+        "repo": "https://github.com/ProfRino/Blender-MCP-Assemply-Skill.git",
+        "target": "vendor/skills/blender-mcp-assembly-skill",
+        "role": "Scale/bounds/overlap verification rules for Blender MCP"
+      },
+      {
+        "id": "superpowers",
+        "repo": "https://github.com/obra/superpowers.git",
+        "target": "vendor/skills/superpowers",
+        "role": "Brainstorming and story development skill"
+      },
+      {
+        "id": "motion-design-skill",
+        "repo": "https://github.com/LottieFiles/motion-design-skill.git",
+        "target": "vendor/skills/motion-design-skill",
+        "role": "Disney 12 animation principles and easing tables"
+      },
+      {
+        "id": "lemo-opuscar",
+        "repo": "https://github.com/lemomo-ai/lemo-opuscar.git",
+        "target": "vendor/skills/lemo-opuscar",
+        "role": "Film style definitions (STYLE.md)"
+      },
+      {
+        "id": "claude-animation-base",
+        "repo": "https://github.com/JohnHeibel/ClaudeAnimationBase.git",
+        "target": "vendor/skills/claude-animation-base",
+        "role": "2D cartoon character kit and 31 acted emotions"
+      },
+      {
+        "id": "earshot",
+        "repo": "https://github.com/Leonxlnx/earshot.git",
+        "target": "vendor/tools/earshot",
+        "role": "Audio mix QA inspection tool for agents"
+      },
+      {
+        "id": "hyperframes",
+        "repo": "https://github.com/heygen-com/hyperframes.git",
+        "target": "vendor/tools/hyperframes",
+        "role": "HTML-to-MP4 captions, voice, and final cut editor"
+      }
+    ],
+    "blender_addons_and_libs": [
+      {
+        "id": "blender-mcp",
+        "repo": "https://github.com/ahujasid/blender-mcp.git",
+        "target": "vendor/mcp/blender-mcp",
+        "role": "Existing MCP bridge (reference only if already installed)"
+      },
+      {
+        "id": "geometry-script",
+        "repo": "https://github.com/carson-katri/geometry-script.git",
+        "target": "vendor/addons/geometry-script",
+        "role": "Author Blender Geometry Nodes as Python"
+      },
+      {
+        "id": "blender-wiggle-2",
+        "repo": "https://github.com/shteeve3d/blender-wiggle-2.git",
+        "target": "vendor/addons/blender-wiggle-2",
+        "role": "Secondary bone physics for cloth, hair, and chains"
+      },
+      {
+        "id": "expy-kit",
+        "repo": "https://github.com/pKrime/Expy-Kit.git",
+        "target": "vendor/addons/expy-kit",
+        "role": "Flatten Rigify rigs and rename bones for Unreal/Mixamo"
+      },
+      {
+        "id": "camera-shakify",
+        "repo": "https://github.com/EatTheFuture/camera_shakify.git",
+        "target": "vendor/addons/camera-shakify",
+        "role": "Handheld camera motion presets"
+      },
+      {
+        "id": "leomoon-lightstudio",
+        "repo": "https://github.com/leomoon-studios/leomoon-lightstudio.git",
+        "target": "vendor/addons/leomoon-lightstudio",
+        "role": "Studio lighting rig with EXR export"
+      },
+      {
+        "id": "ucupaint",
+        "repo": "https://github.com/ucupumar/ucupaint.git",
+        "target": "vendor/addons/ucupaint",
+        "role": "Layer-based texture painting inside Blender"
+      },
+      {
+        "id": "material-combiner",
+        "repo": "https://github.com/Grim-es/material-combiner-addon.git",
+        "target": "vendor/addons/material-combiner",
+        "role": "Texture atlas combiner (requires English Blender UI)"
+      },
+      {
+        "id": "animaide",
+        "repo": "https://github.com/aresdevo/animaide.git",
+        "target": "vendor/addons/animaide",
+        "role": "Graph editor easing and keyframe blending"
+      },
+      {
+        "id": "actionposer",
+        "repo": "https://github.com/Arminando/ActionPoser.git",
+        "target": "vendor/addons/actionposer",
+        "role": "Action-constraint driven rigging"
+      },
+      {
+        "id": "building-tools",
+        "repo": "https://github.com/ranjian0/building_tools.git",
+        "target": "vendor/addons/building-tools",
+        "role": "Procedural buildings for 3D sets"
+      },
+      {
+        "id": "sverchok",
+        "repo": "https://github.com/nortikin/sverchok.git",
+        "target": "vendor/addons/sverchok",
+        "role": "Parametric node-based modeling"
+      },
+      {
+        "id": "tissue",
+        "repo": "https://github.com/alessandro-zomparelli/tissue.git",
+        "target": "vendor/addons/tissue",
+        "role": "Computational design surface tessellation"
+      },
+      {
+        "id": "io-scene-psk-psa",
+        "repo": "https://github.com/DarklightGames/io_scene_psk_psa.git",
+        "target": "vendor/addons/io-scene-psk-psa",
+        "role": "Unreal Engine PSK/PSA import and export"
+      },
+      {
+        "id": "mpfb2",
+        "repo": "https://github.com/makehumancommunity/mpfb2.git",
+        "target": "vendor/addons/mpfb2",
+        "role": "Parametric humanoid base meshes"
+      },
+      {
+        "id": "tripo-for-blender",
+        "repo": "https://github.com/Tripo-Developer/tripo-3d-for-blender.git",
+        "target": "vendor/addons/tripo-for-blender",
+        "role": "Tripo 3D generation add-on"
+      },
+      {
+        "id": "scenario-blender",
+        "repo": "https://github.com/scenario-labs/blender-plugin.git",
+        "target": "vendor/addons/scenario-blender",
+        "role": "AI texture workflow inside Blender"
+      }
+    ],
+    "modeling_pipeline_sdks": [
+      {
+        "id": "tripo-python-sdk",
+        "repo": "https://github.com/Tripo-Developer/Tripo-Python-SDK.git",
+        "target": "vendor/sdks/tripo-python-sdk",
+        "role": "Scriptable Tripo multiview client"
+      },
+      {
+        "id": "build123d",
+        "repo": "https://github.com/gumyr/build123d.git",
+        "target": "vendor/sdks/build123d",
+        "role": "Python CAD modeling for hard-surface props"
+      },
+      {
+        "id": "autoremesher",
+        "repo": "https://github.com/huxingyi/autoremesher.git",
+        "target": "vendor/tools/autoremesher",
+        "role": "Automatic quad remeshing"
+      },
+      {
+        "id": "pymeshlab",
+        "repo": "https://github.com/cnr-isti-vclab/PyMeshLab.git",
+        "target": "vendor/sdks/pymeshlab",
+        "role": "Headless mesh cleanup and welding"
+      },
+      {
+        "id": "xatlas",
+        "repo": "https://github.com/jpcy/xatlas.git",
+        "target": "vendor/tools/xatlas",
+        "role": "Headless UV unwrap and packing"
+      },
+      {
+        "id": "uvgami",
+        "repo": "https://github.com/danielboxer/UVgami.git",
+        "target": "vendor/addons/uvgami",
+        "role": "Automatic UV unwrap (Note: PartUV backend is non-commercial)"
+      },
+      {
+        "id": "meshoptimizer",
+        "repo": "https://github.com/zeux/meshoptimizer.git",
+        "target": "vendor/tools/meshoptimizer",
+        "role": "LOD decimation and mesh compression"
+      },
+      {
+        "id": "gltf-transform",
+        "repo": "https://github.com/donmccurdy/glTF-Transform.git",
+        "target": "vendor/tools/gltf-transform",
+        "role": "Scriptable glTF/GLB export optimizer"
+      },
+      {
+        "id": "retopoflow",
+        "repo": "https://github.com/CGCookie/retopoflow.git",
+        "target": "vendor/addons/retopoflow",
+        "role": "Interactive retopology tools"
+      },
+      {
+        "id": "material-maker",
+        "repo": "https://github.com/RodZill4/material-maker.git",
+        "target": "vendor/tools/material-maker",
+        "role": "Procedural PBR material authoring"
+      },
+      {
+        "id": "armorpaint",
+        "repo": "https://github.com/armory3d/armorpaint.git",
+        "target": "vendor/tools/armorpaint",
+        "role": "Open-source PBR texture painting"
+      },
+      {
+        "id": "springbones",
+        "repo": "https://github.com/artellblender/springbones.git",
+        "target": "vendor/addons/springbones",
+        "role": "Legacy simple spring bone chain (prefer blender-wiggle-2 in production)"
+      }
+    ],
+    "video_audio_and_motion": [
+      {
+        "id": "kokoro",
+        "repo": "https://github.com/hexgrad/kokoro.git",
+        "target": "vendor/audio/kokoro",
+        "role": "Local neural TTS voiceover"
+      },
+      {
+        "id": "whisperx",
+        "repo": "https://github.com/m-bain/whisperX.git",
+        "target": "vendor/audio/whisperx",
+        "role": "Word-level timestamps for timeline compilation and captions"
+      },
+      {
+        "id": "audiocraft",
+        "repo": "https://github.com/facebookresearch/audiocraft.git",
+        "target": "vendor/audio/audiocraft",
+        "role": "SFX and ambient score synthesis"
+      },
+      {
+        "id": "freemocap",
+        "repo": "https://github.com/freemocap/freemocap.git",
+        "target": "vendor/mocap/freemocap",
+        "role": "Markerless motion capture for Blender"
+      },
+      {
+        "id": "remotion",
+        "repo": "https://github.com/remotion-dev/remotion.git",
+        "target": "vendor/video/remotion",
+        "role": "React-based programmatic video compositing"
+      },
+      {
+        "id": "motion-canvas",
+        "repo": "https://github.com/motion-canvas/motion-canvas.git",
+        "target": "vendor/video/motion-canvas",
+        "role": "TypeScript procedural motion graphics"
+      },
+      {
+        "id": "manim",
+        "repo": "https://github.com/3b1b/manim.git",
+        "target": "vendor/video/manim",
+        "role": "Python mathematical/technical animations"
+      }
+    ],
+    "optional_extended_skills": [
+      {
+        "id": "arjun988-blender-skills",
+        "repo": "https://github.com/arjun988/blender-skills.git",
+        "target": "vendor/skills/arjun988-blender-skills",
+        "role": "94 extended Blender skills (cherry-pick only to avoid context bloat)"
+      }
+    ],
+    "region_restricted_optional": [
+      {
+        "id": "hunyuan3d-2",
+        "repo": "https://github.com/Tencent-Hunyuan/Hunyuan3D-2.git",
+        "target": "vendor/restricted/hunyuan3d-2",
+        "excluded_regions": [
+          "EU",
+          "DE",
+          "FR",
+          "UK",
+          "GB",
+          "KR"
+        ],
+        "role": "Local GPU 3D generation (BLOCKED in EU/UK/South Korea by license)"
+      }
+    ]
+  }
+}

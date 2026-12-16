@@ -909,3 +909,15 @@ integration worktree history.
 - **usefulagents/screencli** — MIT, Copyright (c) 2026 Dan Leshem
   (<https://github.com/usefulagents/screencli>): one-line optional-tooling
   watchlist note in the same curated reference; not vendored.
+
+---
+
+## b3-blender-studio
+
+- **Upstream:** local project `~/dev/bdb-dev/b3-blender-studio` (manifest: `plugin.json` in that tree, name `b3-blender-studio`, version 1.1.2)
+- **License:** Apache-2.0 — full text in `vendor/b3-blender-studio/LICENSE`; `vendor/b3-blender-studio/NOTICE` ships alongside it
+- **Copyright:** Copyright 2026 Hybridlabor Global LLC (per upstream `NOTICE`)
+
+`vendor/b3-blender-studio/` is an opt-in AOS vendor package (module id `b3-blender-studio`, installed only on request via `-y --modules=b3-blender-studio` or `aos package install b3-blender-studio`). Copied verbatim from the upstream tree, excluding `__pycache__/`, `.git/` and every component the Phase 3 audit (`production_artifacts/aos-skills-tools-integration/phase3-b3-audit.md`) classified unused or broken-reference: the working/stub-referenced parts of `skills/` (with `category: media-eventtech` added to frontmatter, the only edits made), `agents/visual-qa-critic.md`, all of `commands/`, `hooks/`, the working `tools/` + `tools/blender_lib/` modules, `scripts/`, `bin/`, `plugin.json`, `package.json`, `upstreams.json`, `LICENSE`, `NOTICE` and `README.md`, plus an AOS-authored `README-AOS.md` and `references/shot-specs.md` (own-words summary of the digitalsamba/agent-video-toolkit `docs/blender.md` shot-spec method, MIT). The 46 upstream clones named in `upstreams.json` are not vendored and keep their own licences.
+
+The upstream `install.py` / `install.sh` / `bootstrap_upstreams.*` are deliberately **not** adopted: upstream `install.py` clones 25 repos by default, executes a freshly cloned upstream's `install.sh`, and `rmtree`s existing skill directories under `~/.claude/skills` and `~/.agents/skills`. AOS installs this package through its own installer sync instead. The MCP transport for this package is the already-bundled `mcps/blender-mcp/` registration (`bdb_blender_mcp`); no second Blender MCP server is registered for it.

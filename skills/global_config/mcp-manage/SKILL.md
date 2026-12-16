@@ -35,8 +35,8 @@ You are the authoritative skill for managing and utilizing the specialized Model
 8. **adobe_mcp** & **adobe_uxp_mcp** (Adobe UXP/Scripting)
    - **Capabilities:** WebSocket bridge to native UXP plugins (Photoshop/Premiere) and python ExtendScript executor (Illustrator/Photoshop).
 
-9. **bdb_blender_mcp** & **bdb_blender_mcp_fallback** (Blender MCP Servers)
-   - **Capabilities:** ahujasid socket-based `BlenderMCP` and djeada python server fallback. Scene inspection, material control, object manipulation, rendering.
+9. **bdb_blender_mcp** (Blender MCP Server)
+   - **Capabilities:** ahujasid socket-based `BlenderMCP` (bundled at `mcps/blender-mcp/`; the djeada python server at `mcps/blender-mcp-server/` is dormant/unregistered, not a live fallback). Scene inspection, material control, object manipulation, rendering.
 
 10. **bdb_after_effects_mcp** & **bdb_after_effects_mcp_fallback** (After Effects MCP Servers)
     - **Capabilities:** Dakkshin Node server and sunqirui1987 Go+ fallback. Compositions creation, layers styling, solid/shape preset renders, and ExtendScript triggers.

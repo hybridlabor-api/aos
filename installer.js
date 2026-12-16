@@ -2760,6 +2760,12 @@ function installStyleseed() {
     return installVendorSkills('styleseed', 'StyleSeed');
 }
 
+// b3-blender-studio (local project, Apache-2.0): Blender motion-studio skills, opt-in; the MCP
+// transport stays the existing bdb_blender_mcp registration (mcps/blender-mcp), never a second server.
+function installB3BlenderStudio() {
+    return installVendorSkills('b3-blender-studio', 'B3 Blender Studio');
+}
+
 function syncSkillsToGlobalHarnesses(excludeSkills = []) {
     const skillsBase = path.join(srcDir, 'skills');
     if (!fs.existsSync(skillsBase)) return;
@@ -8273,6 +8279,7 @@ async function promptOptionalModules(installedModules, requested = parseModuleSe
         { id: 'hardware', name: 'BDB Hardware & PCB (KiCad + OpenSCAD Electrical/PCB Design)', fn: installHardwarePcb },
         { id: 'rustauri', name: 'Rust + Tauri (tauri-pilot + rust-pro skills)', fn: installRustauri },
         { id: 'styleseed', name: 'StyleSeed (Toss design-language UI/UX skills, optional)', fn: installStyleseed },
+        { id: 'b3-blender-studio', name: 'B3 Blender Studio (Blender 2.5D/3D motion-studio skills, optional)', fn: installB3BlenderStudio },
         { id: 'codebase-memory', name: 'Codebase Memory MCP (Code Knowledge Graph, Local SQLite)', fn: installCodebaseMemory },
         { id: 'installer', name: 'BDB Dev Tool Installer (Interactive Hub & CLI Launcher)', fn: installDevToolInstaller },
         // Skill-pack checkboxes: a no-op module whose only effect is the implied pack.
@@ -9908,6 +9915,8 @@ module.exports = {
     rustauriSourceDir: () => path.join(srcDir, 'vendor', 'rustauri'),
     installStyleseed,
     styleseedSourceDir: () => path.join(srcDir, 'vendor', 'styleseed'),
+    installB3BlenderStudio,
+    b3BlenderStudioSourceDir: () => path.join(srcDir, 'vendor', 'b3-blender-studio'),
     installCodebaseMemory,
     installDevToolInstaller,
     installDeja,
