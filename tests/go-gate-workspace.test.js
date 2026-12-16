@@ -192,7 +192,11 @@ describe('workspace boundary: not covered by workspace (unchanged: destructive s
         put('scripts/build-plugin-manifest.mjs', delBody('build'), flat);
         scopes(nodeCmd('scripts/build-plugin-manifest.mjs'), ['destructive'], { ...ctx, cwd: flat });
     });
-    test('missing script file stays null (fail closed)', () => scopes(nodeCmd('scripts/missing.mjs'), null));
+    test('missing script file is free (nothing to read)', () => scopes(nodeCmd('scripts/missing.mjs'), []));
+    test('existing non-regular script file decides like an absent one (free, never read)', () => {
+        scopes('node /dev/zero', []);
+        assert.ok(!g.isGuardedCommand('node /dev/zero'));
+    });
     test('eval/exec markers in a script stay null (code that hides what it runs)', () => {
         put(WS_SCRIPT, EVAL_BODY);
         scopes(nodeCmd(WS_SCRIPT), null);

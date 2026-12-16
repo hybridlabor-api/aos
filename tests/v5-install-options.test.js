@@ -273,7 +273,7 @@ test('R1: one hook list; the shipped Claude template is covered exactly once', (
     for (const l of lists) assert.strictEqual(new Set(l).size, l.length);
     // gate-profile.mjs and session-cap.mjs are import-only helpers (of go-gate / memb-inject and aos-session-hint):
     // copied with the hooks, never wired, so in no list.
-    assert.deepStrictEqual([...p.HOOK_SCRIPTS].sort(), ['gate-profile.mjs', 'session-cap.mjs', ...lists.flat()].sort());
+    assert.deepStrictEqual([...p.HOOK_SCRIPTS].sort(), ['gate-profile.mjs', 'session-cap.mjs', 'go-gate-daemon.mjs', ...lists.flat()].sort());
     assert.strictEqual(new Set(p.HOOK_SCRIPTS).size, p.HOOK_SCRIPTS.length, 'no script in two lists');
     assert.ok(p.CLAUDE_MERGE_HOOKS.every((n) => p.HOOK_SCRIPTS.includes(n)));
 
@@ -283,7 +283,8 @@ test('R1: one hook list; the shipped Claude template is covered exactly once', (
     const modules = [...template.matchAll(/aos-hooks\.mjs\\?" \w+ ((?:[\w-]+\.mjs ?)+)/g)].flatMap((m) => m[1].trim().split(' '));
     const named = [...new Set([...direct, ...modules])];
     assert.ok(named.length >= 10, 'the template names the hooks');
-    assert.ok(direct.includes('aos-hooks.mjs') && direct.includes('memb-session-save.mjs'));
+    // SessionEnd is a dispatcher entry too ($HOME-anchored): memb-session-save and session-reap are named as its modules.
+    assert.ok(direct.includes('aos-hooks.mjs') && named.includes('memb-session-save.mjs') && named.includes('session-reap.mjs'));
     for (const n of named) {
         assert.strictEqual(lists.filter((l) => l.includes(n)).length, 1, `${n} is in exactly one list`);
         assert.ok(p.CLAUDE_MERGE_HOOKS.includes(n), `${n} is owned by the Claude merge`);

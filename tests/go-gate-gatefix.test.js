@@ -68,12 +68,13 @@ const CT = ['container-test'];
 // ---------------------------------------------------------------------------
 describe('(b) docker -e only as KEY=literal', () => {
     const run = (envFlag) => `docker run --rm -v {P}:/src ${envFlag} node:24 npm test`;
-    test('null: a bare NAME forwards the HOST variable into the container', () => {
-        scopes(run('-e GH_TOKEN'), null);
-        scopes(run('--env NPM_TOKEN'), null);
-        scopes(run('-e'), null); // dangling
+    test('container-test (guarded, grantable): a bare NAME forwards the HOST variable into the container', () => {
+        scopes(run('-e GH_TOKEN'), CT);
+        scopes(run('--env NPM_TOKEN'), CT);
+        scopes(run('--env=GH_TOKEN'), CT);
+        scopes(run('-e'), null); // dangling: the image token is consumed as the value
         scopes(run('--env-file .env'), null);
-        scopes(run('-e GH_TOKEN -e AOS_TEST_SANDBOX=container'), null);
+        scopes(run('-e GH_TOKEN -e AOS_TEST_SANDBOX=container'), CT);
     });
     test('null: anything but a plain KEY=literal value', () => {
         scopes(run('-e KEY=~home'), null);
@@ -87,11 +88,13 @@ describe('(b) docker -e only as KEY=literal', () => {
         scopes(run('--env=CI=1'), CT);
         scopes(run("--env 'CI=1'"), CT);
     });
-    test('hook: benign literal envs are covered by a grant, bare names are not', () => {
+    test('hook: a bare NAME stays guarded without a grant and is covered by one', () => {
+        add(human('go on'));
+        blocked(run('-e NPM_TOKEN')); // never free: it forwards the host variable
         typed('gogate grant container-test 2h');
         add(human('go on'));
         ok(run('-e AOS_TEST_SANDBOX=container'));
-        blocked(run('-e NPM_TOKEN'));
+        ok(run('-e NPM_TOKEN')); // a typed container-test grant covers the bare NAME too
     });
 });
 
@@ -268,8 +271,9 @@ describe('(h) isReadOnlyDockerRun: -e only as KEY=literal', () => {
         assert.equal(g.isReadOnlyDockerRun(fill('docker run --rm -v {P}:/src:ro --env GH_TOKEN node:24 npm test')), false);
         assert.equal(g.isReadOnlyDockerRun(fill('docker run --rm -v {P}:/src:ro -e node:24 npm test')), false); // dangling
     });
-    test('scopes: both parsers answer unscoped for a bare name', () => {
-        scopes('docker run --rm -v {P}:/src:ro -e NPM_TOKEN node:24 npm test', null);
+    test('scopes: a bare name on a read-only run is container-test (guarded, grantable), never free or unscoped', () => {
+        scopes('docker run --rm -v {P}:/src:ro -e NPM_TOKEN node:24 npm test', CT);
+        assert.ok(g.isGuardedCommand(fill('docker run --rm -v {P}:/src:ro -e NPM_TOKEN node:24 npm test')));
     });
 });
 

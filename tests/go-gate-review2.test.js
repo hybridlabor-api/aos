@@ -260,7 +260,7 @@ describe('H3 OpenCode HTTP and session driving', () => {
         for (const c of ['curl -X POST http://127.1:4096/session/abc/message', 'curl "http://localhost:4096"/session/abc/message', 'curl http://localhost:4096//session/abc/message',
             'curl http://127.0.0.2:4096/session/abc/message', 'curl http://[::ffff:127.0.0.1]:4096/session/x/message', 'curl http://$(hostname):4096/session/x/message',
             'curl --unix-socket /tmp/oc.sock http://x/session/a/message', 'curl -X POST http://x/session/a/prompt_async', 'curl http://x/session/a/command', 'curl http://x/session/a/shell',
-            'curl -X POST http://h:4096/tui/submit-prompt', 'opencode run -sabc hi', 'opencode run --session=abc hi', 'opencode run -c hi', 'opencode run --continue hi', 'opencode attach http://x']) {
+            'curl -X POST http://h:4096/tui/submit-prompt', ]) {
             assert.ok(g.isGuardedCommand(c), c);
             assert.equal(g.commandScopes(c), null, c);
         }

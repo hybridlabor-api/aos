@@ -203,6 +203,32 @@ test('S4d verify reports an opencode.jsonc pointing at a missing memb-mcp venv p
     });
 });
 
+test('S4e verify reports a shim entry pointing at a missing shim or a missing memb run.py', { skip: !CONTAINER }, async () => {
+    await withIsolatedPath(async () => {
+        const m = machine();
+        copyPython(m, false);
+        const resolved = path.join(m.home, '.gemini', 'config', 'mcps', 'memb-mcp');
+        script(path.join(resolved, '.venv', 'bin', 'python'));
+        fs.mkdirSync(resolved, { recursive: true });
+        fs.writeFileSync(path.join(resolved, 'run.py'), '');
+        const cfg = path.join(m.home, '.config', 'opencode', 'opencode.jsonc');
+        const missingShim = path.join(m.home, 'gone', 'aos-mcp-shim.mjs');
+        fs.mkdirSync(path.dirname(cfg), { recursive: true });
+        fs.writeFileSync(cfg, `{ "mcp": { "memb_mcp": { "command": ["node", "${missingShim}", "memb"] } } }`);
+        let r = membPkg().verify({ host: m.host, home: m.home });
+        assert.strictEqual(r.ok, false);
+        assert.strictEqual(r.detail, `memb_mcp config points at a missing shim: ${cfg} -> ${missingShim}`);
+
+        const shim = path.join(m.home, '.agents', 'bin', 'aos-mcp-shim.mjs');
+        script(shim);
+        fs.writeFileSync(cfg, `{ "mcp": { "memb_mcp": { "command": ["node", "${shim}", "memb"] } } }`);
+        fs.rmSync(path.join(resolved, 'run.py'));
+        r = membPkg().verify({ host: m.host, home: m.home });
+        assert.strictEqual(r.ok, false);
+        assert.strictEqual(r.detail, `memb_mcp config points at a missing memb run.py: ${cfg} -> ${path.join(resolved, 'run.py')} (shim ${shim})`);
+    });
+});
+
 test('S5 blank PAT: stored as skipped, second Update does not ask, only Settings re-asks', { skip: SKIP_WIN }, async () => {
     await withIsolatedPath(async () => {
         const m = machine();

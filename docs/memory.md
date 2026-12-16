@@ -51,7 +51,8 @@ passed `GEMINI_API_KEY` from `~/.aos/secrets.env`. A key the user stored for Ope
 `<PROVIDER>_API_KEY`) was never seen by memB. This regressed when v5 moved secrets out of the harness configs (4.19.1, `d53f7cc3`): the old inline
 `GEMINI_API_KEY` placeholder was filled from the installer's stored env; the launcher reads only `secrets.env`, where the key is not.
 
-Now `aos-mcp-env --memb-llm` (added to the `memb_mcp` entry by `wrapServer`) resolves the provider via `lib/memb-llm.js`, in order: environment,
+Now the memb-llm resolution (via `lib/memb-llm.js`) happens in `aos-mcp-env --memb-llm` on the launcher fallback
+(Windows, `AOS_MEMB_SHARED=0`) and in the `aos-mcp-shim` that starts the shared daemon, in order: environment,
 `~/.aos/secrets.env` (`MEMB_LLM_PROVIDER`, `MEMB_LLM_MODEL`, `MEMB_LLM_API_KEY`, `MEMB_LLM_BASE_URL`), then the OpenWiki choice
 (gemini, openai, openrouter, nvidia, openai-compatible incl. groq/xai/ollama/lmstudio, anthropic). It exports `MEMB_LLM_*` and, when found anywhere,
 `GEMINI_API_KEY`, so current memB works again with the Gemini key. Honouring `MEMB_LLM_*` needs the memB change in

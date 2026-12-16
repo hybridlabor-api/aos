@@ -292,7 +292,8 @@ describe('S6 the other harness paths enforce the same block functionally', () =>
 
 describe('B2 variables and substitutions that cannot be resolved', () => {
     test('a delete target that still holds a variable or substitution is unscoped (needs GO)', () => {
-        for (const c of ['rm -rf "$BUILD"', 'rm -f $x', 'rm -rf $(find . -name x)', 'rm -rf `cat list`', 'rm -rf ${DIR:-out}/x', 'x=$(date); rm -rf "$x"']) {
+        assert.ok(!guarded('rm -f $x'), 'no recursive delete: free');
+        for (const c of ['rm -rf "$BUILD"', 'rm -rf $(find . -name x)', 'rm -rf `cat list`', 'rm -rf ${DIR:-out}/x', 'x=$(date); rm -rf "$x"']) {
             assert.equal(g.commandScopes(c), null, c);
             assert.ok(guarded(c), c);
             assert.ok(!hard(c), c);
@@ -444,7 +445,8 @@ describe('I script files', () => {
         assert.ok(!hard('node ok.js') && !hard('python3 ok.py'));
     });
     test('missing, oversized and directory targets', () => {
-        assert.equal(g.commandScopes('python3 nope.py'), null, 'missing -> unscoped');
+        assert.deepEqual(g.commandScopes('python3 nope.py'), [], 'missing script file: free');
+        assert.ok(!guarded('python3 nope.py'));
         put('big.py', 'x = 1\n'.repeat(60000));
         assert.equal(g.commandScopes('python3 big.py'), null, 'over 256 KB -> unscoped');
         fs.mkdirSync(path.join(work, 'tests'));
@@ -519,46 +521,47 @@ describe('policy: files and dotfiles directly in home need a GO, directories are
         fs.mkdirSync(path.join(home, 'Documents'));
     });
     const needsGo = (c) => { assert.ok(!hard(c), `hard: ${c}`); assert.equal(g.commandScopes(c), null, `not unscoped: ${c}`); assert.ok(guarded(c), c); };
-    test('one regular file or symlink in home: guarded, unscoped, not hard', () => {
-        for (const c of ['rm ~/.DS_Store', 'rm -f ~/.DS_Store', 'rm -rf ~/.DS_Store', 'unlink ~/.zshrc', 'mv ~/.zshrc.bak ~/.zshrc', 'shred ~/.DS_Store',
-            'rm $HOME/.DS_Store', 'rm ~/missing.txt', 'rmdir ~/Documents', 'rm ~/*.log', 'cd ~ && rm *', 'cd ~ && rm .DS_Store', 'rm ~/.zshrc', 'rm -f $HOME/notes.txt', 'unlink ~/.profile',
-            `node -e "require('fs').unlinkSync(process.env.HOME + '/.zshrc')"`, `python3 -c "import os; os.remove(os.environ['HOME'] + '/.zshrc')"`,
+    const free = (c) => { assert.ok(!hard(c), `hard: ${c}`); assert.ok(!guarded(c), c); };
+    test('one regular file or symlink in home: non-recursive deletes are free, recursive or node fs deletes need a GO', () => {
+        for (const c of ['rm -rf ~/.DS_Store',
+            `node -e "require('fs').unlinkSync(process.env.HOME + '/.zshrc')"`,
             `node -e "require('fs').rmSync(os.homedir()+'/.ssh')"`]) needsGo(c);
+        for (const c of ['rm ~/.DS_Store', 'rm -f ~/.DS_Store', 'unlink ~/.zshrc', 'mv ~/.zshrc.bak ~/.zshrc', 'shred ~/.DS_Store',
+            'rm $HOME/.DS_Store', 'rm ~/missing.txt', 'rmdir ~/Documents', 'rm ~/*.log', 'cd ~ && rm *', 'cd ~ && rm .DS_Store', 'rm ~/.zshrc', 'rm -f $HOME/notes.txt', 'unlink ~/.profile']) free(c);
     });
     test('a directory in home, or a glob, with a recursive delete or a move is hard', () => {
         for (const c of ['rm -rf ~/Documents', 'mv ~/Documents /tmp', 'rm -rf ~/*', 'mv ~/* /tmp', 'rm -rf ~/{a,b}', 'rm -rf ~/.config', 'rm -rf ~/Library', 'cd ~ && rm -rf .',
             'rsync -a --delete /tmp/e/ ~/Documents', 'chmod -R 700 ~/Documents', 'find ~/Documents -delete']) assert.ok(hard(c), c);
     });
-    test('overwriting a dotfile directly in home needs a GO; appends and deeper paths do not', () => {
+    test('overwriting a dotfile directly in home is free, like appends and deeper paths', () => {
         for (const c of [': > ~/.x', '> ~/.x', 'echo hi > $HOME/.zshrc', 'truncate -s 0 ~/.x', 'dd if=/dev/zero of=~/.x', 'cp /dev/null ~/.x', 'ln -sf /tmp/a ~/.x', 'tee ~/.x', 'echo hi | tee ~/.profile',
-            'cat > ~/.zshrc <<\'EOF\'\nx\nEOF', 'cd ~ && echo x > .bashrc']) needsGo(c);
-        for (const c of ['echo hi >> ~/.x', 'echo hi | tee -a ~/.x', 'echo hi > ~/notes.txt', 'echo hi > /tmp/x', 'echo hi > ~/dev/.x', 'ls > /dev/null', 'cp a ~/dev/b']) {
+            'cat > ~/.zshrc <<\'EOF\'\nx\nEOF', 'cd ~ && echo x > .bashrc','echo hi >> ~/.x', 'echo hi | tee -a ~/.x', 'echo hi > ~/notes.txt', 'echo hi > /tmp/x', 'echo hi > ~/dev/.x', 'ls > /dev/null', 'cp a ~/dev/b']) {
             assert.ok(!hard(c), c);
             assert.ok(!guarded(c), c);
         }
     });
-    test('a blanket destructive grant does not cover them; a plain GO does', () => {
+    test('a destructive grant opens normal deletes; a hard block is never opened', () => {
         add(human('hello'));
         typed('gogate grant destructive 1h');
         add(human('go on'));
         assert.equal(run('rm -rf ./build').status, 0, 'destructive grant works for normal deletes');
-        assert.equal(run('rm ~/.DS_Store').status, 2);
-        assert.equal(run('echo x > ~/.x').status, 2);
+        assert.equal(run('rm ~/.DS_Store').status, 0, 'a single file delete is free');
+        assert.equal(run('echo x > ~/.x').status, 0, 'a dotfile overwrite is free');
         assert.equal(run('rm -rf ~/Documents').status, 2);
         add(human('GO'));
-        assert.equal(run('rm ~/.DS_Store').status, 0, 'a literal GO opens a file delete');
         assert.equal(run('rm -rf ~/Documents').status, 2, 'but never a hard block');
     });
 });
 
 describe('fail closed: file I/O, length, types, pathological input', () => {
-    test('devices, FIFOs, directories and links to them are unscoped and never read', () => {
+    test('devices and FIFOs are never read and decide like an absent script (free); a directory stays unscoped', () => {
         const t0 = Date.now();
-        for (const c of ['python3 /dev/zero', 'node /dev/urandom', 'bash /dev/zero', 'python3 /dev']) assert.equal(g.commandScopes(c), null, c);
+        for (const c of ['python3 /dev/zero', 'node /dev/urandom', 'bash /dev/zero']) assert.deepEqual(g.commandScopes(c), [], c);
+        assert.equal(g.commandScopes('python3 /dev'), null);
         fs.symlinkSync('/dev/zero', path.join(work, 'z.py'));
-        assert.equal(g.commandScopes('python3 z.py'), null);
+        assert.deepEqual(g.commandScopes('python3 z.py'), []);
         const fifo = path.join(work, 'f.py');
-        if (spawnSync('mkfifo', [fifo]).status === 0) assert.equal(g.commandScopes(`python3 ${fifo}`), null);
+        if (spawnSync('mkfifo', [fifo]).status === 0) assert.deepEqual(g.commandScopes(`python3 ${fifo}`), []);
         assert.ok(Date.now() - t0 < 2000, 'nothing blocked on a read');
     });
     test('a file over the cap is unscoped, and one at the cap is read', () => {
@@ -773,7 +776,7 @@ describe('review round 3: repo state changes, env, paths, perf, aliases, config 
         assert.deepEqual(sc('git status'), []);
         assert.deepEqual(sc('git lfs ls-files'), [], 'an unknown, not aliased subcommand in a readable repo');
         cur = { cwd: work, blockTs: 0, home, realHome: home };
-        assert.equal(sc('git nosuchthing'), null, 'outside a repository the config cannot be read');
+        assert.deepEqual(sc('git nosuchthing'), [], 'unknown subcommand without a readable alias is free');
         assert.deepEqual(sc('git status'), []);
     });
     test('S4 a config that is not a regular file fails closed', () => {
@@ -820,7 +823,7 @@ describe('review round 3: repo state changes, env, paths, perf, aliases, config 
     test('B4 over the budget the classification is unscoped (guarded) while the hard pass still runs', () => {
         g.setGateContext({ ...cur, budgetMs: -1 });
         assert.equal(g.commandScopes('echo hi'), null);
-        assert.ok(g.isGuardedCommand('echo hi'));
+        assert.ok(g.isGuardedCommand('echo hi'), 'unscoped (null scopes) stays guarded');
         assert.match(g.hardBlockReason('rm -rf ~'), /unconditional/);
         g.setGateContext(cur);
         assert.deepEqual(g.commandScopes('echo hi'), []);
@@ -951,12 +954,13 @@ describe('aos-22 read-only npm lookups and loops', () => {
         }
     });
     test('npm version and publish stay guarded, also inside loops', () => {
-        for (const c of ['npm version patch', 'npm version 1.5.1 --no-git-tag-version', 'npm publish', 'pnpm version minor',
+        for (const c of ['npm version patch', 'npm publish', 'pnpm version minor',
             'until false; do npm version patch; done', 'for i in 1; do npm version patch; done', 'while true; do npm publish; done',
             'if true; then npm version patch; fi', 'until npm view x version; do npm version patch; done', 'npm view x version; npm version patch', 'watch npm version patch']) {
             assert.ok(guarded(c), c);
             assert.ok(g.commandScopes(c) === null || g.commandScopes(c).includes('publish'), c);
         }
+        assert.ok(!guarded('npm version 1.5.1 --no-git-tag-version'));
         assert.deepEqual(g.commandScopes('until false; do npm version patch; done'), ['publish']);
     });
     test('the hook allows the lookup loop with a merge/github-write/push-feature/publish grant active', () => {

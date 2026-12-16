@@ -159,10 +159,26 @@ export function runHint(output) {
 
 // 1mcp's /health is the path the S1 spike polled (200 = up). Per-upstream health is UNVERIFIED: every
 // upstream reports the state of 1mcp as a whole until a per-server endpoint is confirmed.
-export async function gatewayStatus({ dir, port = GATEWAY_PORT, upstreamPort = UPSTREAM_PORT, hubPort = HUB_PORT }) {
+export async function gatewayStatus({ dir, port = GATEWAY_PORT, upstreamPort = UPSTREAM_PORT, hubPort = HUB_PORT, light = false, skipMetrics = false }) {
     const fw = await get(port, '/healthcheck');
     const running = fw.status === 200 && fw.headers['x-aos-gateway'] === '1';
     const inUse = !running && fw.error !== 'ECONNREFUSED';
+    // Light = the forwarder's own answer only (pkg-gateway's forwarderOnly verify): no upstream, hub or
+    // metrics probes. Callers that need tool counts or hub state use the full status below.
+    if (light) {
+        return {
+            running,
+            pid: running ? readPid(dir) : null,
+            lazyLoading: null,
+            restartPending: false,
+            asyncLoading: false,
+            asyncRestartPending: false,
+            port,
+            upstreamsScope: 'global',
+            upstreams: [],
+            ...(inUse ? { error: `port ${port} in use by another process` } : {}),
+        };
+    }
     // 1mcp answers slowly while it rebuilds its capability catalog (uv upstreams take minutes): one longer retry,
     // and a timeout after that is "busy", not "down" (F14). Refused or a non-200 answer stays a failure.
     let inner = running ? await get(upstreamPort, '/health') : null;
@@ -231,7 +247,7 @@ export async function gatewayStatus({ dir, port = GATEWAY_PORT, upstreamPort = U
     let toolCount = null;
     let nodeCount = null;
     let sizeWarning = null;
-    if (running) {
+    if (running && !skipMetrics) {
         try {
             const tokenFile = path.join(dir, 'token');
             if (fs.existsSync(tokenFile)) {
@@ -359,7 +375,7 @@ export function clearStaleOwner(dir, isAlive = (pid) => { try { process.kill(pid
 }
 
 // Core of `serve`, testable: no process-wide handlers, no process.exit. Rejects when it must refuse to start.
-export async function startServe({ dir, port = GATEWAY_PORT, upstreamPort = UPSTREAM_PORT, hubPort = HUB_PORT, spawnFn = spawn, log: logIn, backoffMs = 1000, entry, logMaxBytes, hubOptions = {} } = {}) {
+export async function startServe({ dir, port = GATEWAY_PORT, upstreamPort = UPSTREAM_PORT, hubPort = HUB_PORT, spawnFn = spawn, log: logIn, backoffMs = 1000, entry, logMaxBytes, hubOptions = {}, idleRestartMs = Number(process.env.AOS_GATEWAY_RESTART_IDLE_MS) >= 30000 ? Number(process.env.AOS_GATEWAY_RESTART_IDLE_MS) : 1800000 } = {}) {
     const token = readToken(dir);
     let logFile = { write() {}, close() {} };
     const log = logIn || ((m) => { logFile.write(`${new Date().toISOString()} ${m}\n`); if (process.stderr.isTTY) console.error(m); });
@@ -394,7 +410,8 @@ export async function startServe({ dir, port = GATEWAY_PORT, upstreamPort = UPST
 
     const lazy = lazyLoadingOn(dir, log);
     const asyncLoad = asyncLoadingOn(dir);
-    const args = [script, 'serve', '-c', path.join(dir, 'mcp.json'), '--config-dir', dir, '--host', '127.0.0.1', '--port', String(upstreamPort),
+    // 1mcp keeps every upstream catalog in memory: cap its heap for this child only (never a global NODE_OPTIONS).
+    const args = ['--max-old-space-size=512', script, 'serve', '-c', path.join(dir, 'mcp.json'), '--config-dir', dir, '--host', '127.0.0.1', '--port', String(upstreamPort),
         '--no-enable-session-persistence', '--enable-enhanced-security', '--log-level', 'warn',
         ...(lazy ? ['--enable-lazy-loading', '--lazy-fallback-on-error', 'full'] : []),
         ...(asyncLoad ? ['--enable-async-loading'] : [])];
@@ -428,6 +445,17 @@ export async function startServe({ dir, port = GATEWAY_PORT, upstreamPort = UPST
         child.on('exit', () => { feeds.forEach((f) => f.flush()); schedule(); });
     };
     start();
+    // A long-lived 1mcp only grows: after one idle window with no open client, restart it once (the exit handler respawns it).
+    let idleRestarted = false;
+    const idleTimer = setInterval(() => {
+        const { open, lastActivity } = forwarder.activity();
+        if (open > 0 || Date.now() - lastActivity < idleRestartMs) { idleRestarted = false; return; }
+        if (idleRestarted || !alive() || Date.now() - startedAt < idleRestartMs) return;
+        idleRestarted = true;
+        log('aos-gateway: no active client for the idle window, restarting 1mcp to release memory');
+        try { child.kill('SIGTERM'); } catch { /* already gone */ }
+    }, Math.min(60000, idleRestartMs));
+    idleTimer.unref();
 
     return {
         port: forwarder.server.address().port,
@@ -436,6 +464,7 @@ export async function startServe({ dir, port = GATEWAY_PORT, upstreamPort = UPST
         async stop() {
             if (stopping) return;
             stopping = true;
+            clearInterval(idleTimer);
             clearTimeout(timer);
             await forwarder.close();
             if (alive()) {

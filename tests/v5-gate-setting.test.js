@@ -15,7 +15,10 @@ const p = require('../lib/v5/profile');
 const menu = require('../lib/v5/menu');
 const installer = require('../installer.js');
 
-const GATE_NAMES = ['go-gate.mjs', 'go-token.mjs', 'go-grant.mjs', 'graph-gate.mjs'];
+const GATE_NAMES = ['go-gate.mjs', 'go-gate-hook.mjs', 'go-token.mjs', 'go-grant.mjs'];
+// Names actually wired as hook entries in the new daemon wiring (go-gate.mjs stays owned/dropped but is no longer a wired entry).
+const GATE_WIRED = ['go-gate-hook.mjs', 'go-token.mjs', 'go-grant.mjs'];
+const GRAPH_GATE = 'graph-gate.mjs';
 let n = 0;
 const mkHome = () => fs.mkdtempSync(path.join(root, `h${n++}-`));
 const cmds = (s) => Object.values(s.hooks).flat().flatMap((e) => (e.hooks || []).map((h) => h.command)).join('\n');
@@ -34,9 +37,10 @@ test('validation: on/off kept, anything else is a problem and falls back to on',
     assert.strictEqual(p.resolve({ profileGiven: false, noHooks: false, without: [] }, {}).gateOn, true);
 });
 
-test('only the four gate hooks are switchable', () => {
+test('only the GO gate hooks are switchable; graph-gate stays', () => {
     assert.deepStrictEqual(p.GATE_HOOKS, GATE_NAMES);
     assert.ok(!p.GATE_HOOKS.includes('conventional-commits.mjs') && !p.GATE_HOOKS.includes('env-file-protection.mjs'));
+    assert.ok(!p.GATE_HOOKS.includes(GRAPH_GATE) && p.ALWAYS_HOOKS.includes(GRAPH_GATE), 'graph-gate is independent of the GO gate');
 });
 
 function fakeHost(home, extra = {}) {
@@ -101,29 +105,33 @@ test('Claude settings.json: gate hooks absent when off, present when on, others 
     installer.mergeBdbSettingsHooks(file);
     const off = cmds(JSON.parse(fs.readFileSync(file, 'utf8')));
     for (const g of GATE_NAMES) assert.ok(!off.includes(g), `${g} must not be registered`);
+    assert.ok(off.includes(GRAPH_GATE), 'graph-gate stays registered with the gate off');
     assert.ok(off.includes('conventional-commits.mjs') && off.includes('env-file-protection.mjs'));
 
     p.writeSettings(home, { disabled: [], gate: 'on' });
     installer.applyInstallOptions(home);
     installer.mergeBdbSettingsHooks(file);
     const on = cmds(JSON.parse(fs.readFileSync(file, 'utf8')));
-    for (const g of GATE_NAMES) assert.ok(on.includes(g), `${g} must be registered again`);
+    for (const g of [...GATE_WIRED, GRAPH_GATE]) assert.ok(on.includes(g), `${g} must be registered again`);
 });
 
-test('Codex config.toml: go-gate stanza follows the setting', () => {
+test('Codex config.toml: go-gate stanza follows the setting, graph-gate stays', () => {
     const home = mkHome();
     const file = path.join(home, '.codex', 'config.toml');
     p.writeSettings(home, { disabled: [], gate: 'off' });
     installer.applyInstallOptions(home);
     installer.mergeCodexTomlHooks(file);
-    assert.ok(!/go-gate\.mjs|graph-gate\.mjs/.test(fs.readFileSync(file, 'utf8')));
+    const offToml = fs.readFileSync(file, 'utf8');
+    assert.ok(!/go-gate(?:-hook)?\.mjs/.test(offToml), 'go-gate is not registered with the gate off');
+    assert.match(offToml, /graph-gate\.mjs/, 'graph-gate stays registered with the gate off');
     p.writeSettings(home, { disabled: [], gate: 'on' });
     installer.applyInstallOptions(home);
     installer.mergeCodexTomlHooks(file);
-    assert.match(fs.readFileSync(file, 'utf8'), /go-gate\.mjs/);
+    assert.match(fs.readFileSync(file, 'utf8'), /go-gate-hook\.mjs/);
+    assert.match(fs.readFileSync(file, 'utf8'), /graph-gate\.mjs/);
 });
 
-test('agy hooks.json: aos-go-gate and aos-graph-gate follow the setting', () => {
+test('agy hooks.json: aos-go-gate follows the setting, aos-graph-gate stays', () => {
     const home = mkHome();
     const file = path.join(home, '.gemini', 'config', 'hooks.json');
     const run = (gate) => {
@@ -133,7 +141,7 @@ test('agy hooks.json: aos-go-gate and aos-graph-gate follow the setting', () => 
         return JSON.parse(fs.readFileSync(file, 'utf8'));
     };
     const off = run('off');
-    assert.ok(!off['aos-go-gate'] && !off['aos-graph-gate']);
+    assert.ok(!off['aos-go-gate'] && off['aos-graph-gate'], 'graph-gate stays registered with the gate off');
     assert.ok(off['aos-conventional-commits'] && off['aos-env-protection']);
     const on = run('on');
     assert.ok(on['aos-go-gate'] && on['aos-graph-gate']);
@@ -161,6 +169,7 @@ test('update keeps gate off: setting off, step does nothing, hooks stay unregist
     installer.mergeBdbSettingsHooks(path.join(home, '.claude', 'settings.json'));
     const cmdsTxt = cmds(JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8')));
     for (const g of GATE_NAMES) assert.ok(!cmdsTxt.includes(g), `${g} must stay unregistered`);
+    assert.ok(cmdsTxt.includes(GRAPH_GATE), 'graph-gate stays registered with the gate off');
 });
 
 test('non-TTY update: gate hooks removed by hand stay absent, setting untouched, one line says so', async () => {
@@ -178,6 +187,7 @@ test('non-TTY update: gate hooks removed by hand stay absent, setting untouched,
     installer.mergeBdbSettingsHooks(path.join(home, '.claude', 'settings.json'));
     const kept = cmds(JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8')));
     for (const g of GATE_NAMES) assert.ok(!kept.includes(g), `${g} must not be re-added`);
+    assert.ok(kept.includes(GRAPH_GATE), 'a go-gate hold never drops graph-gate');
     assert.ok(kept.includes('conventional-commits.mjs'));
 
     // Per-harness: a harness whose config still has the gate keeps it, even while claudecode is held.
@@ -190,6 +200,7 @@ test('non-TTY update: gate hooks removed by hand stay absent, setting untouched,
     installer.mergeAntigravityHooks(agyFile, { selfCheck: () => ({ status: 0, stdout: '', stderr: '' }) });
     const agy = JSON.parse(fs.readFileSync(agyFile, 'utf8'));
     assert.ok(agy['aos-go-gate'], 'Antigravity still registers the gate: the hold is per harness');
+    assert.ok(agy['aos-graph-gate'], 'Antigravity keeps graph-gate regardless of a claudecode hold');
 });
 
 test('TTY update: asking stores the answer in the gate setting', async () => {
@@ -205,6 +216,7 @@ test('TTY update: asking stores the answer in the gate setting', async () => {
     installer.mergeBdbSettingsHooks(path.join(home, '.claude', 'settings.json'));
     const off = cmds(JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8')));
     for (const g of GATE_NAMES) assert.ok(!off.includes(g), `${g} stays absent after the answer no`);
+    assert.ok(off.includes(GRAPH_GATE), 'graph-gate stays registered after the answer no');
 
     // Yes: the setting stays on and the merge re-registers the hooks.
     const home2 = mkHome();
@@ -215,7 +227,18 @@ test('TTY update: asking stores the answer in the gate setting', async () => {
     assert.ok(!installer.gateHoldKeys.has('claudecode'));
     installer.mergeBdbSettingsHooks(path.join(home2, '.claude', 'settings.json'));
     const on = cmds(JSON.parse(fs.readFileSync(path.join(home2, '.claude', 'settings.json'), 'utf8')));
-    for (const g of GATE_NAMES) assert.ok(on.includes(g), `${g} is registered again`);
+    for (const g of [...GATE_WIRED, GRAPH_GATE]) assert.ok(on.includes(g), `${g} is registered again`);
+});
+
+test('gateMissing: graph-gate alone does not mask a removed go-gate', () => {
+    const home = mkHome();
+    fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.claude', 'settings.json'), JSON.stringify({ hooks: { Stop: [{ hooks: [{ command: 'node "$HOME/.claude/hooks/aos-hooks.mjs" Stop graph-gate.mjs conventional-commits.mjs' }] }] } }));
+    fs.mkdirSync(path.join(home, '.gemini', 'config'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.gemini', 'config', 'hooks.json'), JSON.stringify({ 'aos-conventional-commits': {}, 'aos-graph-gate': {} }));
+    fs.mkdirSync(path.join(home, '.codex'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.codex', 'config.toml'), '# AOS:HOOKS:START\ncommand = "node graph-gate.mjs"\n# AOS:HOOKS:END\n');
+    assert.deepStrictEqual(installer.gateMissingInHarnesses({ home }).sort(), ['antigravity', 'claudecode', 'codex']);
 });
 
 test('help text: 3-5 lines and only gogate modes that exist in the hook code', () => {

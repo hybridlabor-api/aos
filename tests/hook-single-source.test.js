@@ -13,19 +13,36 @@ test('repo .claude/settings.json has no hooks key (installed hooks are the only 
     assert.ok(Array.isArray(s.permissions && s.permissions.allow));
 });
 
-test('config/claude-hooks.json is the hook template: hooks only, one repo-anchored dispatcher entry per event', () => {
+test('config/claude-hooks.json is the hook template: hooks only, matcher-partitioned entries per event', () => {
     const t = readJson('config/claude-hooks.json');
     assert.deepStrictEqual(Object.keys(t), ['hooks']);
-    const byMatcher = Object.fromEntries(t.hooks.PreToolUse.map((e) => [e.matcher || '*', e.hooks.map((h) => h.command)]));
-    assert.deepStrictEqual(Object.keys(byMatcher), ['Bash', 'Write|Edit|MultiEdit|NotebookEdit', 'Agent|Task', '*']);
-    assert.ok(byMatcher.Bash[0].startsWith('node "${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs" PreToolUse go-gate.mjs'), byMatcher.Bash[0]);
-    assert.ok(byMatcher.Bash[0].endsWith('|| exit 2'), 'the gate stays fail-closed, for Bash only');
-    for (const k of ['Write|Edit|MultiEdit|NotebookEdit', 'Agent|Task', '*']) assert.ok(!byMatcher[k][0].includes('exit 2') && !byMatcher[k][0].includes('go-gate'), k);
-    assert.ok(byMatcher['*'][0].endsWith('trail-relay.mjs --rest'));
+    // PreToolUse is partitioned by matcher: Bash, file writes, Agent|Task
+    assert.strictEqual(t.hooks.PreToolUse.length, 3, 'three PreToolUse entries partitioned by matcher');
+    const [preBash, preWrite, preAgent] = t.hooks.PreToolUse;
+    assert.strictEqual(preBash.matcher, 'Bash');
+    assert.strictEqual(preWrite.matcher, 'Write|Edit|MultiEdit|NotebookEdit');
+    assert.strictEqual(preAgent.matcher, 'Agent|Task');
+    // PostToolUse only runs for Agent|Task (subagent completion)
+    assert.strictEqual(t.hooks.PostToolUse.length, 1);
+    assert.strictEqual(t.hooks.PostToolUse[0].matcher, 'Agent|Task');
+    // Stop, SessionStart, UserPromptSubmit, SessionEnd have one entry each
+    for (const event of ['Stop', 'SessionStart', 'UserPromptSubmit', 'SessionEnd']) {
+        assert.strictEqual(t.hooks[event].length, 1, `${event}: one entry`);
+    }
+    // No Notification, SubagentStop entries (trail-relay removed)
+    assert.ok(!t.hooks.Notification, 'Notification: no trail-relay');
+    assert.ok(!t.hooks.SubagentStop, 'SubagentStop: removed');
+    // Each entry has at most one aos-hooks.mjs dispatcher call. The Bash
+    // PreToolUse entry additionally carries the direct go-gate-hook.mjs
+    // (daemon) call ahead of its dispatcher.
     for (const [event, entries] of Object.entries(t.hooks)) {
-        const cmds = entries.flatMap((e) => e.hooks).map((h) => h.command);
-        assert.strictEqual(cmds.length, event === 'PreToolUse' ? 4 : 1, `${event}: one process per event and matcher`);
-        if (event !== 'SessionEnd') assert.ok(cmds[0].includes(`aos-hooks.mjs" ${event} `), cmds[0]);
+        for (const entry of entries) {
+            const dispatchers = entry.hooks.filter((h) => h.command.includes('aos-hooks.mjs'));
+            assert.ok(dispatchers.length <= 1, `${event}: at most one dispatcher per entry`);
+            for (const h of entry.hooks) {
+                assert.ok(h.command.includes('aos-hooks.mjs') || h.command.includes('go-gate-hook.mjs'), `${event}: dispatcher or go-gate-hook entry`);
+            }
+        }
     }
 });
 

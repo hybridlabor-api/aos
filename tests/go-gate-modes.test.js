@@ -274,17 +274,18 @@ describe('scopes', () => {
     const cases = {
         'push-feature': { yes: ['git push origin feat/x:feat/x', 'git push -u origin feat/x:feat/x', 'git push origin HEAD:feat/x', 'git push origin feat:feat 2>&1', 'git push origin feat/x', 'git push -u origin feat/x', 'git push', 'git push -u origin'], no: ['git push origin main', 'git push origin HEAD', 'git push origin @', 'git push --force origin feat/x', 'git push --force-with-lease origin feat/x', 'git push origin +feat/x', 'git push origin feat:master', 'gh pr merge 5'] },
         'push-main': { yes: ['git push origin main', 'git push --force origin feat/x', 'git push'], no: ['gh pr merge 5', 'npm publish'], head: 'ref: refs/heads/main\n' },
-        merge: { yes: ['gh pr merge 5', 'gh pr merge 5 --squash --delete-branch'], no: ['gh pr close 5', 'gh pr create --title x', 'git push origin feat/x'] },
-        publish: { yes: ['npm publish', 'npm version patch', 'gh release create v1.0.0', 'git push origin v1.2.3', 'git push origin refs/tags/v1'], no: ['git push origin feat/x', 'gh release edit v1'] },
+        merge: { yes: ['gh pr merge 5', 'gh pr merge 5 --squash --delete-branch'], no: ['git push origin feat/x'] },
+        publish: { yes: ['npm publish', 'npm version patch', 'gh release create v1.0.0', 'git push origin v1.2.3', 'git push origin refs/tags/v1'], no: ['git push origin feat/x'] },
         destructive: { yes: ['git reset --hard HEAD~1', 'git clean -f', 'git clean -fd', 'git clean -fdx', 'git clean -xfd', 'rm -rf build', 'rm -r build', 'rm -R build', 'rm --recursive build', 'git branch -D old', 'git branch --delete --force old', 'git worktree remove ../wt'], no: ['git push origin feat/x', 'npm publish'] },
-        'github-write': { yes: ['gh pr create --title x', 'gh pr comment 5 -b hi', 'gh pr edit 5', 'gh pr review 5 --approve', 'gh pr close 5', 'gh issue create -t x', 'gh issue comment 3 -b x', 'gh release edit v1', 'gh release delete v1', 'gh repo create x', 'gh repo edit x', 'gh repo delete x', 'gh api repos/o/r/issues -X POST', 'gh api repos/o/r -f a=b', 'gh api --method PATCH repos/o/r'], no: ['gh pr merge 5', 'git push origin feat/x'] },
+        'github-write': { yes: ['gh release delete v1', 'gh repo delete x', 'gh api repos/o/r/issues -X POST', 'gh api repos/o/r -f a=b', 'gh api --method PATCH repos/o/r'], free: ['gh pr create --title x', 'gh pr comment 5 -b hi', 'gh pr edit 5', 'gh pr review 5 --approve', 'gh pr close 5', 'gh issue create -t x', 'gh issue comment 3 -b x', 'gh release edit v1', 'gh repo create x', 'gh repo edit x'], no: ['gh pr merge 5', 'git push origin feat/x'] },
     };
-    for (const [scope, { yes, no, head }] of Object.entries(cases)) {
+    for (const [scope, { yes, no, head, free }] of Object.entries(cases)) {
         test(`grant ${scope}: matching commands pass, others stay blocked`, () => {
             if (head) setRepo(head, ''); // a bare push on main is push-main
             typed(`gogate grant ${scope} 1h`);
             add(human('carry on'));
             for (const c of yes) { assert.ok(g.isGuardedCommand(c), `guarded: ${c}`); ok(c); }
+            for (const c of free || []) { assert.equal(g.isGuardedCommand(c), false, `free: ${c}`); ok(c); }
             for (const c of no) blocked(c);
         });
     }
@@ -315,11 +316,11 @@ describe('scopes', () => {
     });
 
     test('unguarded commands stay unguarded, new patterns are guarded in hard mode', () => {
-        for (const c of ['git status', 'git branch -d merged', 'git clean -n', 'gh pr view 5', 'gh api repos/o/r', 'rm file.txt', 'git commit -m "docs: rm -rf notes"']) {
+        for (const c of ['git status', 'git branch -d merged', 'git clean -n', 'gh pr view 5', 'gh api repos/o/r', 'rm file.txt', 'git commit -m "docs: rm -rf notes"', 'gh pr create --title x', 'gh pr close 5']) {
             assert.equal(g.isGuardedCommand(c), false, c);
             ok(c);
         }
-        for (const c of ['gh pr create --title x', 'git worktree remove ../x', 'git branch -D x', 'git clean -fd', 'echo hi\ngit push origin main', 'git -C . push origin main', 'rm -f -r build']) blocked(c);
+        for (const c of ['git worktree remove ../x', 'git branch -D x', 'git clean -fd', 'echo hi\ngit push origin main', 'git -C . push origin main', 'rm -f -r build']) blocked(c);
     });
 });
 
@@ -419,7 +420,7 @@ describe('GO <text>', () => {
         blocked('gh pr merge 119');
         blocked('gh pr merge'); // no number: fails closed
         blocked('gh pr merge 117 && gh pr merge 119');
-        for (const c of ['git push origin feat/x', 'git push --force origin main', 'gh api -X PUT repos/o/r/pulls/118/merge', 'rm -rf build', 'npm publish', 'gh pr create -t x', 'gh pr merge 117 && git push --force origin main', 'gh pr merge 117; rm -rf /', "bash -c 'gh pr merge 117'"]) blocked(c);
+        for (const c of ['git push origin feat/x', 'git push --force origin main', 'gh api -X PUT repos/o/r/pulls/118/merge', 'rm -rf build', 'npm publish', 'gh pr merge 117 && git push --force origin main', 'gh pr merge 117; rm -rf /', "bash -c 'gh pr merge 117'"]) blocked(c);
         add(human('GO'));
         ok('git push --force origin main');
     });
@@ -431,7 +432,7 @@ describe('GO <text>', () => {
         assert.deepEqual(g.parseGoText('GO für #117 und #118').prs, [117, 118]);
         add(human('GO PR 117'));
         ok('gh pr comment 117 -b x');
-        blocked('gh pr comment 5 -b x');
+        ok('gh pr comment 5 -b x'); // free since 5.5.1: a PR GO is not needed for comments
         add(human('  Go  '));
         ok('gh pr merge 5');
     });

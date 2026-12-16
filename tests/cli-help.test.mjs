@@ -41,6 +41,7 @@ test('every command in lib/cli-specs with a bin name has a package.json bin entr
     'go-check',
     'mcsc',
     'aos-mcp-env',
+    'aos-mcp-shim',
     'aos-memb-ingest',
     'aos-cli',
     'aos-setup-doctor',

@@ -622,7 +622,7 @@ describe('pkg-gateway', () => {
         const { ctx, calls } = mkCtx(home, { platform: 'linux' });
         await pkg.install(ctx);
         const unit = fs.readFileSync(path.join(home, '.config', 'systemd', 'user', 'com.bdb.aos.gateway.service'), 'utf8');
-        assert.ok(unit.includes(`ExecStart="/opt/node/bin/node" "${path.join(ROOT, 'bin', 'aos-gateway.mjs').replace(/["\\]/g, '\\$&')}" serve`));
+        assert.ok(unit.includes(`ExecStart="/opt/node/bin/node" --max-old-space-size=512 "${path.join(ROOT, 'bin', 'aos-gateway.mjs').replace(/["\\]/g, '\\$&')}" serve`));
         assert.ok(unit.includes('Restart=on-failure'));
         assert.ok(unit.includes(`StandardOutput=append:${cfg.gatewayDir(home)}/gateway.log`));
         assert.deepEqual(calls.filter((c) => c[0] === 'systemctl'), [
@@ -638,7 +638,7 @@ describe('pkg-gateway', () => {
         const vbs = path.join(ctx.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Startup', 'com.bdb.aos.gateway.vbs');
         const text = fs.readFileSync(vbs, 'utf8');
         assert.ok(text.includes(`WshShell.CurrentDirectory = "${home}"`), text);
-        assert.ok(text.includes(`WshShell.Run """/opt/node/bin/node"" ""${path.join(ROOT, 'bin', 'aos-gateway.mjs')}"" ""serve""", 0, False`), text);
+        assert.ok(text.includes(`WshShell.Run """/opt/node/bin/node"" ""--max-old-space-size=512"" ""${path.join(ROOT, 'bin', 'aos-gateway.mjs')}"" ""serve""", 0, False`), text);
         assert.deepEqual(calls.filter((c) => c[0] === 'wscript.exe'), [['wscript.exe', vbs]]);
         assert.deepEqual(calls.filter((c) => c[0] === 'schtasks'), [['schtasks', '/Delete', '/TN', 'AOS MCP Gateway', '/F']], 'only the best-effort legacy cleanup, no /Create');
         assert.ok(fs.existsSync(path.join(cfg.gatewayDir(home), 'restart.at')), 'started: restart stamp written');
@@ -998,6 +998,21 @@ http.createServer((q,s)=>{s.writeHead(200);s.end('{}');}).listen(${port},'127.0.
         const text = fs.readFileSync(path.join(dir, 'gateway.log'), 'utf8');
         assert.match(text, /hello from 1mcp/);
         assert.match(text, /Failed to connect to deja: spawn deja ENOENT/);
+    });
+
+    test('1mcp child gets a heap cap and is restarted once after an idle window with no open client', async () => {
+        const dir = mkDir();
+        const port = await freePort();
+        const { spawnFn, spawned } = fakeChild(dir, port, false);
+        const seen = [];
+        const h = await startServe({ dir, upstreamPort: port, spawnFn: (c, a, o) => { seen.push(a); return spawnFn(c, a, o); }, entry: 'x', port: 0, idleRestartMs: 300, backoffMs: 50 });
+        assert.equal(seen[0][0], '--max-old-space-size=512');
+        assert.equal(seen[0][1], 'x');
+        assert.ok(await wait(() => seen.length >= 2, 8000), '1mcp was restarted after the idle window');
+        await new Promise((r) => setTimeout(r, 1200));
+        assert.ok(seen.length <= 3, 'restart does not loop while the gateway stays idle');
+        await h.stop();
+        for (const c of spawned) try { c.kill(); } catch { /* gone */ }
     });
 
     test('refuses an empty, invalid or group-readable token', async () => {

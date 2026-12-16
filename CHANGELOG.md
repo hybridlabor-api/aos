@@ -1,4 +1,64 @@
 # Changelog
+## [6.0.0](https://github.com/hybridlabor-api/aos/compare/v5.5.0...v6.0.0) (2026-12-13)
+
+
+### Features
+
+* **memb:** shared daemon, stdio shim and serve wrapper for memb_mcp (daemon lifecycle, env allowlist, log permissions, stale lock handling)
+* **memb:** shim resolves memb-llm for shared daemon, launcher fallback keeps flag
+* **gateway:** heavy desktop-app MCPs opt-in with install notice; 1mcp heap capped at 512 MB with idle restart
+* **doctor:** resources summary in default `aos doctor`, per-name counts
+* **update:** skip unchanged deja, kernel files and gateway restarts; share cached version lookup; upgrade OpenWiki only when behind, warn instead of breaking, skip running daemon, read key from every store
+* **a2a:** wake inbox monitor on fs.watch, cache own name, slower sidecar heartbeat
+* **uninstall:** stop the memb daemon and record its installed files
+
+
+### Bug Fixes
+
+* **memb:** resolve Claude-target memb-mcp copy in shared-daemon mode
+* **memb:** give log-permissions test a PATH for its fake daemon
+* **memb-shim:** fall back when allowDaemonEnv export is missing
+* **memb:** pass non-secret MEMB_* env vars to the shared daemon
+* **memb:** fail fast when the memb install is missing
+* **memb-serve:** refuse to serve with an empty daemon token
+* **memb:** open the daemon log 0600 and chmod the run dir 0700
+* **memb-shim:** use fileURLToPath for the fallback launcher path
+* **memb:** retry with a fresh port when the daemon dies on bind
+* **memb:** kill untracked daemons and escalate TERM to KILL
+* **memb:** steal a stale start lock by atomic rename
+* **memb-shim:** retry only failures that prove nothing was sent
+* **memb:** spawn the shared daemon with an allowlisted env
+* **mcp-secrets:** point shim opt-out at the real memb python
+* **gate:** Go-gate off removes the gate files and registrations and moves the gate profile, leaves every other hook alone
+* **gate:** the Go-gate setting controls only the GO gate; graph-gate and every other hook stay when it is off
+* **gate:** restore guards for home wildcards, bare docker env and obfuscated code; free commit bypass and non-regular scripts
+* **gate:** a typed GO is required only for push, publish, version, recursive delete and destructive git
+* **hooks:** run the session MCP reaper on SessionEnd
+* **hooks:** merge Claude PreToolUse into one catch-all dispatcher entry
+* **gateway:** cap 1mcp and serve heap at 512 MB and restart 1mcp after an idle window
+* **installer:** make heavy desktop-app MCPs opt-in and notice installed ones
+* **tests:** shut down leaked agenttrail maps between ensure tests
+* **tests:** create the temp HOME after the requires
+* **tests:** expect shim memb_mcp entry in shared-daemon mode
+* **tests:** expect shim memb-llm resolution, launcher fallback keeps flag
+* **codex:** expect shim memb_mcp entry in shared-daemon mode
+* **ssc:** create the temp HOME after the requires
+* **uninstall:** stop the memb daemon and record its installed files
+
+
+### Documentation
+
+* **memory:** shim resolves memb-llm for the shared daemon
+* **cli:** document aos-mcp-shim command
+* **doctor:** check shim and memb run.py for memb_mcp entries
+* **gate:** document that Go-gate off leaves graph-gate and other hooks alone
+
+
+### Tests
+
+* **ci:** baseline gogate and project-init scan findings
+* **gate:** unsafe docker runs stay guarded even with a container-test grant
+
 
 ## [5.5.0](https://github.com/hybridlabor-api/aos/compare/v5.4.9...v5.5.0) (2026-12-01)
 

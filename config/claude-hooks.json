@@ -6,8 +6,13 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" PreToolUse go-gate.mjs conventional-commits.mjs trail-relay.mjs || exit 2",
-            "timeout": 15
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/go-gate-hook.mjs\" || exit 2",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" PreToolUse conventional-commits.mjs || exit 2",
+            "timeout": 10
           }
         ]
       },
@@ -16,7 +21,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" PreToolUse env-file-protection.mjs trail-relay.mjs",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" PreToolUse env-file-protection.mjs || exit 2",
             "timeout": 10
           }
         ]
@@ -26,16 +31,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" PreToolUse trail-autostart.mjs trail-relay.mjs",
-            "timeout": 5
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" PreToolUse trail-relay.mjs --rest",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" PreToolUse trail-autostart.mjs",
             "timeout": 5
           }
         ]
@@ -46,25 +42,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" Stop graph-gate.mjs a2a-inbox.mjs trail-relay.mjs",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" Stop graph-gate.mjs",
             "timeout": 15
-          }
-        ]
-      }
-    ],
-    "Notification": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" Notification trail-relay.mjs",
-            "timeout": 5
           }
         ]
       }
     ],
     "PostToolUse": [
       {
+        "matcher": "Agent|Task",
         "hooks": [
           {
             "type": "command",
@@ -79,19 +65,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" SessionStart trail-relay.mjs memb-inject.mjs aos-session-hint.mjs rules-inject.mjs a2a-session.mjs",
-            "timeout": 20
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" SubagentStop trail-relay.mjs",
-            "timeout": 5
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" SessionStart memb-inject.mjs aos-session-hint.mjs rules-inject.mjs a2a-session.mjs",
+            "timeout": 15
           }
         ]
       }
@@ -101,8 +76,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" UserPromptSubmit go-token.mjs go-grant.mjs memb-inject.mjs rules-inject.mjs a2a-inbox.mjs",
-            "timeout": 20
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs\" UserPromptSubmit go-token.mjs go-grant.mjs memb-inject.mjs rules-inject.mjs",
+            "timeout": 15
           }
         ]
       }
@@ -112,8 +87,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$HOME/.claude/hooks/memb-session-save.mjs\"",
-            "timeout": 5
+            "command": "node \"$HOME/.claude/hooks/aos-hooks.mjs\" SessionEnd session-reap.mjs memb-session-save.mjs",
+            "timeout": 15
           }
         ]
       }

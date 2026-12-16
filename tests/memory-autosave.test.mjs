@@ -88,9 +88,19 @@ test('memb-llm: a Gemini-only OpenWiki setup still yields GEMINI_API_KEY for the
   assert.equal(resolveMembLlm({ home, env: {} }).GEMINI_API_KEY, 'g-key');
 });
 
-test('memb_mcp launcher entry carries --memb-llm, other servers do not', () => {
+test('memb_mcp entry resolves --memb-llm in the shim; shared-off keeps the launcher form', () => {
   const l = '/h/.agents/bin/aos-mcp-env.mjs';
-  assert.ok(wrapServer('memb_mcp', { command: 'python', args: ['run.py'], env: { GEMINI_API_KEY: '__GEMINI_API_KEY__' } }, l).args.includes('--memb-llm'));
+  const cfg = { command: 'python', args: ['run.py'], env: { GEMINI_API_KEY: '__GEMINI_API_KEY__' } };
+  const shared = wrapServer('memb_mcp', cfg, l, [], { env: {} });
+  if (process.platform === 'win32') {
+    assert.ok(shared.args.includes('--memb-llm'));
+  } else {
+    // Shared daemon: the entry is the shim, which resolves memb-llm itself when it starts the daemon.
+    assert.match(shared.args[0], /aos-mcp-shim\.mjs$/);
+    assert.deepEqual(shared.args.slice(1), ['memb']);
+    assert.ok(!shared.args.includes('--memb-llm'));
+  }
+  assert.ok(wrapServer('memb_mcp', cfg, l, [], { env: { AOS_MEMB_SHARED: '0' } }).args.includes('--memb-llm'));
   assert.ok(!wrapServer('github', { command: 'npx', args: ['x'], env: { GITHUB_TOKEN: 'ghp_x' } }, l).args.includes('--memb-llm'));
 });
 

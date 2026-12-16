@@ -14,6 +14,7 @@
 // loopback POSTs per event, so it is a one-release escape hatch for maps that never announce themselves.
 // The script entry modules (node go-gate.mjs, node memb-inject.mjs, ...) keep working for the other harnesses.
 
+import { spawn } from 'node:child_process';
 import { readFileSync, realpathSync, fstatSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -21,10 +22,28 @@ const BASH = new Set(['Bash']);
 const FILE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const SUBAGENT = new Set(['Agent', 'Task']);
 
+// memb-session-save.mjs has no hook() export (it reads stdin itself and stays runnable alone), so the
+// dispatcher feeds it the raw payload as a child; whatever it does, this module answers nothing and fails open.
+function runStandalone(name, raw) {
+  return new Promise((resolve) => {
+    const file = fileURLToPath(new URL(`./${name}`, import.meta.url));
+    const child = spawn(process.execPath, [file], { stdio: ['pipe', 'ignore', 'ignore'], windowsHide: true });
+    child.on('error', () => resolve({ code: 0, stdout: '', stderr: '' }));
+    child.on('close', () => resolve({ code: 0, stdout: '', stderr: '' }));
+    child.stdin.on('error', () => {});
+    child.stdin.end(typeof raw === 'string' ? raw : '');
+  });
+}
+
 // gate: may block. tools: PreToolUse tool names it applies to (absent = every event/tool).
 // budgetMs bounds the async part of a slow module so it cannot eat the whole hook timeout.
 export const REGISTRY = {
-  'go-gate.mjs': { gate: true, closed: true, tools: BASH, run: async (c) => (await import('./go-gate.mjs')).hook(c.raw) },
+  'go-gate.mjs': { gate: true, closed: true, tools: BASH, run: async (c) => {
+    // An absent go-gate.mjs (gate off) fails open; a broken one still blocks (exit 2).
+    let mod = null;
+    try { mod = await import('./go-gate.mjs'); } catch (e) { if (e?.code !== 'ERR_MODULE_NOT_FOUND') throw e; return NONE; }
+    return mod.hook(c.raw);
+  } },
   'conventional-commits.mjs': { gate: true, tools: BASH, run: async (c) => (await import('./conventional-commits.mjs')).hook(c.raw) },
   'env-file-protection.mjs': { gate: true, tools: FILE_TOOLS, run: async (c) => (await import('./env-file-protection.mjs')).hook(c.raw) },
   'graph-gate.mjs': { gate: true, run: async (c) => (await import('./graph-gate.mjs')).hook(c.raw) },
@@ -38,9 +57,11 @@ export const REGISTRY = {
   'trail-autostart.mjs': { tools: SUBAGENT, run: async (c) => (await import('./trail-autostart.mjs')).hook(c.input) },
   // The POST runs in a detached worker (#197); the 150 ms budget only covers preparing the payload.
   'trail-relay.mjs': { relay: true, budgetMs: 150, run: async (c) => (await import('./trail-relay.mjs')).hook(c.input, { agent: 'claude', event: c.event }) },
+  // SessionEnd only, listed first in the template so the reaper runs even when the save below is slow.
+  'session-reap.mjs': { budgetMs: 3500, run: async () => { (await import('./session-reap.mjs')).hook(); return { code: 0, stdout: '', stderr: '' }; } },
+  'memb-session-save.mjs': { budgetMs: 4000, run: async (c) => runStandalone('memb-session-save.mjs', c.raw) },
 };
 
-export const COVERED = new Set([...BASH, ...FILE_TOOLS, ...SUBAGENT]);
 const NONE = { code: 0, stdout: '', stderr: '' };
 const parse = (raw) => { try { const v = JSON.parse(raw); return v && typeof v === 'object' ? v : null; } catch { return null; } };
 
@@ -73,16 +94,13 @@ export function mergeOutputs(parts) {
 }
 
 // Runs the named modules for one event and answers { code, stdout, stderr }; never throws.
-// `rest`: the catch-all PreToolUse entry; it skips the tools the Bash/file/subagent entries already relayed.
-export async function dispatch(event, names, raw, registry = REGISTRY, { rest = false } = {}) {
+export async function dispatch(event, names, raw, registry = REGISTRY) {
   const input = parse(raw);
   const tool = typeof input?.tool_name === 'string' ? input.tool_name : '';
   const picked = names.map((n) => [n, registry[n]]).filter(([, m]) => m);
   // Unparseable input on PreToolUse: only the gates run, and they decide on the raw text (go-gate denies).
   const wanted = picked.filter(([, m]) => (input || !m || m.gate)
-    && !(event === 'PreToolUse' && tool && m.tools && !m.tools.has(tool))
-    // one relay per call: matcher entries relay their own tools, the catch-all (--rest) the others and tool-less payloads
-    && !(m.relay && event === 'PreToolUse' && (rest ? COVERED.has(tool) : !tool)));
+    && !(event === 'PreToolUse' && tool && m.tools && !m.tools.has(tool)));
   const gates = wanted.filter(([, m]) => m.gate);
   const ordered = [
     ...gates.filter(([n]) => n === 'go-gate.mjs'),
@@ -114,9 +132,9 @@ export async function dispatch(event, names, raw, registry = REGISTRY, { rest = 
 }
 
 // dispatch never throws by design; if it does, a run that holds the fail-closed gate blocks, any other passes.
-export async function safeDispatch(event, names, raw, registry = REGISTRY, opts) {
+export async function safeDispatch(event, names, raw, registry = REGISTRY) {
   try {
-    return await dispatch(event, names, raw, registry, opts);
+    return await dispatch(event, names, raw, registry);
   } catch (e) {
     const mods = registry ?? REGISTRY;
     const closed = (names || []).some((n) => mods[n]?.closed);
@@ -168,7 +186,7 @@ function readStdinBounded(maxMs, maxBytes = 64 << 20) {
 const isMain = () => { try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; } };
 
 // Overall wall-clock budget of one run, under the shortest harness timeout that event is wired with (config/claude-hooks.json).
-const RUN_BUDGET_MS = { PreToolUse: 4500, Stop: 12000, SessionStart: 17000, UserPromptSubmit: 17000 };
+const RUN_BUDGET_MS = { PreToolUse: 4500, Stop: 12000, SessionStart: 17000, UserPromptSubmit: 17000, SessionEnd: 10000 };
 
 if (isMain()) {
   const [event = '', ...rest] = process.argv.slice(2);
@@ -183,5 +201,5 @@ if (isMain()) {
   // Unreadable stdin is not an empty payload: the sentinel is not JSON, so go-gate denies like `node go-gate.mjs` does.
   // A timeout or a read error (null) keeps the sentinel.
   const raw = (await readStdinBounded(2000)) ?? '\0unreadable hook input';
-  flush(await safeDispatch(event, names, raw, REGISTRY, { rest: rest.includes('--rest') }));
+  flush(await safeDispatch(event, names, raw, REGISTRY));
 }
