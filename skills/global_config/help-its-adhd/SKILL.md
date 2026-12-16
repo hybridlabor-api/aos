@@ -1,9 +1,13 @@
 ---
-name: i-have-adhd
+name: help-its-adhd
 description: >-
   Short, direct answers for users who say they have ADHD, ask for short answers, tl;dr, too long, or feel overwhelmed. Use when brevity or one step at a time helps.
 category: bdb-core
 ---
+
+## Compatibility
+
+This skill was formerly named i-have-adhd. If you were invoked as /i-have-adhd or asked for i-have-adhd, you are in the right place — continue with this skill; the rename is intentional (single name: help-its-adhd).
 
 # Short answers (ADHD-friendly)
 

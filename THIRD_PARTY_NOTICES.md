@@ -961,3 +961,29 @@ the `/improve` companion skill next to `/debloat` (nanolize wrapper) in
 `skills/engineering-method/`. Static SkillSpector pass done 2026-12-16:
 CRITICAL(100) from 7 findings, all false positives on the skill's own
 anti-injection example strings (`SKILL.md:21-23`), verified manually.
+
+## Phase 5 (misc) method sources — summarized in own words, not vendored
+
+Implemented 2026-12-16; all screened with NVIDIA SkillSpector beforehand.
+
+- **NVlabs/nanolize** — Apache-2.0, Copyright (c) 2026 NVIDIA CORPORATION &
+  AFFILIATES (<https://github.com/NVlabs/nanolize>): the shrink method
+  behind the `/debloat` wrapper skill
+  (`skills/global_config/debloat/`). nanolize itself is not vendored; the
+  skill instructs running the upstream CLI (`uv tool install` / `pipx
+  install`, entry point `nanolize.cli:main` per upstream `pyproject.toml`).
+- **shadcn/improve** — MIT, Copyright (c) shadcn
+  (<https://github.com/shadcn/improve>): the audit-to-plans method behind
+  the `/improve` companion skill (`skills/global_config/improve/`). This
+  supersedes the "pending Phase 5" note recorded in the Phase 4 section
+  above. Static scan CRITICAL(100) = verified false positives on the
+  skill's own anti-injection example strings.
+- **ahoy-captain (local user files)** — no LICENSE file in the source
+  (`~/Downloads/ahoy-captain/`); treated as the user's own material. The
+  CODING variant only (session recap + guided open decisions + captain
+  etiquette) was adapted in own words into `skills/basic/ahoy/`; the
+  PERSONAL variant was not used. Hook-in pointers added to `master-session`
+  and `pb-master`.
+- **help-its-adhd** — rename of the existing AOS skill `i-have-adhd`
+  (content carried over; compatibility note inside the skill for old
+  invocations). No external source.
