@@ -921,3 +921,43 @@ integration worktree history.
 `vendor/b3-blender-studio/` is an opt-in AOS vendor package (module id `b3-blender-studio`, installed only on request via `-y --modules=b3-blender-studio` or `aos package install b3-blender-studio`). Copied verbatim from the upstream tree, excluding `__pycache__/`, `.git/` and every component the Phase 3 audit (`production_artifacts/aos-skills-tools-integration/phase3-b3-audit.md`) classified unused or broken-reference: the working/stub-referenced parts of `skills/` (with `category: media-eventtech` added to frontmatter, the only edits made), `agents/visual-qa-critic.md`, all of `commands/`, `hooks/`, the working `tools/` + `tools/blender_lib/` modules, `scripts/`, `bin/`, `plugin.json`, `package.json`, `upstreams.json`, `LICENSE`, `NOTICE` and `README.md`, plus an AOS-authored `README-AOS.md` and `references/shot-specs.md` (own-words summary of the digitalsamba/agent-video-toolkit `docs/blender.md` shot-spec method, MIT). The 46 upstream clones named in `upstreams.json` are not vendored and keep their own licences.
 
 The upstream `install.py` / `install.sh` / `bootstrap_upstreams.*` are deliberately **not** adopted: upstream `install.py` clones 25 repos by default, executes a freshly cloned upstream's `install.sh`, and `rmtree`s existing skill directories under `~/.claude/skills` and `~/.agents/skills`. AOS installs this package through its own installer sync instead. The MCP transport for this package is the already-bundled `mcps/blender-mcp/` registration (`bdb_blender_mcp`); no second Blender MCP server is registered for it.
+
+## Phase 4 (toolkit) method sources — summarized in own words, not vendored
+
+The Phase 4 additions were written from the concepts and methods of the
+projects below. No upstream code, scripts, or verbatim text was vendored;
+each shipped file is written in our own words and carries a one-line
+attribution. All were screened with NVIDIA SkillSpector (static pass,
+2026-12-15) before use.
+
+- **digitalsamba/agent-video-toolkit** — MIT, Copyright (c) 2024 Digital Samba
+  (<https://github.com/digitalsamba/agent-video-toolkit>): brand/template
+  concepts and the single-design-source rule behind
+  `skills/playbooks/pb-code-video/references/brands-and-templates.md`; the
+  Modal setup structure behind
+  `skills/media-eventtech/bidibox-render/references/bidibox-setup.md`
+  (Bidibox specifics intentionally left as TODO placeholders until the
+  official Bidibox docs are supplied — no endpoints invented).
+- **MakersMCP/easybrandkit** — MIT, Copyright (c) 2026 Emin Budak
+  (<https://github.com/MakersMCP/easybrandkit>): the live-site brand-scan
+  method behind `skills/global_config/creative-direction/references/brand-scan.md`
+  (step 0 of the brand flow). Its container/credential surface (SkillSpector
+  PE5/PE3) was deliberately not adopted.
+- **Upload-Post/claude-code-video-toolkit-upload-post** — MIT, Copyright (c)
+  2026 Upload-Post
+  (<https://github.com/Upload-Post/claude-code-video-toolkit-upload-post>):
+  the optional publish concept behind
+  `skills/playbooks/pb-social-pack/references/publish-social-upload-post.md`.
+  Opt-in only, user's own API key via environment variable; no code copied.
+
+---
+
+## shadcn/improve (Phase 5 companion, decided 2026-12-16)
+
+Pending Phase 5 implementation — recorded here so the attribution is not
+lost: **shadcn/improve** — MIT, Copyright (c) shadcn
+(<https://github.com/shadcn/improve>): the audit-to-plans method planned as
+the `/improve` companion skill next to `/debloat` (nanolize wrapper) in
+`skills/engineering-method/`. Static SkillSpector pass done 2026-12-16:
+CRITICAL(100) from 7 findings, all false positives on the skill's own
+anti-injection example strings (`SKILL.md:21-23`), verified manually.
