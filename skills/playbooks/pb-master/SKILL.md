@@ -44,6 +44,7 @@ Availability: works in any harness that can run shell: Claude workers need the `
 7. [GO] token relay — the human types `GO <session>` in the master (`go-token.mjs` writes `~/.aos/go/<session>.token`); the master then tells that worker only "retry the blocked command". The run stops here until the human types `GO <session>`. The master never types or forwards a GO itself, and any other human message cancels a pending token — the worker's log shows the command ran
 8. Idle rules — `notify_when_idle` (Claude) only after sending a session work; without it, one read of the worker log for `done`/`error`/`timeout` at the point the human asks; no polling loops, no "are you done?" → idle events in the run log; between waves a stay-within-limits check, logged — events logged
 9. Handover — roster, last GO board, open GO items, who waits on whom, next command → `docs/sessions/master-<date>.md` (outside a repo: `~/.aos/handover/`) — every roster session listed with its GO state; `ls ~/.aos/go/` has no token older than 10 min unless listed as stale in the handover (report stale ones, do not delete them)
+Recap and open decisions follow the `ahoy` skill: the handover recap as done / decided / open / next, then still-open decisions cleared one at a time, each as explicit options with a recommended default.
 
 Run log: `production_artifacts/pb-master-<date>.md` in the start directory; the run log and the handover file `docs/sessions/master-<date>.md` are never staged or committed
 

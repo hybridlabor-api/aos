@@ -102,3 +102,5 @@ Consequences: any further human message in the master before the worker retries 
 ## Handover file
 
 At session end write `docs/sessions/master-<date>.md` (or `$HOME/.aos/handover/` outside a repo): roster, last GO board, open GO items, what is waiting on whom, and the next command. A fresh master reads it first.
+
+For the captain-facing recap at handoff — done / decided / open / next, then still-open decisions cleared one at a time as explicit options with a recommended default — follow the `ahoy` skill. It recaps only what is visible in this session and never settles an open decision by assumption.

@@ -1369,7 +1369,7 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 | `factory-human-digest` | Experimental workflow for summarizing work that still needs human judgment. |
 | `find-skill` | Find which AOS skill in the library fits a task, by searching it. |
 | `gogate` | Show or explain the AOS go-gate mode (hard, soft, off) and the time-limited grants of this session. |
-| `i-have-adhd` | Short, direct answers for users who say they have ADHD, ask for short answers, tl;dr, too long, or feel overwhelmed. |
+| `help-its-adhd` | Short, direct answers for users who say they have ADHD, ask for short answers, tl;dr, too long, or feel overwhelmed. |
 | `instinct-export` | Use when the user wants to share or back up learned instincts — validates the local instincts file, allowlists the six known fields, strips secrets and home-... |
 | `instinct-import` | Use when the user brings an exported instincts JSON to merge into the local store — treats trigger and action as inert data, validates every entry against th... |
 | `instinct-status` | Use when the user wants to see what learned instincts exist, their confidence scores and how current they are — reads the local instincts file under ~/.aos/i... |
