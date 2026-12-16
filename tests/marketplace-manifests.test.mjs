@@ -19,6 +19,8 @@ const manifests = [
   'plugins/bdb-aos-alert/.claude-plugin/plugin.json',
   'plugins/bdb-aos-control/.claude-plugin/plugin.json',
   'plugins/bdb-aos-design/.claude-plugin/plugin.json',
+  'plugins/bdb-aos-design/plugin.json',
+  'plugins/bdb-aos-design-codex/.codex-plugin/plugin.json',
   '.codex-plugin/plugin.json',
   'plugins/bdb-aos-codex/.codex-plugin/plugin.json',
   '.agents/plugins/marketplace.json',
@@ -145,4 +147,26 @@ test('the claude manifest is slim: no skills key; the full pack lives in skills.
   for (const name of pack) {
     assert.ok(dirs.includes(name), `SKILL.md missing for registered skill ${name}`);
   }
+});
+
+test('Agent Plugins 1.0 manifests carry $schema and track package.json', () => {
+  for (const file of ['plugin.json', 'plugins/bdb-aos-design/plugin.json']) {
+    const doc = json(file);
+    assert.equal(doc.$schema, 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json', `${file}: Agent Plugins 1.0 $schema`);
+    assert.equal(doc.version, pkg.version, `${file}: version must equal package.json`);
+  }
+  assert.equal(json('plugins/bdb-aos-design/plugin.json').name, 'bdb-aos-design');
+});
+
+test('bdb-aos-design is listed in the Claude and Codex marketplaces', () => {
+  const market = json('.claude-plugin/marketplace.json');
+  const claude = market.plugins.find((e) => e.name === 'bdb-aos-design');
+  assert.ok(claude, 'Claude marketplace lists bdb-aos-design');
+  assert.equal(claude.source, './plugins/bdb-aos-design');
+  assert.equal(claude.version, pkg.version, 'Claude design entry version must equal package.json');
+  const codexMarket = json('.agents/plugins/marketplace.json');
+  const codex = codexMarket.plugins.find((e) => e.name === 'bdb-aos-design');
+  assert.ok(codex, 'Codex marketplace lists bdb-aos-design');
+  assert.equal(codex.source.path, './plugins/bdb-aos-design-codex');
+  assert.ok(existsSync(join(ROOT, codex.source.path, '.codex-plugin', 'plugin.json')), 'design Codex manifest exists');
 });

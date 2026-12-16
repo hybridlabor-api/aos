@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Design Matrix: <product-name></title>
+  <style>
+    /* Placeholder values only. Replace with approved tokens; keep the variable names. */
+    :root {
+      --font-display: system-ui, sans-serif;   /* <font-display> */
+      --font-ui: system-ui, sans-serif;        /* <font-ui> */
+      --font-mono: ui-monospace, monospace;    /* <font-mono> */
+
+      --bg: #f4f4f4;          /* <bg> */
+      --panel: #ffffff;       /* <panel> */
+      --panel-2: #e6e6e6;     /* <panel-2> */
+      --ink: #111111;         /* <ink> */
+      --muted: #444444;       /* <muted> */
+      --faint: #666666;       /* <faint> */
+      --primary: #555555;     /* <primary> */
+      --primary-hover: #333333; /* <primary-hover> */
+      --on-primary: #ffffff;  /* <on-primary> */
+      --accent: #2b2b2b;      /* <accent> */
+      --focus: #1a1a1a;       /* <focus> */
+      --success: #2e6b2e;     /* <success> */
+      --warning: #7a5a00;     /* <warning> */
+      --danger: #a11d1d;      /* <danger> */
+      --line: rgba(0, 0, 0, 0.14);
+      --edge: #111111;        /* <outline> */
+      --shadow: 0 2px 0 var(--ink);
+      --shadow-lg: 0 4px 0 var(--ink);
+
+      --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+      --space-5: 24px; --space-6: 48px;
+      --radius-sm: 4px; --radius-md: 8px; --radius: 12px; --radius-lg: 16px; --radius-pill: 999px;
+
+      --dur-fast: 160ms; --dur-base: 240ms; --dur-slow: 400ms;
+      --ease: cubic-bezier(.2, .8, .2, 1);   /* <ease-standard> */
+      --ease-spring: cubic-bezier(.175, .885, .32, 1.275); /* <ease-signature> */
+
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) { --bg: #101010; --panel: #1c1c1c; --panel-2: #2a2a2a; --ink: #f2f2f2; --muted: #d0d0d0; --faint: #a8a8a8; --primary: #9a9a9a; --primary-hover: #c8c8c8; --on-primary: #101010; --accent: #e0e0e0; --focus: #ffffff; --success: #6fcf6f; --warning: #e6b84d; --danger: #ff7b7b; --line: rgba(255, 255, 255, 0.16); --edge: #f2f2f2; --shadow: 0 2px 0 rgba(255, 255, 255, 0.5); --shadow-lg: 0 4px 0 rgba(255, 255, 255, 0.5); color-scheme: dark; }
+    }
+    :root[data-theme="dark"], .theme-dark {
+      --bg: #101010; --panel: #1c1c1c; --panel-2: #2a2a2a; --ink: #f2f2f2; --muted: #d0d0d0; --faint: #a8a8a8; --primary: #9a9a9a; --primary-hover: #c8c8c8; --on-primary: #101010; --accent: #e0e0e0; --focus: #ffffff; --success: #6fcf6f; --warning: #e6b84d; --danger: #ff7b7b; --line: rgba(255, 255, 255, 0.16); --edge: #f2f2f2; --shadow: 0 2px 0 rgba(255, 255, 255, 0.5); --shadow-lg: 0 4px 0 rgba(255, 255, 255, 0.5);
+      color-scheme: dark;
+    }
+    .theme-light { --bg: #f4f4f4; --panel: #ffffff; --panel-2: #e6e6e6; --ink: #111111; --muted: #444444; --faint: #666666; --primary: #555555; --primary-hover: #333333; --on-primary: #ffffff; --accent: #2b2b2b; --focus: #1a1a1a; --success: #2e6b2e; --warning: #7a5a00; --danger: #a11d1d; --line: rgba(0, 0, 0, 0.14); --edge: #111111; --shadow: 0 2px 0 var(--ink); --shadow-lg: 0 4px 0 var(--ink); }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font: 16px/1.6 var(--font-ui); color: var(--ink); background: var(--bg); }
+    main { max-width: 1120px; margin: 0 auto; padding: var(--space-6) var(--space-4) 120px; }
+    section { padding: var(--space-6) 0; border-top: 2px solid var(--line); }
+    h1 { font: 800 clamp(32px, 5vw, 56px)/1.05 var(--font-display); margin: 0 0 var(--space-4); }
+    h2 { font: 800 clamp(24px, 3vw, 34px)/1.15 var(--font-display); margin: 0 0 var(--space-2); }
+    h3 { font: 700 18px/1.3 var(--font-display); margin: var(--space-5) 0 var(--space-3); }
+    p.desc { color: var(--muted); max-width: 68ch; margin: 0 0 var(--space-5); }
+    code, .mono { font: 500 13px/1.4 var(--font-mono); }
+    .meta { font: 500 12px/1.4 var(--font-mono); color: var(--faint); }
+    .status { display: inline-block; padding: 4px 10px; border: 2px solid var(--ink); border-radius: var(--radius-pill); font: 600 12px/1 var(--font-mono); background: var(--panel); }
+
+    .grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+    .card { background: var(--panel); color: var(--ink); border: 2px solid var(--edge); border-radius: var(--radius); padding: var(--space-5); box-shadow: var(--shadow); }
+    .stage { background: var(--bg); color: var(--ink); border: 2px solid var(--edge); border-radius: var(--radius-lg); padding: var(--space-5); }
+
+    .table-wrap { overflow-x: auto; border: 2px solid var(--edge); border-radius: var(--radius); background: var(--panel); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+    th { font: 600 12px/1 var(--font-mono); text-transform: uppercase; letter-spacing: .06em; padding: 12px 14px; background: var(--panel-2); border-bottom: 2px solid var(--edge); color: var(--muted); white-space: nowrap; }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    .swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--edge); border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+    .pass { color: var(--success); font-weight: 700; }
+    .fail { color: var(--danger); font-weight: 700; }
+    .open { color: var(--warning); font-weight: 700; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--space-4); border: 2px solid var(--edge); border-radius: var(--radius); font: 700 15px/1 var(--font-ui); background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+    .btn-primary { background: var(--primary); color: var(--on-primary); }
+    .btn-hover { background: var(--primary-hover); box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+    .btn-focus { outline: 2px solid var(--focus); outline-offset: 3px; }
+    .btn-active { transform: translateY(2px); box-shadow: none; }
+    .btn-disabled { opacity: .55; box-shadow: none; }
+    .input { width: 100%; height: 44px; padding: 0 var(--space-3); border: 2px solid var(--edge); border-radius: var(--radius-md); background: var(--panel); color: var(--ink); font: 500 15px/1 var(--font-ui); }
+    .input-focus { outline: 3px solid var(--focus); outline-offset: 0; }
+    .input-error { border-color: var(--danger); }
+    .switch { position: relative; display: inline-block; width: 44px; height: 26px; border: 2px solid var(--edge); border-radius: var(--radius-pill); background: var(--panel-2); }
+    .switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); }
+    .switch-on { background: var(--primary); }
+    .switch-on::after { transform: translateX(18px); background: var(--on-primary); }
+    .elev { background: var(--panel); border: 2px solid var(--edge); border-radius: var(--radius); padding: var(--space-4); text-align: center; }
+
+    .demo-motion { display: inline-block; width: 48px; height: 48px; background: var(--primary); border: 2px solid var(--edge); border-radius: var(--radius); animation: demo-bob 3s ease-in-out infinite; }
+    @keyframes demo-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="status">Status: draft</span>
+    <h1><product-name> Design Matrix</h1>
+    <p class="desc">Scope: <surfaces, e.g. web app, desktop, landing page>. Purpose: <one sentence>. Date: <YYYY-MM-DD>. Version: <x.y>.</p>
+    <p class="meta">Open items: <list each unresolved question here, or write "none">.</p>
+  </header>
+
+  <section id="mark">
+    <h2>1. Mark</h2>
+    <p class="desc">Primary lockup, clear-space rule, minimum size and misuse cases. Mark artwork lives in <path-to-mark-files>.</p>
+    <div class="grid">
+      <div class="stage">
+        <p class="meta">Primary lockup on light ground</p>
+        <div style="height:120px; display:flex; align-items:center; justify-content:center; font: 800 32px var(--font-display);">&lt;logo-lockup&gt;</div>
+        <p class="meta">Ground: <code>--bg</code> &middot; Outline: <code>&lt;outline&gt;</code> &middot; Min size: <code>&lt;min-px&gt;</code></p>
+      </div>
+      <div class="stage theme-dark">
+        <p class="meta">Primary lockup on dark ground</p>
+        <div style="height:120px; display:flex; align-items:center; justify-content:center; font: 800 32px var(--font-display);">&lt;logo-lockup&gt;</div>
+        <p class="meta">Ground: <code>--bg</code> &middot; Outline: <code>&lt;outline-dark&gt;</code></p>
+      </div>
+    </div>
+    <h3>Clear space and minimum size</h3>
+    <div class="card"><p class="desc" style="margin:0">Clear space is <code>&lt;1X&gt;</code>, defined as <what-unit-defines-1X>. No text or UI element enters that zone. Below <code>&lt;min-px&gt;</code> use <simplified-mark>.</p></div>
+    <h3>Misuse (one tile each, 6 tiles)</h3>
+    <div class="table-wrap"><table>
+      <tr><th>#</th><th>Don't</th><th>Why</th></tr>
+      <tr><td>1</td><td><misuse-1, e.g. recolour outside palette></td><td><reason></td></tr>
+      <tr><td>2</td><td><misuse-2, e.g. gradient fill></td><td><reason></td></tr>
+      <tr><td>3</td><td><misuse-3, e.g. stacked layout></td><td><reason></td></tr>
+      <tr><td>4</td><td><misuse-4, e.g. outline removed></td><td><reason></td></tr>
+      <tr><td>5</td><td><misuse-5, e.g. blurred shadow></td><td><reason></td></tr>
+      <tr><td>6</td><td><misuse-6, e.g. distorted or rotated></td><td><reason></td></tr>
+    </table></div>
+  </section>
+
+  <section id="principles">
+    <h2>2. Principles and decisions</h2>
+    <p class="desc">Three rules that settle later choices. Every decision in the build cites one of these rows.</p>
+    <div class="grid">
+      <article class="card">
+        <p class="meta">P1 &middot; <name></p>
+        <h3 style="margin-top:6px"><one-line rule></h3>
+        <p class="desc"><why, 1-2 sentences></p>
+        <p><strong>Do:</strong> <do-example></p>
+        <p><strong>Don't:</strong> <dont-example></p>
+      </article>
+      <article class="card">
+        <p class="meta">P2 &middot; <name></p>
+        <h3 style="margin-top:6px"><one-line rule></h3>
+        <p class="desc"><why></p>
+        <p><strong>Do:</strong> <do-example></p>
+        <p><strong>Don't:</strong> <dont-example></p>
+      </article>
+      <article class="card">
+        <p class="meta">P3 &middot; <name></p>
+        <h3 style="margin-top:6px"><one-line rule></h3>
+        <p class="desc"><why></p>
+        <p><strong>Do:</strong> <do-example></p>
+        <p><strong>Don't:</strong> <dont-example></p>
+      </article>
+    </div>
+  </section>
+
+  <section id="colour">
+    <h2>3. Colour tokens</h2>
+    <p class="desc">Semantic tokens only. Every colour in the product is one of these. Light and dark values are both required.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Token</th><th>Light</th><th>Dark</th><th>Used for</th></tr>
+      <tr><td><code>--bg</code></td><td><span class="swatch" style="background:#f4f4f4"></span><code>&lt;bg-light&gt;</code></td><td><span class="swatch" style="background:#101010"></span><code>&lt;bg-dark&gt;</code></td><td>Page canvas</td></tr>
+      <tr><td><code>--panel</code></td><td><code>&lt;panel-light&gt;</code></td><td><code>&lt;panel-dark&gt;</code></td><td>Cards, surfaces, dialogs</td></tr>
+      <tr><td><code>--panel-2</code></td><td><code>&lt;panel2-light&gt;</code></td><td><code>&lt;panel2-dark&gt;</code></td><td>Hover, table heads</td></tr>
+      <tr><td><code>--ink</code></td><td><code>&lt;ink-light&gt;</code></td><td><code>&lt;ink-dark&gt;</code></td><td>Headings, body, outlines</td></tr>
+      <tr><td><code>--muted</code></td><td><code>&lt;muted-light&gt;</code></td><td><code>&lt;muted-dark&gt;</code></td><td>Descriptions, meta</td></tr>
+      <tr><td><code>--faint</code></td><td><code>&lt;faint-light&gt;</code></td><td><code>&lt;faint-dark&gt;</code></td><td>Captions, auxiliary labels</td></tr>
+      <tr><td><code>--primary</code></td><td><code>&lt;primary-light&gt;</code></td><td><code>&lt;primary-dark&gt;</code></td><td>The one primary action per screen</td></tr>
+      <tr><td><code>--on-primary</code></td><td><code>&lt;on-primary-light&gt;</code></td><td><code>&lt;on-primary-dark&gt;</code></td><td>Text on primary</td></tr>
+      <tr><td><code>--accent</code></td><td><code>&lt;accent-light&gt;</code></td><td><code>&lt;accent-dark&gt;</code></td><td>Emphasised words, links</td></tr>
+      <tr><td><code>--focus</code></td><td><code>&lt;focus-light&gt;</code></td><td><code>&lt;focus-dark&gt;</code></td><td>Focus ring</td></tr>
+      <tr><td><code>--success / --warning / --danger</code></td><td><code>&lt;status-light&gt;</code></td><td><code>&lt;status-dark&gt;</code></td><td>Status only, never decoration</td></tr>
+    </table></div>
+
+    <h3>Contrast audit (computed, not estimated)</h3>
+    <p class="desc">Ratio = (L1 + 0.05) / (L2 + 0.05) with WCAG 2.x relative luminance. Required: text 4.5:1, UI components and focus 3:1.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Foreground token</th><th>Background token</th><th>Required</th><th>Light ratio</th><th>Dark ratio</th><th>Result</th></tr>
+      <tr><td><code>--ink</code></td><td><code>--panel</code></td><td>4.5:1</td><td><ratio></td><td><ratio></td><td><span class="open">open</span></td></tr>
+      <tr><td><code>--muted</code></td><td><code>--panel</code></td><td>4.5:1</td><td><ratio></td><td><ratio></td><td><span class="open">open</span></td></tr>
+      <tr><td><code>--faint</code></td><td><code>--panel</code></td><td>4.5:1</td><td><ratio></td><td><ratio></td><td><span class="open">open</span></td></tr>
+      <tr><td><code>--on-primary</code></td><td><code>--primary</code></td><td>4.5:1</td><td><ratio></td><td><ratio></td><td><span class="open">open</span></td></tr>
+      <tr><td><code>--primary</code></td><td><code>--bg</code></td><td>3:1</td><td><ratio></td><td><ratio></td><td><span class="open">open</span></td></tr>
+      <tr><td><code>--focus</code></td><td><code>--bg</code></td><td>3:1</td><td><ratio></td><td><ratio></td><td><span class="open">open</span></td></tr>
+    </table></div>
+  </section>
+
+  <section id="type">
+    <h2>4. Typography</h2>
+    <p class="desc">Display, UI and mono roles. Each role has one family; no other families are used.</p>
+    <div class="card" style="display:grid; gap:24px">
+      <div><p class="meta">HERO DISPLAY &middot; <font-display> &middot; <weight> &middot; <size-range></p>
+        <div style="font: 800 clamp(36px, 4.5vw, 60px)/1.05 var(--font-display)">Sample headline in the display face</div></div>
+      <div><p class="meta">H1 SECTION HEADING &middot; <font-display> &middot; <weight> &middot; 36px/1.1</p>
+        <div style="font: 800 36px/1.1 var(--font-display)">Sample section heading</div></div>
+      <div><p class="meta">H2 CARD TITLE &middot; <font-display> &middot; <weight> &middot; 24px/1.2</p>
+        <div style="font: 700 24px/1.2 var(--font-display)">Sample card title</div></div>
+      <div><p class="meta">BODY &middot; <font-ui> &middot; 400 / 500 &middot; 16px/1.6</p>
+        <div style="font: 400 16px/1.6 var(--font-ui); max-width:72ch">Sample body text. One paragraph shows line length and rhythm at the default size.</div></div>
+      <div><p class="meta">DATA &middot; <font-mono> &middot; 500 &middot; tabular figures</p>
+        <div style="font: 500 15px/1.6 var(--font-mono); font-variant-numeric: tabular-nums">2000-01-01T00:00:00Z &middot; ID-001 &middot; 0.00</div></div>
+    </div>
+  </section>
+
+  <section id="space">
+    <h2>5. Space, radius and elevation</h2>
+    <p class="desc">A fixed spacing scale, a radius hierarchy and three elevation levels. Layout breakpoints and minimums are listed in the last table.</p>
+    <div class="grid">
+      <div class="card">
+        <p class="meta">Spacing scale (base unit <code>&lt;base-px&gt;</code>)</p>
+        <table>
+          <tr><td><code>--space-1</code></td><td>4px</td><td>Inline badges, micro padding</td></tr>
+          <tr><td><code>--space-2</code></td><td>8px</td><td>Icon gaps</td></tr>
+          <tr><td><code>--space-3</code></td><td>12px</td><td>Input padding</td></tr>
+          <tr><td><code>--space-4</code></td><td>16px</td><td>Card interior, grid gaps</td></tr>
+          <tr><td><code>--space-5</code></td><td>24px</td><td>Dialog padding</td></tr>
+          <tr><td><code>--space-6</code></td><td>48px</td><td>Section breaks</td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <p class="meta">Radius hierarchy</p>
+        <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:12px">
+          <div class="elev" style="width:84px; height:64px; border-radius:var(--radius-sm); display:grid; place-items:center; font: 600 11px var(--font-mono)">sm 4px</div>
+          <div class="elev" style="width:84px; height:64px; border-radius:var(--radius-md); display:grid; place-items:center; font: 600 11px var(--font-mono)">md 8px</div>
+          <div class="elev" style="width:84px; height:64px; border-radius:var(--radius); display:grid; place-items:center; font: 600 11px var(--font-mono)">default 12px</div>
+          <div class="elev" style="width:84px; height:64px; border-radius:var(--radius-lg); display:grid; place-items:center; font: 600 11px var(--font-mono)">lg 16px</div>
+          <div class="elev" style="width:96px; height:40px; border-radius:var(--radius-pill); display:grid; place-items:center; font: 600 11px var(--font-mono)">pill</div>
+        </div>
+      </div>
+    </div>
+    <h3>Elevation</h3>
+    <div class="grid">
+      <div class="stage"><p class="meta">Light ground</p>
+        <div class="grid" style="grid-template-columns: repeat(3, 1fr)">
+          <div class="elev">Flat<br><span class="meta">border only</span></div>
+          <div class="elev" style="box-shadow: var(--shadow)">Raised<br><span class="meta">standard card</span></div>
+          <div class="elev" style="box-shadow: var(--shadow-lg)">Floating<br><span class="meta">dialog, popover</span></div>
+        </div></div>
+      <div class="stage theme-dark"><p class="meta">Dark ground</p>
+        <div class="grid" style="grid-template-columns: repeat(3, 1fr)">
+          <div class="elev">Flat<br><span class="meta">border only</span></div>
+          <div class="elev" style="box-shadow: var(--shadow)">Raised<br><span class="meta">standard card</span></div>
+          <div class="elev" style="box-shadow: var(--shadow-lg)">Floating<br><span class="meta">dialog, popover</span></div>
+        </div></div>
+    </div>
+    <h3>Responsive rules</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Rule</th><th>Value</th></tr>
+      <tr><td>Smallest card column</td><td><min-card-px></td></tr>
+      <tr><td>Smallest touch target</td><td><44px></td></tr>
+      <tr><td>Side gutter at phone width</td><td><gutter-px></td></tr>
+      <tr><td>Breakpoints</td><td><bp-sm>, <bp-md>, <bp-lg></td></tr>
+      <tr><td>Overflow rule</td><td><e.g. nav scrolls horizontally, page never does></td></tr>
+    </table></div>
+  </section>
+
+  <section id="components">
+    <h2>6. Component states</h2>
+    <p class="desc">Frozen state grid for default, hover, focus, active, disabled, loading and error, shown on light and dark ground.</p>
+    <div class="grid">
+      <div class="stage">
+        <p class="meta">Light ground</p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px">
+          <button class="btn btn-primary">Default</button>
+          <button class="btn btn-primary btn-hover">Hover</button>
+          <button class="btn btn-primary btn-focus">Focus</button>
+          <button class="btn btn-primary btn-active">Active</button>
+          <button class="btn btn-primary btn-disabled" disabled>Disabled</button>
+          <button class="btn btn-primary" aria-busy="true">Loading</button>
+        </div>
+        <div style="display:grid; gap:12px">
+          <input class="input" value="Default value" aria-label="Input default" />
+          <input class="input input-focus" value="Focused" aria-label="Input focus" />
+          <input class="input input-error" value="Error value" aria-label="Input error" />
+          <p class="meta" style="color:var(--danger); margin:0">Error message: <wording per section 9></p>
+        </div>
+        <div style="display:flex; gap:20px; align-items:center; margin-top:16px">
+          <span class="switch"></span><span class="switch switch-on"></span><span class="meta">Switch off / on</span>
+        </div>
+      </div>
+      <div class="stage theme-dark">
+        <p class="meta">Dark ground</p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px">
+          <button class="btn btn-primary">Default</button>
+          <button class="btn btn-primary btn-hover">Hover</button>
+          <button class="btn btn-primary btn-focus">Focus</button>
+          <button class="btn btn-primary btn-active">Active</button>
+          <button class="btn btn-primary btn-disabled" disabled>Disabled</button>
+          <button class="btn btn-primary" aria-busy="true">Loading</button>
+        </div>
+        <div style="display:grid; gap:12px">
+          <input class="input" value="Default value" aria-label="Input default dark" />
+          <input class="input input-focus" value="Focused" aria-label="Input focus dark" />
+          <input class="input input-error" value="Error value" aria-label="Input error dark" />
+          <p class="meta" style="color:var(--danger); margin:0">Error message: <wording per section 9></p>
+        </div>
+        <div style="display:flex; gap:20px; align-items:center; margin-top:16px">
+          <span class="switch"></span><span class="switch switch-on"></span><span class="meta">Switch off / on</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="motion">
+    <h2>7. Motion</h2>
+    <p class="desc">Motion tokens, the signature motion and what triggers it. Nothing moves without a trigger listed here.</p>
+    <div class="grid">
+      <div class="card" style="text-align:center">
+        <p class="meta">Idle loop &middot; <duration> <easing></p>
+        <div style="height:100px; display:grid; place-items:center"><span class="demo-motion"></span></div>
+        <p class="meta">Trigger: <idle state></p>
+      </div>
+      <div class="card">
+        <p class="meta">Tokens</p>
+        <table>
+          <tr><td><code>--dur-fast</code></td><td>160ms</td><td>Hover, press</td></tr>
+          <tr><td><code>--dur-base</code></td><td>240ms</td><td>Panels, toasts</td></tr>
+          <tr><td><code>--dur-slow</code></td><td>400ms</td><td>Page-level change</td></tr>
+          <tr><td><code>--ease</code></td><td><ease-standard></td><td>Default</td></tr>
+          <tr><td><code>--ease-spring</code></td><td><ease-signature></td><td>Signature moment only</td></tr>
+        </table>
+      </div>
+    </div>
+    <h3>Rules</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Motion</th><th>Trigger</th><th>Reduced-motion behaviour</th></tr>
+      <tr><td>Press feedback (translate 2px)</td><td>Pointer down</td><td>Instant, no travel</td></tr>
+      <tr><td>Signature hop</td><td><trigger, e.g. hover on brand mark></td><td>Disabled, state still shown</td></tr>
+      <tr><td>Idle loop</td><td>Visible, idle</td><td>Stopped</td></tr>
+      <tr><td>Progress and state change</td><td><event></td><td>Opacity change only</td></tr>
+    </table></div>
+    <p class="meta">Reduced motion: <code>prefers-reduced-motion: reduce</code> sets every animation to 0.001ms and runs it once. A visible toggle in the product is optional and listed in section 9.</p>
+  </section>
+
+  <section id="voice">
+    <h2>8. Voice and copy</h2>
+    <p class="desc"><Tone in three words>. Copy follows the DO column. The DON'T column lists patterns the product must never ship.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Context</th><th>DO</th><th>DON'T</th></tr>
+      <tr><td>Onboarding and hero</td><td><example, plain and specific></td><td><example, generic hype></td></tr>
+      <tr><td>Task progress</td><td><example with the real object named></td><td><example with internal jargon></td></tr>
+      <tr><td>Error</td><td><what happened, what to do next></td><td><vague apology, no next step></td></tr>
+      <tr><td>Call to action</td><td><concrete verb plus object></td><td><hype or exclamation></td></tr>
+    </table></div>
+  </section>
+
+  <section id="implementation">
+    <h2>9. Implementation map</h2>
+    <p class="desc">Tokens are defined once in <token-source-path> and generated into CSS custom properties. Components read tokens only.</p>
+    <div class="card">
+      <table>
+        <tr><td><code>source</code></td><td><token-source-path></td></tr>
+        <tr><td><code>generated CSS</code></td><td><generated-css-path></td></tr>
+        <tr><td><code>theme attribute</code></td><td><code>data-theme="light|dark"</code> on the root, plus OS preference</td></tr>
+        <tr><td><code>components</code></td><td><component-library-path></td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section id="checklists">
+    <h2>10. Checklists</h2>
+    <p class="desc">Acceptance criteria before release. Each item is checked against the built UI, not the matrix alone.</p>
+    <div class="grid">
+      <div class="card">
+        <p class="meta">WCAG 2.2 AA</p>
+        <ul>
+          <li>Text contrast at least 4.5:1 (section 3 audit).</li>
+          <li>UI component and focus contrast at least 3:1.</li>
+          <li>Visible focus ring on every interactive element.</li>
+          <li>Touch targets at least 44px.</li>
+          <li>Reduced motion respected (section 7).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <p class="meta">Craft</p>
+        <ul>
+          <li>Only tokens from section 3; no raw hex in components.</li>
+          <li>Shadows and borders match section 5 values.</li>
+          <li>No decorative gradients or blurred shadows unless a principle in section 2 allows them.</li>
+          <li>Copy matches section 8.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>
