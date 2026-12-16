@@ -38,11 +38,11 @@ jobs:
       - name: Create or update release PR
         working-directory: src
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release-please-rest.mjs --mode pr
 
       - name: Create release tag if manifest is ahead
         working-directory: src
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/release-please-rest.mjs --mode tag

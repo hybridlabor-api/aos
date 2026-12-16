@@ -431,7 +431,10 @@ function oauthPushUrl(remoteUrl, token) {
   if (!/^https:\/\//.test(remoteUrl)) {
     throw new Error(`Refusing to build an oauth2 push URL from a non-HTTPS remote: ${sanitize(remoteUrl, token)}`);
   }
-  return remoteUrl.replace(/^https:\/\//, `https://oauth2:${token}@`);
+  // Strip any userinfo already present (the workflow clones with an
+  // oauth2:-credentialed URL), else the result has a doubled userinfo.
+  const clean = remoteUrl.replace(/^https:\/\/[^/]*@/, 'https://');
+  return clean.replace(/^https:\/\//, `https://oauth2:${token}@`);
 }
 
 function resolveToken(env) {
