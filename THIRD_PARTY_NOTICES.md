@@ -866,3 +866,45 @@ The `deep-research` skill contains merged ideas from demolab deep-research in re
 Discrepancy: the upstream `manifest.json` declares `"license": "community"` and `"owner": "buildwithomar"`, while the upstream `LICENSE` file is MIT. This notice follows the LICENSE file, which governs. Which of the two the author intended is unverified.
 
 `skills/global_config/scroll-beat-kit/SKILL.md` is written in our own words from the upstream `RESOURCE.md` and `README.md`. `skills/global_config/scroll-beat-kit/assets/template/` is a copy of the upstream `template/` folder (engine, gallery, scripts, docs, templates) with no edits; the default brand stays the neutral wireframe. The upstream `manifest.json`, `README.md`, `RESOURCE.md` at the kit root, `CHANGELOG.md` and `icon.svg` are not vendored.
+
+---
+
+## Phase 4 (toolkit) method sources — summarized in own words, not vendored
+
+The Phase 4 additions were written from the concepts and methods of the
+projects below. No upstream code, scripts, or verbatim text was vendored;
+each shipped file is written in our own words and carries a one-line
+attribution. All were screened with NVIDIA SkillSpector (static pass,
+2026-12-15) before use.
+
+- **digitalsamba/agent-video-toolkit** — MIT, Copyright (c) 2024 Digital Samba
+  (<https://github.com/digitalsamba/agent-video-toolkit>): brand/template
+  concepts and the single-design-source rule behind
+  `skills/playbooks/pb-code-video/references/brands-and-templates.md`; the
+  Modal setup structure behind
+  `skills/media-eventtech/bidibox-render/references/bidibox-setup.md`
+  (Bidibox specifics intentionally left as TODO placeholders until the
+  official Bidibox docs are supplied — no endpoints invented).
+- **MakersMCP/easybrandkit** — MIT, Copyright (c) 2026 Emin Budak
+  (<https://github.com/MakersMCP/easybrandkit>): the live-site brand-scan
+  method behind `skills/global_config/creative-direction/references/brand-scan.md`
+  (step 0 of the brand flow). Its container/credential surface (SkillSpector
+  PE5/PE3) was deliberately not adopted.
+- **Upload-Post/claude-code-video-toolkit-upload-post** — MIT, Copyright (c)
+  2026 Upload-Post
+  (<https://github.com/Upload-Post/claude-code-video-toolkit-upload-post>):
+  the optional publish concept behind
+  `skills/playbooks/pb-social-pack/references/publish-social-upload-post.md`.
+  Opt-in only, user's own API key via environment variable; no code copied.
+
+---
+
+## shadcn/improve (Phase 5 companion, decided 2026-12-16)
+
+Pending Phase 5 implementation — recorded here so the attribution is not
+lost: **shadcn/improve** — MIT, Copyright (c) shadcn
+(<https://github.com/shadcn/improve>): the audit-to-plans method planned as
+the `/improve` companion skill next to `/debloat` (nanolize wrapper) in
+`skills/engineering-method/`. Static SkillSpector pass done 2026-12-16:
+CRITICAL(100) from 7 findings, all false positives on the skill's own
+anti-injection example strings (`SKILL.md:21-23`), verified manually.
