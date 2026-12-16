@@ -31,6 +31,8 @@ Determine the phase from context:
 
 ### Phase 1: INTAKE (brief reception)
 
+**Brand flow, step 0 — live-site scan:** if the brief gives a live URL, scan it first (real logo files, computed palette, typefaces in use, hero capture) and write a confirmed `BRAND.md` before intake extraction or any downstream work — method and hard rules: `references/brand-scan.md`.
+
 Extract from incoming material:
 - Product/brand, category
 - Target audience (who makes the decision? age, income, what frustrates them?)
@@ -345,6 +347,7 @@ The brief is: the insight sentence, the concept name with its one-sentence idea,
 
 ## References
 
+- **`references/brand-scan.md`** — `/brand` START step: live-site scan (logo files, computed palette, typefaces, hero capture) into `BRAND.md`, with verification checklist and hard rules (no privileged containers, no credential handling, public pages only)
 - **`references/methods-catalog.md`** — 20+ methods as actionable cards: SIT, TRIZ, SCAMPER, Bisociation, Synectics, Oblique Strategies, Morphological Analysis, and more
 - **`references/method-selection-matrix.md`** — routing: task type → recommended method triplet, rotation rules between passes
 - **`references/scoring-calibration.md`** — detailed rubric for each score (1-10) per criterion with examples, three calibration systems, multi-perspective panel
