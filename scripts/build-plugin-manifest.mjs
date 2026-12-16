@@ -192,10 +192,29 @@ const codexMarket = {
     source: { source: 'local', path: `./${CODEX_ROOT}` },
     policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' },
     category: 'Developer Tools',
+  }, {
+    name: 'bdb-aos-design',
+    source: { source: 'local', path: './plugins/bdb-aos-design-codex' },
+    policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' },
+    category: 'Developer Tools',
   }],
 };
 const { $schema: _schema, ...agyBase } = manifest;
-const agyManifest = { ...agyBase, commands: agyCommands };
+// Agent Plugins 1.0: the same root manifest is the open-standard artifact
+// (`npx plugins add hybridlabor-api/aos`); $schema + extensions keep it
+// conformant while existing consumers keep reading top-level commands[].
+const AP_SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json';
+const agyManifest = {
+  $schema: AP_SCHEMA,
+  ...agyBase,
+  commands: agyCommands,
+  extensions: {
+    'io.github.hybridlabor-api.aos': {
+      commands: agyCommands,
+      note: 'Top-level commands[] is retained because existing consumers read it (hub catalog core-check in lib/hub/catalog.mjs and the agy CLI slash-command registration from this root manifest). Agent Plugins 1.0 conformant clients ignore the unknown top-level field per spec section 5.2 and load the plugin; this extensions entry mirrors the same paths for clients that read extensions.',
+    },
+  },
+};
 const generated = {
   '.codex-plugin/plugin.json': json({ ...codexManifest, skills: `./${CODEX_ROOT}/skills/` }),
   [`${CODEX_ROOT}/.codex-plugin/plugin.json`]: json(codexManifest),
@@ -245,6 +264,19 @@ function validateGenerated() {
       problems.push(`${file}: contains disable-model-invocation (rejected by Codex)`);
     }
   }
+  // Agent Plugins 1.0 design manifest (plugins/bdb-aos-design/plugin.json) is authored
+  // outside this generator; only its version (and $schema) are kept in sync here.
+  const designRoot = join(ROOT, 'plugins', 'bdb-aos-design', 'plugin.json');
+  if (existsSync(designRoot)) {
+    let doc;
+    try { doc = JSON.parse(readFileSync(designRoot, 'utf8')); } catch { problems.push('plugins/bdb-aos-design/plugin.json: does not parse'); }
+    if (doc) {
+      if (doc.version !== pkg.version) problems.push(`plugins/bdb-aos-design/plugin.json: version ${doc.version} != package.json ${pkg.version}`);
+      if (!doc.$schema) problems.push('plugins/bdb-aos-design/plugin.json: missing $schema');
+    }
+  } else {
+    console.warn('note: plugins/bdb-aos-design/plugin.json absent — version sync skipped');
+  }
   return problems;
 }
 const SUBDIR = join(ROOT, 'plugins', 'bdb-aos');
@@ -279,6 +311,8 @@ const market = JSON.parse(readFileSync(marketPath, 'utf8'));
 const entry = market.plugins?.find((plugin) => plugin.name === manifest.name);
 if (!entry) throw new Error(`marketplace.json has no entry named ${manifest.name}`);
 entry.version = pkg.version;
+const designEntry = market.plugins?.find((plugin) => plugin.name === 'bdb-aos-design');
+if (designEntry) designEntry.version = pkg.version;
 const marketSerialized = `${JSON.stringify(market, null, 2)}\n`;
 const commandsDst = join(ROOT, 'commands');
 const commandDrift = Object.entries(commandFiles)
@@ -360,5 +394,18 @@ if (CHECK) {
     for (const [n, b] of Object.entries(want)) writeFileSync(join(SUBDIR, name, n), b);
   }
   writeFileSync(marketPath, marketSerialized);
+  // Keep the Agent Plugins 1.0 design manifest's version in step (patch in place;
+  // the file is authored elsewhere and never created here).
+  const designRootPath = join(ROOT, 'plugins', 'bdb-aos-design', 'plugin.json');
+  if (existsSync(designRootPath)) {
+    const text = readFileSync(designRootPath, 'utf8');
+    const patched = text.replace(/"version": "[^"]*"/, `"version": "${pkg.version}"`);
+    if (patched !== text) {
+      writeFileSync(designRootPath, patched);
+      console.log('synced plugins/bdb-aos-design/plugin.json version');
+    }
+  } else {
+    console.warn('note: plugins/bdb-aos-design/plugin.json absent — skipping version sync (authored by the design-plugin work)');
+  }
   console.log(`Wrote 2 plugin.json files with ${agentNames.length} agents and ${commandNames.length} commands (skills now installed separately by AOS installer)`);
 }

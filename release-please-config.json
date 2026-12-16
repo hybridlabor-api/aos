@@ -26,6 +26,11 @@
         },
         {
           "type": "json",
+          "path": "plugins/bdb-aos-design-codex/.codex-plugin/plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
           "path": "plugin.json",
           "jsonpath": "$.version"
         },
@@ -77,6 +82,11 @@
         {
           "type": "json",
           "path": "plugins/bdb-aos-design/.claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
+          "path": "plugins/bdb-aos-design/plugin.json",
           "jsonpath": "$.version"
         },
         {

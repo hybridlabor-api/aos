@@ -1,4 +1,5 @@
 {
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bdb-aos",
   "version": "6.0.0",
   "description": "Full BDB Agent OS suite: commands, 48 subagents and the fabric pipelines for Claude Code. Skills are installed separately by the AOS installer; gate hooks and MCP servers stay in the installer.",
@@ -31,5 +32,27 @@
     "./commands/shipping.md",
     "./commands/startproject.md",
     "./commands/store.md"
-  ]
+  ],
+  "extensions": {
+    "io.github.hybridlabor-api.aos": {
+      "commands": [
+        "./commands/brainstorm.md",
+        "./commands/doctor.md",
+        "./commands/graph.md",
+        "./commands/hub.md",
+        "./commands/init.md",
+        "./agy-commands/loop.md",
+        "./commands/mastersession.md",
+        "./commands/memb.md",
+        "./commands/orchestrator.md",
+        "./commands/plan.md",
+        "./commands/playbooks.md",
+        "./commands/setup.md",
+        "./commands/shipping.md",
+        "./commands/startproject.md",
+        "./commands/store.md"
+      ],
+      "note": "Top-level commands[] is retained because existing consumers read it (hub catalog core-check in lib/hub/catalog.mjs and the agy CLI slash-command registration from this root manifest). Agent Plugins 1.0 conformant clients ignore the unknown top-level field per spec section 5.2 and load the plugin; this extensions entry mirrors the same paths for clients that read extensions."
+    }
+  }
 }

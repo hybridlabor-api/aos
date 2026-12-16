@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bdb-aos-design",
+  "version": "6.0.0",
+  "description": "Design router plus design skills for direction, matrix, motion, scroll stories, Apple-style rules and verification. Entry point: /design.",
+  "author": {
+    "name": "Tim Rennings / Hybridlabor Global LLC"
+  },
+  "homepage": "https://github.com/hybridlabor-api/aos",
+  "repository": "https://github.com/hybridlabor-api/aos",
+  "license": "Apache-2.0",
+  "keywords": [
+    "design",
+    "motion",
+    "scroll",
+    "ui",
+    "aos"
+  ]
+}
