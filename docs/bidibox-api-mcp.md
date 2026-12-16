@@ -338,6 +338,16 @@ Every item below was searched for in the MCP source, CLI source, slice4
 routes/controllers/middleware, internal handoffs, and the public pages listed
 in §10, and not found (or found only as noted). Phrased as exact questions:
 
+**User answers (2026-12-16, Tim):** Q2 — unknown ("keine Ahnung"); IdP
+health to be re-checked. Q3/Q4 — the GPU-job surface at the end is Modal /
+Fluence.AI / RunPod, all behind the respawn API acting as router inside
+Bidibox; Bidibox itself is scheduled to be finished being built over the
+weekend of 2026-12-19/20. Until that build completes, the live 404 on the
+serverless invoke path and the absent GPU endpoint stand as documented
+below. Q6 was explained to the user in plain terms on 2026-12-16 (how large
+binary output gets out of a sandbox); the answer is still open and tied to
+Q5's transfer-store question.
+
 - **Q1 (live tool confirmation):** After OAuth login, does live `tools/list`
   on `https://mcp.bidibox.rcentry.pro/mcp` return exactly the 16 tools in §4
   (and `serverInfo` `@bidibox/mcp-server` 2.0.0)? — cannot be fetched
@@ -347,6 +357,7 @@ in §10, and not found (or found only as noted). Phrased as exact questions:
   `/.well-known/openid-configuration`). Is the IdP up, and is
   `/.well-known/oauth-authorization-server` serving JSON with `jwks_uri`
   (required by the verifier in `oauth.mjs:176-184`) right now?
+  — User (2026-12-16): unknown; re-check after the weekend build.
 - **Q3 (serverless invoke):** MCP `manage_serverless` invoke/list/deploy/
   delete target `/v1/serverless/functions*`, which returns 404 live, while
   REST owns `/v1/serverless*` with no invoke route. Is fixing the MCP paths
@@ -356,6 +367,10 @@ in §10, and not found (or found only as noted). Phrased as exact questions:
   include Modal/RunPod, but no GPU submit/status endpoint or MCP tool was
   found. What is the actual GPU-job surface — endpoint, tool, price per
   unit, runtime limits?
+  — User (2026-12-16): backends are Modal / Fluence.AI / RunPod behind the
+  respawn API router inside Bidibox; Bidibox build completion targeted for
+  the weekend of 2026-12-19/20. Concrete endpoint/tool names still to be
+  confirmed against that finished build (this also covers Q3's fix).
 - **Q5 (artifact → sandbox):** `upload_artifact` stores in the MCP transfer
   store, `sandbox_files` writes sandbox FS directly. Is there a supported
   way to get a >5 MiB stored/R2 artifact into a sandbox (tool, shared
@@ -365,6 +380,11 @@ in §10, and not found (or found only as noted). Phrased as exact questions:
 - **Q6 (binary outputs >5 MiB):** How does binary media produced inside a
   sandbox reach the client today (presigned upload from inside the sandbox?
   size ceilings)? `sandbox_exec` stdout is text ≤1 MiB.
+  (Plain terms: the render finishes inside the cloud VM as a binary file,
+  e.g. a 50 MB MP4. The exec tool only returns text (≤1 MiB), so the video
+  cannot come back that way — which transfer path (download-HTTP tools,
+  presigned URLs, R2 store) is the supported way out, and what are its size
+  ceilings? Answer still open; tied to Q5.)
 - **Q7 (token lifecycle):** For MCP harnesses (Claude Code/Codex/OpenCode/
   agy): is interactive OAuth per harness the supported path, or is a
   static `BIDIBOX_API_TOKEN` Bearer expected to be refreshed manually?
