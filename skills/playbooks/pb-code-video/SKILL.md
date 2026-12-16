@@ -32,7 +32,8 @@ The single entry point for making, creating, generating, editing or animating a 
 2. Handoff - If creative direction is new, invoke `creative-direction`. If engine and motion tokens are needed, invoke `bdbdesignpro`.
 3. Plan - Create a shot plan format: shot, duration, purpose, source, on-screen copy, motion, transition, audio, acceptance check.
 4. Budget - State constraints on render time or generation cost before generation.
-5. Route - Select the appropriate route based on this decision table:
+5. Brand, template and design source - Confirm the brand file (or default brand), template or one-off, and the single recorded design source for this project before routing. See [references/brands-and-templates.md](references/brands-and-templates.md).
+6. Route - Select the appropriate route based on this decision table:
    | Task / source | Route |
    |---|---|
    | HTML/CSS motion, titles, typography, designed scenes | Hyperframes (`brag` for a project-folder launch film) |
@@ -42,9 +43,9 @@ The single entry point for making, creating, generating, editing or animating a 
    | AI-generated shots from a photo or prompt | Creator Extension `content-studio` (Higgsfield if configured, else local) |
    | Unclear source or two engines named | ask one short question, then record the route |
    Write `WAITING FOR GO: route` and stop for approval.
-6. Execute - Execute the chosen route.
-7. Review Gates - Perform a rough review first to check layout and timing, followed by a final review for polish.
-8. Execution record - End the run with a line starting with "Loaded skills: " followed by exact names of loaded skills and misses. Also record the chosen engine, why it was chosen, output paths, and review status.
+7. Execute - Execute the chosen route.
+8. Review Gates - Perform a rough review first to check layout and timing, followed by a final review for polish.
+9. Execution record - End the run with a line starting with "Loaded skills: " followed by exact names of loaded skills and misses. Also record the chosen engine, why it was chosen, output paths, and review status.
 
 Rules
 - Write in ASD-STE100 Simplified Technical English: short sentences, active voice, one instruction per sentence.
