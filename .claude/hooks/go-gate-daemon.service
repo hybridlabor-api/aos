@@ -1,0 +1,26 @@
+[Unit]
+Description=Go-Gate Daemon — HTTP Gate for all Harnesses
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+ExecStart=__AOS_NODE__ __AOS_HOME__/.claude/hooks/go-gate-daemon.mjs
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+Environment=NODE_ENV=production
+
+# Security. The daemon persists its port to ~/.aos/go-gate-port.json, so the
+# .aos dir must stay writable even with the home read-only: ReadWritePaths
+# re-opens exactly that one directory.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=__AOS_HOME__/.aos
+RestrictAddressFamilies=AF_INET AF_INET6
+
+[Install]
+WantedBy=default.target

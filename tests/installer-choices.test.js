@@ -162,3 +162,27 @@ test('askUpdatesOnce: wizard marker suppresses the question', async () => {
     await profile.askUpdatesOnce({ home, ui: { select: async () => { calls++; return 'auto'; } } });
     assert.strictEqual(calls, 0);
 });
+
+test('updates modes: notify and off selections are accepted and persisted (auto already covered above)', async () => {
+    // resolveUpdateMode passes the interactive choice through for every mode, not just auto.
+    for (const mode of ['notify', 'off']) {
+        const chosen = await profile.resolveUpdateMode({
+            currentSetting: undefined,
+            interactive: true,
+            selectFn: async () => mode,
+        });
+        assert.strictEqual(chosen, mode, `interactive "${mode}" selection must be returned`);
+    }
+    // askUpdatesOnce persists a notify/off pick with the asked-once marker, like auto.
+    for (const mode of ['notify', 'off']) {
+        const home = tmp();
+        fs.mkdirSync(path.join(home, '.aos'), { recursive: true });
+        fs.writeFileSync(path.join(home, '.aos', 'v5-settings.json'), JSON.stringify({ updates: 'auto' }));
+        const ui = { select: async () => mode };
+        assert.strictEqual(await profile.askUpdatesOnce({ home, ui }), mode);
+        const st = profile.readSettings(home, () => {});
+        assert.strictEqual(st.updates, mode, `"${mode}" pick must be persisted`);
+        assert.strictEqual(st.updatesAsked, true);
+        assert.strictEqual(await profile.askUpdatesOnce({ home, ui }), null, 'persisted pick must not be asked again');
+    }
+});

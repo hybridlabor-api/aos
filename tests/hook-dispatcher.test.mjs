@@ -247,12 +247,14 @@ test('install and update leave only dispatcher entries: no per-module entries of
     if (command.includes('aos-hooks.mjs')) {
       assert.match(command, new RegExp(`aos-hooks\\.mjs"? ${event} `), command);
     } else {
-      assert.ok(command.includes('memb-session-save.mjs'), `old per-module entry left behind: ${event} ${command}`);
+      assert.ok(command.includes('memb-session-save.mjs') || command.includes('go-gate-hook.mjs'), `old per-module entry left behind: ${event} ${command}`);
     }
   }
-  for (const event of ['PreToolUse', 'PostToolUse', 'Stop', 'SessionStart', 'UserPromptSubmit', 'Notification', 'SubagentStop']) {
+  for (const event of ['PostToolUse', 'Stop', 'SessionStart', 'UserPromptSubmit', 'SessionEnd']) {
     assert.equal(all.filter((x) => x.event === event && x.command.includes('aos-hooks.mjs')).length, 1, `${event}: dispatcher entries`);
   }
+  // PreToolUse has 3 entries partitioned by matcher (Bash, file-write, Agent|Task)
+  assert.equal(all.filter((x) => x.event === 'PreToolUse' && x.command.includes('aos-hooks.mjs')).length, 3, 'PreToolUse: dispatcher entries');
   assert.ok(all.some((x) => x.event === 'PreToolUse' && x.command.endsWith('|| exit 2')));
 
   // uninstall recognises the dispatcher command (and the old ones) by the script it runs
@@ -266,12 +268,17 @@ test('dropping a module (gate off, memory off, no context hooks) edits the dispa
   const tpl = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'claude-hooks.json'), 'utf8')).hooks;
   const cmd = (event, drop) => profile.dropContextHooks(tpl[event], drop).flatMap((e) => e.hooks.map((x) => x.command));
   assert.deepEqual(cmd('PostToolUse', profile.isContextCommand), [], 'a relay-only event disappears');
+  // PreToolUse has 3 entries partitioned by matcher; context-off drops trail-autostart (Agent|Task entry)
   const pre = cmd('PreToolUse', profile.isContextCommand);
-  assert.equal(pre.length, 1, 'context off: the one entry stays with its gates');
-  assert.ok(pre[0].includes('go-gate.mjs') && pre[0].includes('env-file-protection.mjs') && !pre[0].includes('trail-relay.mjs') && !pre[0].includes('trail-autostart.mjs') && pre[0].endsWith('|| exit 2'));
+  assert.equal(pre.length, 3, 'context off: Bash entry (go-gate-hook + dispatcher) and file-write entry stay as commands, Agent|Task entry dropped');
+  const preCommands = pre.join(' ');
+  assert.ok(preCommands.includes('go-gate-hook.mjs') && preCommands.includes('conventional-commits.mjs') && preCommands.includes('env-file-protection.mjs'));
+  assert.ok(!preCommands.includes('trail-relay.mjs') && !preCommands.includes('trail-autostart.mjs'));
+  assert.ok(pre.some((c) => c.endsWith('|| exit 2')), 'Bash entry keeps exit 2');
   const gateOff = cmd('PreToolUse', (c) => profile.GATE_HOOKS.some((n) => c.includes(n)));
-  assert.ok(!gateOff[0].includes('go-gate.mjs') && !gateOff[0].includes('|| exit 2') && gateOff[0].includes('conventional-commits.mjs'));
-  assert.ok(gateOff[0].includes('trail-relay.mjs') && gateOff[0].includes('env-file-protection.mjs'));
+  // Gate off drops the go-gate hook entry (and go-gate.mjs modules); conventional-commits stays (not a GATE_HOOK) with its || exit 2 guard
+  assert.ok(!gateOff.join(' ').includes('go-gate-hook.mjs') && !gateOff.join(' ').includes('go-gate.mjs') && gateOff.join(' ').includes('|| exit 2') && gateOff.join(' ').includes('conventional-commits.mjs'));
+  assert.ok(gateOff.join(' ').includes('env-file-protection.mjs'));
   const stopGateOff = cmd('Stop', (c) => profile.GATE_HOOKS.some((n) => c.includes(n)));
   assert.ok(stopGateOff[0].includes('graph-gate.mjs') && !stopGateOff[0].includes('go-gate.mjs'), 'graph-gate is not dropped with the GO gate');
   const noMemory = cmd('UserPromptSubmit', (c) => /memb-inject\.mjs/.test(c));

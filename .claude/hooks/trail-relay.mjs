@@ -7,7 +7,7 @@
 // aos-hooks.mjs calls hook() in-process: no detached worker, one bounded POST per running map.
 
 import { spawn } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,9 +21,14 @@ const alive = (pid) => {
 };
 
 // Ports of the maps that announced themselves and still run. [] when the file is missing or unreadable.
+// Fast pre-check: if endpoints.json doesn't exist, return [] immediately without parsing.
 export function announcedPorts(env = process.env) {
   try {
-    const file = path.join(env.HOME || os.homedir(), '.aos', 'endpoints.json');
+    const home = env.HOME || os.homedir();
+    const file = path.join(home, '.aos', 'endpoints.json');
+    // Quick existence check before reading/parsing
+    const st = statSync(file);
+    if (!st.isFile() || st.size === 0) return [];
     const list = JSON.parse(readFileSync(file, 'utf8'))?.agenttrail;
     return (Array.isArray(list) ? list : []).filter((m) => m && Number.isInteger(m.port) && alive(m.pid)).map((m) => m.port);
   } catch { return []; }

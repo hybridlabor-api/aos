@@ -63,6 +63,9 @@ if (process.argv.includes('--resources')) {
 
 const h = (...p) => path.join(HOME, ...p);
 const hc = (...p) => path.join(claudeConfigDir(HOME), ...p);
+// Captured before any check runs: a later check may create ~/.claude as a side effect,
+// and "Claude not installed" must describe the machine as the doctor found it.
+const CLAUDE_DIR_EXISTED_AT_START = existsSync(claudeConfigDir(HOME));
 const tilde = (p) => (p || '').replace(HOME, '~');
 const readJson = (p) => { try { return JSON.parse(readFileSync(p, 'utf8').replace(/^﻿/, '')); } catch { return null; } };
 
@@ -381,7 +384,7 @@ function checkHooks() {
     return m ? Number(m[1]) : null;
   };
 
-  for (const file of ['aos-hooks.mjs', 'go-gate.mjs', 'graph-gate.mjs', 'memb-inject.mjs'].filter((f) => !(gateOff && f === 'go-gate.mjs'))) {
+  for (const file of ['aos-hooks.mjs', 'go-gate.mjs', 'go-gate-hook.mjs', 'graph-gate.mjs', 'memb-inject.mjs'].filter((f) => !(gateOff && (f === 'go-gate.mjs' || f === 'go-gate-hook.mjs')))) {
     const p = path.join(claudeHooksDir, file);
     if (!existsSync(p)) {
       add('hooks', file, false, 'missing from ~/.claude/hooks',
@@ -402,7 +405,7 @@ function checkHooks() {
   // Claude settings.json wiring
   const claudeSettings = readJson(hc('settings.json'));
   const wired = JSON.stringify(claudeSettings?.hooks || {});
-  const claudeWiredOk = (gateOff || wired.includes('go-gate.mjs')) && wired.includes('memb-inject.mjs');
+  const claudeWiredOk = (gateOff || wired.includes('go-gate.mjs') || wired.includes('go-gate-hook.mjs')) && wired.includes('memb-inject.mjs');
   add('hooks', 'Claude settings.json wired', claudeWiredOk,
     claudeWiredOk ? 'PreToolUse & UserPromptSubmit registered' : 'Hooks not fully registered in ~/.claude/settings.json',
     'Run the AOS installer to wire hooks in settings.json.');
@@ -544,16 +547,35 @@ async function checkA2aMatrix() {
   // Where the hook and the OpenCode plugin find lib/a2a-inbox.mjs: ../../lib, else ~/.agents/lib.
   const inboxLib = firstExisting([h('.agents', 'lib', 'a2a-inbox.mjs'), path.join(hc('hooks'), '..', '..', 'lib', 'a2a-inbox.mjs')]);
 
-  // Claude Code: drain + stop hooks wired in settings.json, and the lib they import resolvable.
+  // Claude Code: A2A is on-demand since c88a7b1f — a2a-inbox.mjs is NOT wired per-turn in
+  // Stop/UserPromptSubmit any more (/a2a starts the sidecar explicitly). What the new
+  // contract still guarantees, and what this row verifies: a2a-session.mjs registered in
+  // SessionStart and shipped in the hooks dir, lib/a2a-inbox.mjs resolvable (the sidecar,
+  // plugin and monitor import it), and the on-demand surface present next to this doctor
+  // (bin/a2a-on-demand.mjs — copied to ~/.agents/bin by the installer — plus the
+  // bdb-aos-a2a-on-demand skill in a harness skills dir or shipped with the package).
   const claudeSettings = readJson(hc('settings.json'));
-  const claudeWired = JSON.stringify(claudeSettings?.hooks || {}).includes('a2a-inbox.mjs');
-  const claudeOk = claudeWired && !!inboxLib;
+  const sessionWired = JSON.stringify(claudeSettings?.hooks?.SessionStart || []).includes('a2a-session.mjs');
   const sidecarShipped = existsSync(hc('hooks', 'a2a-session.mjs'));
+  const pkgRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const onDemandBin = firstExisting([
+    path.join(path.dirname(fileURLToPath(import.meta.url)), 'a2a-on-demand.mjs'),
+    h('.agents', 'bin', 'a2a-on-demand.mjs'),
+  ]);
+  const onDemandSkill = firstExisting([
+    path.join(hc('skills'), 'bdb-aos-a2a-on-demand', 'SKILL.md'),
+    h('.agents', 'skills', 'bdb-aos-a2a-on-demand', 'SKILL.md'),
+    path.join(pkgRoot, 'skills', 'bdb-aos-a2a-on-demand', 'SKILL.md'),
+  ]);
+  const claudeOk = sessionWired && sidecarShipped && !!inboxLib && !!onDemandBin && !!onDemandSkill;
   add(area, 'A2A Claude Code', claudeOk,
-    !claudeWired ? 'a2a-inbox.mjs not wired in ~/.claude/settings.json'
-      : !inboxLib ? 'a2a-inbox.mjs wired, but lib/a2a-inbox.mjs is not under ~/.agents/lib (the hook would be a no-op)'
-        : `a2a-inbox.mjs drain + stop wired in ${tilde(hc('settings.json'))}`,
-    'Run the AOS installer to wire the A2A inbox hooks and ship the lib.', !existsSync(claudeConfigDir(HOME)));
+    !sessionWired ? 'a2a-session.mjs not wired in SessionStart of ~/.claude/settings.json (on-demand A2A needs the sidecar hook)'
+      : !sidecarShipped ? `a2a-session.mjs wired, but ${tilde(hc('hooks', 'a2a-session.mjs'))} is missing (the sidecar hook would not run)`
+        : !inboxLib ? 'a2a-session.mjs wired, but lib/a2a-inbox.mjs is not under ~/.agents/lib (the sidecar/plugin would be a no-op)'
+          : !onDemandBin ? 'bin/a2a-on-demand.mjs missing next to this doctor and under ~/.agents/bin (/a2a cannot start A2A)'
+            : !onDemandSkill ? 'bdb-aos-a2a-on-demand skill missing from every skills dir and the package (/a2a is not offered)'
+              : `on-demand A2A: a2a-session.mjs in SessionStart of ${tilde(hc('settings.json'))}, lib/a2a-inbox.mjs resolvable, a2a-on-demand.mjs + skill present (no per-turn a2a-inbox hooks, by design)`,
+    'Run the AOS installer to wire the A2A SessionStart sidecar hook, ship the lib, bin/a2a-on-demand.mjs and the bdb-aos-a2a-on-demand skill.', !CLAUDE_DIR_EXISTED_AT_START);
 
   // OpenCode: the plugin carries the sidecar init call and the inbox import.
   const ocDirs = [h('.config', 'opencode')];

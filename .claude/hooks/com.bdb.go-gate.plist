@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.bdb.go-gate</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>__AOS_NODE__</string>
+        <string>__AOS_HOME__/.claude/hooks/go-gate-daemon.mjs</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/tmp/go-gate-daemon.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/go-gate-daemon.err.log</string>
+    <key>WorkingDirectory</key>
+    <string>__AOS_HOME__</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>NODE_ENV</key>
+        <string>production</string>
+    </dict>
+</dict>
+</plist>

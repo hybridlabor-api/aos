@@ -15,7 +15,9 @@ const p = require('../lib/v5/profile');
 const menu = require('../lib/v5/menu');
 const installer = require('../installer.js');
 
-const GATE_NAMES = ['go-gate.mjs', 'go-token.mjs', 'go-grant.mjs'];
+const GATE_NAMES = ['go-gate.mjs', 'go-gate-hook.mjs', 'go-token.mjs', 'go-grant.mjs'];
+// Names actually wired as hook entries in the new daemon wiring (go-gate.mjs stays owned/dropped but is no longer a wired entry).
+const GATE_WIRED = ['go-gate-hook.mjs', 'go-token.mjs', 'go-grant.mjs'];
 const GRAPH_GATE = 'graph-gate.mjs';
 let n = 0;
 const mkHome = () => fs.mkdtempSync(path.join(root, `h${n++}-`));
@@ -35,7 +37,7 @@ test('validation: on/off kept, anything else is a problem and falls back to on',
     assert.strictEqual(p.resolve({ profileGiven: false, noHooks: false, without: [] }, {}).gateOn, true);
 });
 
-test('only the three GO gate hooks are switchable; graph-gate stays', () => {
+test('only the GO gate hooks are switchable; graph-gate stays', () => {
     assert.deepStrictEqual(p.GATE_HOOKS, GATE_NAMES);
     assert.ok(!p.GATE_HOOKS.includes('conventional-commits.mjs') && !p.GATE_HOOKS.includes('env-file-protection.mjs'));
     assert.ok(!p.GATE_HOOKS.includes(GRAPH_GATE) && p.ALWAYS_HOOKS.includes(GRAPH_GATE), 'graph-gate is independent of the GO gate');
@@ -110,7 +112,7 @@ test('Claude settings.json: gate hooks absent when off, present when on, others 
     installer.applyInstallOptions(home);
     installer.mergeBdbSettingsHooks(file);
     const on = cmds(JSON.parse(fs.readFileSync(file, 'utf8')));
-    for (const g of [...GATE_NAMES, GRAPH_GATE]) assert.ok(on.includes(g), `${g} must be registered again`);
+    for (const g of [...GATE_WIRED, GRAPH_GATE]) assert.ok(on.includes(g), `${g} must be registered again`);
 });
 
 test('Codex config.toml: go-gate stanza follows the setting, graph-gate stays', () => {
@@ -120,12 +122,12 @@ test('Codex config.toml: go-gate stanza follows the setting, graph-gate stays', 
     installer.applyInstallOptions(home);
     installer.mergeCodexTomlHooks(file);
     const offToml = fs.readFileSync(file, 'utf8');
-    assert.ok(!/go-gate\.mjs/.test(offToml), 'go-gate is not registered with the gate off');
+    assert.ok(!/go-gate(?:-hook)?\.mjs/.test(offToml), 'go-gate is not registered with the gate off');
     assert.match(offToml, /graph-gate\.mjs/, 'graph-gate stays registered with the gate off');
     p.writeSettings(home, { disabled: [], gate: 'on' });
     installer.applyInstallOptions(home);
     installer.mergeCodexTomlHooks(file);
-    assert.match(fs.readFileSync(file, 'utf8'), /go-gate\.mjs/);
+    assert.match(fs.readFileSync(file, 'utf8'), /go-gate-hook\.mjs/);
     assert.match(fs.readFileSync(file, 'utf8'), /graph-gate\.mjs/);
 });
 
@@ -225,7 +227,7 @@ test('TTY update: asking stores the answer in the gate setting', async () => {
     assert.ok(!installer.gateHoldKeys.has('claudecode'));
     installer.mergeBdbSettingsHooks(path.join(home2, '.claude', 'settings.json'));
     const on = cmds(JSON.parse(fs.readFileSync(path.join(home2, '.claude', 'settings.json'), 'utf8')));
-    for (const g of [...GATE_NAMES, GRAPH_GATE]) assert.ok(on.includes(g), `${g} is registered again`);
+    for (const g of [...GATE_WIRED, GRAPH_GATE]) assert.ok(on.includes(g), `${g} is registered again`);
 });
 
 test('gateMissing: graph-gate alone does not mask a removed go-gate', () => {

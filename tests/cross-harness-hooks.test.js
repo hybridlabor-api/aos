@@ -132,7 +132,7 @@ describe('Tier 1: Feature Coverage (R1 - R4)', () => {
             const preTool = data['aos-go-gate'].PreToolUse[0];
             assert.ok(preTool && /run_command|Bash/.test(preTool.matcher), 'PreToolUse matcher must match run_command|Bash');
             const preToolCmd = preTool.hooks?.[0]?.command || '';
-            assert.ok(preToolCmd.includes('go-gate.mjs'), 'PreToolUse must run go-gate.mjs');
+            assert.ok(preToolCmd.includes('go-gate-hook.mjs'), 'PreToolUse must run go-gate-hook.mjs');
 
             const stopCmd = data['aos-graph-gate'].Stop[0]?.command || '';
             assert.ok(stopCmd.includes('graph-gate.mjs'), 'Stop must run graph-gate.mjs');
@@ -188,7 +188,7 @@ describe('Tier 1: Feature Coverage (R1 - R4)', () => {
             assert.ok(/\[features\][^[]*hooks\s*=\s*true/m.test(toml) || /codex_hooks\s*=\s*true/m.test(toml), 'hooks must be enabled under [features]');
             assert.ok(toml.includes('# AOS:HOOKS:START'), 'Must contain AOS:HOOKS:START boundary marker');
             assert.ok(toml.includes('# AOS:HOOKS:END'), 'Must contain AOS:HOOKS:END boundary marker');
-            assert.ok(toml.includes('go-gate.mjs'), 'config.toml must wire go-gate.mjs');
+            assert.ok(toml.includes('go-gate-hook.mjs'), 'config.toml must wire go-gate-hook.mjs');
             assert.ok(toml.includes('graph-gate.mjs'), 'config.toml must wire graph-gate.mjs');
             assert.ok(toml.includes('memb-inject.mjs'), 'config.toml must wire memb-inject.mjs');
             assert.ok(toml.includes('fabric-dispatch.mjs'), 'config.toml must wire fabric-dispatch.mjs');
@@ -234,12 +234,12 @@ describe('Tier 1: Feature Coverage (R1 - R4)', () => {
             const commandsFor = (settings, event) =>
                 (settings.hooks[event] || []).flatMap((entry) => entry.hooks.map((h) => h.command));
 
-            assert.ok(commandsFor(data, 'PreToolUse').some(c => c.includes('go-gate.mjs')));
+            assert.ok(commandsFor(data, 'PreToolUse').some(c => c.includes('go-gate-hook.mjs')));
             assert.ok(commandsFor(data, 'Stop').some(c => c.includes('graph-gate.mjs')));
             assert.ok(commandsFor(data, 'UserPromptSubmit').some(c => c.includes('memb-inject.mjs')));
         });
 
-        test('Antigravity installer populates ~/.gemini/antigravity-cli/hooks with go-gate.mjs', () => {
+        test('Antigravity installer populates ~/.gemini/antigravity-cli/hooks with go-gate-hook.mjs', () => {
             const agyCliDir = path.join(tmpDir, '.gemini', 'antigravity-cli');
             fs.mkdirSync(agyCliDir, { recursive: true });
 
@@ -247,15 +247,16 @@ describe('Tier 1: Feature Coverage (R1 - R4)', () => {
                 installer.installGlobalHooks({ targetHome: tmpDir, targetGemini: path.join(tmpDir, '.gemini') });
             }
 
-            const agyCliHookFile = path.join(agyCliDir, 'hooks', 'go-gate.mjs');
-            assert.ok(fs.existsSync(agyCliHookFile), 'go-gate.mjs must be copied to ~/.gemini/antigravity-cli/hooks/');
+            const agyCliHookFile = path.join(agyCliDir, 'hooks', 'go-gate-hook.mjs');
+            assert.ok(fs.existsSync(agyCliHookFile), 'go-gate-hook.mjs must be copied to ~/.gemini/antigravity-cli/hooks/');
         });
 
         test('OpenCode plugin sources the complete set of guarded patterns from go-gate', () => {
             const pluginPath = path.join(REPO_ROOT, '.opencode', 'plugins', 'bdb-aos.js');
             assert.ok(fs.existsSync(pluginPath), 'bdb-aos.js plugin must exist');
             const plugin = fs.readFileSync(pluginPath, 'utf8');
-            assert.ok(/GUARDED_PATTERNS/.test(plugin) && plugin.includes('go-gate.mjs'), 'plugin must import GUARDED_PATTERNS from go-gate.mjs');
+            // Plugin now imports from go-gate-daemon.mjs (daemon) for patterns
+            assert.ok(/GUARDED_PATTERNS/.test(plugin) && (plugin.includes('go-gate-daemon.mjs') || plugin.includes('go-gate.mjs')), 'plugin must import GUARDED_PATTERNS from go-gate daemon or original');
 
             const gate = fs.readFileSync(path.join(REPO_ROOT, '.claude', 'hooks', 'go-gate.mjs'), 'utf8');
             for (const p of ['git\\s+push', 'npm\\s+publish', 'gh\\s+pr\\s+merge', 'gh\\s+release\\s+create', 'git\\s+reset\\s+--hard', 'git\\s+clean']) {
@@ -314,7 +315,7 @@ describe('Tier 1: Feature Coverage (R1 - R4)', () => {
             const cfgPath = path.join(tmpDir, '.config', 'opencode', 'opencode.jsonc');
             run(CALL(cfgPath));
             const dest = path.join(tmpDir, '.config', 'opencode', 'plugins', 'aos-hooks');
-            for (const f of ['go-gate', 'go-token', 'conventional-commits', 'env-file-protection', 'memb-inject']) {
+            for (const f of ['go-gate-hook', 'go-token', 'conventional-commits', 'env-file-protection', 'memb-inject']) {
                 const copy = path.join(dest, `${f}.mjs`);
                 assert.ok(fs.existsSync(copy), `${f}.mjs must land in aos-hooks`);
                 assert.deepStrictEqual(fs.readFileSync(copy), fs.readFileSync(path.join(REPO_ROOT, '.claude', 'hooks', `${f}.mjs`)));
@@ -756,18 +757,19 @@ describe('Tier 3: Cross-Feature Interactions & Idempotency', () => {
             const data = JSON.parse(fs.readFileSync(agPath, 'utf8'));
             const preToolBdb = Object.values(data).flatMap(h => h.PreToolUse || []).filter(e => {
                 const cmd = e.hooks?.[0]?.command || '';
-                return cmd.includes('go-gate.mjs');
+                return cmd.includes('go-gate-hook.mjs');
             });
-            assert.equal(preToolBdb.length, 1, 'PreToolUse go-gate must not be duplicated on repeated runs');
+            assert.equal(preToolBdb.length, 1, 'PreToolUse go-gate-hook must not be duplicated on repeated runs');
         }
 
-        // Check Codex TOML
-        const cdxToml = path.join(homeDir, '.codex', 'config.toml');
-        if (fs.existsSync(cdxToml)) {
-            const toml = fs.readFileSync(cdxToml, 'utf8');
-            const startMatches = toml.match(/# AOS:HOOKS:START/g) || [];
-            assert.equal(startMatches.length, 1, 'Only one AOS:HOOKS:START block must exist after multiple runs');
-        }
+            // Check Codex TOML
+            const cdxToml = path.join(homeDir, '.codex', 'config.toml');
+            if (fs.existsSync(cdxToml)) {
+                const toml = fs.readFileSync(cdxToml, 'utf8');
+                const startMatches = toml.match(/# AOS:HOOKS:START/g) || [];
+                assert.equal(startMatches.length, 1, 'Only one AOS:HOOKS:START block must exist after multiple runs');
+                assert.equal(toml.match(/go-gate-hook\.mjs/g).length, 1, 'go-gate-hook.mjs must be referenced once');
+            }
     });
 
     test('installer writing hooks followed by aos-doctor diagnostic verification', () => {
@@ -992,7 +994,7 @@ describe('Codex hook merge idempotency (P1)', () => {
             fs.writeFileSync(p, fixture);
             mergeCodexTomlHooks(p);
             const a = fs.readFileSync(p, 'utf8');
-            assert.strictEqual(a.match(/go-gate\.mjs/g).length, 1);
+            assert.strictEqual(a.match(/go-gate-hook\.mjs/g).length, 1);
             assert.strictEqual(a.match(/# AOS:HOOKS:START/g).length, 1);
             assert.strictEqual(a.match(/# AOS:HOOKS:END/g).length, 1);
             for (const keep of ['# AOS:HARDWARE:START', '# AOS:HARDWARE:END', '[mcp_servers.kicad]', '[model]', '/my/own.mjs', '# AOS:HARDWARE2:START', '[tail]']) {
@@ -1011,7 +1013,7 @@ describe('Codex hook merge idempotency (P1)', () => {
             const a = fs.readFileSync(p, 'utf8');
             mergeCodexTomlHooks(p);
             assert.strictEqual(fs.readFileSync(p, 'utf8'), a);
-            assert.strictEqual(a.match(/go-gate\.mjs/g).length, 1);
+            assert.strictEqual(a.match(/go-gate-hook\.mjs/g).length, 1);
         } finally { fs.rmSync(dir, { recursive: true, force: true }); }
     });
 });

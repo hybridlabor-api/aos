@@ -27,7 +27,7 @@ describe('mergeBdbSettingsHooks', () => {
         mergeBdbSettingsHooks(p);
         const s = readSettings(p);
 
-        assert.ok(commandsFor(s, 'PreToolUse').some((c) => c.includes('go-gate.mjs')));
+        assert.ok(commandsFor(s, 'PreToolUse').some((c) => c.includes('go-gate-hook.mjs')));
         assert.ok(commandsFor(s, 'Stop').some((c) => c.includes('graph-gate.mjs')));
         assert.ok(commandsFor(s, 'UserPromptSubmit').some((c) => c.includes('memb-inject.mjs')));
         assert.ok(commandsFor(s, 'UserPromptSubmit').some((c) => c.includes('go-token.mjs')));
@@ -76,7 +76,7 @@ describe('mergeBdbSettingsHooks', () => {
         const memb = commandsFor(s, 'UserPromptSubmit').find((c) => c.includes('memb-inject.mjs'));
         assert.ok(memb.includes('${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs'), `expected the project-anchored dispatcher, got: ${memb}`);
 
-        const gate = commandsFor(s, 'PreToolUse').find((c) => c.includes('go-gate.mjs'));
+        const gate = commandsFor(s, 'PreToolUse').find((c) => c.includes('go-gate-hook.mjs'));
         assert.ok(gate.includes('${CLAUDE_PROJECT_DIR}'), 'gates stay project-local');
 
         const save = commandsFor(s, 'SessionEnd').find((c) => c.includes('memb-session-save.mjs'));
@@ -113,7 +113,7 @@ describe('mergeBdbSettingsHooks', () => {
             assert.ok(h.timeout > 0, `hook ${h.command} timeout must be > 0`);
         }
 
-        const checkedScripts = ['go-gate.mjs', 'go-token.mjs', 'go-grant.mjs', 'graph-gate.mjs', 'a2a-inbox.mjs', 'memb-inject.mjs'];
+        const checkedScripts = ['go-gate-hook.mjs', 'go-token.mjs', 'go-grant.mjs', 'graph-gate.mjs', 'a2a-session.mjs', 'memb-inject.mjs'];
         for (const script of checkedScripts) {
             const matches = allHooks.filter((h) => h.command.includes(script));
             assert.ok(matches.length > 0, `expected at least one entry for ${script}`);
@@ -143,12 +143,12 @@ describe('installGlobalHooks (Quick Update delivery path)', () => {
     test('delivers every hook script into a fresh $HOME and wires them', () => {
         run();
 
-        for (const f of ['aos-hooks.mjs', 'go-gate.mjs', 'go-token.mjs', 'graph-gate.mjs', 'memb-inject.mjs']) {
+        for (const f of ['aos-hooks.mjs', 'go-gate.mjs', 'go-gate-hook.mjs', 'go-gate-daemon.mjs', 'go-token.mjs', 'graph-gate.mjs', 'memb-inject.mjs']) {
             assert.ok(fs.existsSync(path.join(home, '.claude', 'hooks', f)), `${f} not delivered`);
         }
         const s = readSettings(path.join(home, '.claude', 'settings.json'));
         assert.ok(commandsFor(s, 'UserPromptSubmit').some((c) => c.includes('memb-inject.mjs')));
-        assert.ok(commandsFor(s, 'PreToolUse').some((c) => c.includes('go-gate.mjs')));
+        assert.ok(commandsFor(s, 'PreToolUse').some((c) => c.includes('go-gate-hook.mjs')));
     });
 
     // The regression this whole change exists for: Quick Update refreshed
@@ -311,7 +311,7 @@ describe('hook install/uninstall round trip (P1)', () => {
                 i.installGlobalHooks();
                 i.flushSessionManifest();`], { env, stdio: 'ignore' });
 
-            const hookFiles = ['go-gate.mjs', 'graph-gate.mjs', 'memb-inject.mjs', 'trail-relay.mjs', 'conventional-commits.mjs', 'env-file-protection.mjs'];
+            const hookFiles = ['go-gate.mjs', 'go-gate-hook.mjs', 'go-gate-daemon.mjs', 'graph-gate.mjs', 'memb-inject.mjs', 'trail-relay.mjs', 'conventional-commits.mjs', 'env-file-protection.mjs'];
             for (const f of hookFiles) assert.ok(fs.existsSync(path.join(claude, 'hooks', f)), `install missing ${f}`);
 
             execFileSync(process.execPath, [path.join(REPO, 'bin', 'aos-uninstall.mjs'), '--yes'], { env, stdio: 'ignore' });
