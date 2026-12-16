@@ -152,7 +152,7 @@ for (const [label, rel, opts] of [
         installer.mergeAntigravityHooks(p, { ...opts, selfCheck: isOk });
         const cmds = commandsOf(p);
         assert.ok(cmds.includes('./mine.sh'), 'foreign hook survives');
-        assert.ok(cmds.includes('node hooks/go-gate.mjs'));
+        assert.ok(cmds.includes('node hooks/go-gate-hook.mjs'));
         assert.ok(cmds.includes('node hooks/trail-relay.mjs --agent agy --event PreToolUse || exit 0'));
         for (const c of cmds) assert.ok(!c.includes('"') && !c.includes('C:'), c);
         assert.strictEqual(cmds.filter((c) => c.includes('graph-gate')).length, 1);
@@ -186,7 +186,7 @@ test('Claude project-local settings use ${CLAUDE_PROJECT_DIR} and replace old no
     installer.mergeBdbSettingsHooks(p, { projectLocal: true });
     const cmds = Object.values(JSON.parse(fs.readFileSync(p, 'utf8')).hooks).flat().flatMap((e) => e.hooks.map((h) => h.command));
     assert.ok(cmds.includes(mine.command));
-    const gateCmds = cmds.filter((c) => c.includes('go-gate.mjs'));
+    const gateCmds = cmds.filter((c) => c.includes('go-gate-hook.mjs'));
     assert.strictEqual(gateCmds.length, 1);
     assert.ok(gateCmds[0].includes('${CLAUDE_PROJECT_DIR}/.claude/hooks/'), gateCmds[0]);
     assert.ok(!cmds.some((c) => /\$CLAUDE_PROJECT_DIR/.test(c)), 'no no-brace form remains');

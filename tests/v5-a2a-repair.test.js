@@ -17,10 +17,17 @@ const envFor = (home) => {
   return env;
 };
 
+// On-demand contract (c88a7b1f): a2a-inbox.mjs is no longer wired per-turn; the
+// SessionStart sidecar hook (a2a-session.mjs) is the guaranteed Claude wiring.
 const a2aHooks = () => ({
+  SessionStart: [{ hooks: [{ type: 'command', command: 'node "$HOME/.claude/hooks/aos-hooks.mjs" SessionStart a2a-session.mjs' }] }],
   UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'node "$HOME/.claude/hooks/a2a-inbox.mjs" drain' }] }],
   Stop: [{ hooks: [{ type: 'command', command: 'node "$HOME/.claude/hooks/a2a-inbox.mjs" stop' }] }],
 });
+const shipClaudeA2a = (home) => {
+  fs.mkdirSync(path.join(home, '.claude', 'hooks'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.claude', 'hooks', 'a2a-session.mjs'), '// stub\n');
+};
 
 function doctorRows(home) {
   const r = spawnSync(process.execPath, [path.join(REPO, 'bin', 'aos-doctor.mjs'), '--json'], { env: envFor(home), encoding: 'utf8', timeout: 120000 });
@@ -29,7 +36,7 @@ function doctorRows(home) {
   return JSON.parse(r.stdout.slice(start)).results.filter((x) => x.area === 'a2a');
 }
 
-test('m3: with Claude installed and the A2A hooks missing, the doctor row is a hard failure, not a warning', () => {
+test('m3: with Claude installed and the on-demand A2A wiring missing, the doctor row is a hard failure, not a warning', () => {
   const home = tempHome();
   fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
   fs.writeFileSync(path.join(home, '.claude', 'settings.json'), JSON.stringify({ hooks: {} }));
@@ -37,11 +44,13 @@ test('m3: with Claude installed and the A2A hooks missing, the doctor row is a h
   assert.ok(row, 'row present');
   assert.equal(row.ok, false);
   assert.equal(row.warningOnly, false);
+  assert.match(row.detail, /a2a-session\.mjs not wired in SessionStart/);
 });
 
-test('m3: hooks wired but lib/a2a-inbox.mjs not resolvable is also a hard failure', () => {
+test('m3: SessionStart wired but lib/a2a-inbox.mjs not resolvable is also a hard failure', () => {
   const home = tempHome();
   fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
+  shipClaudeA2a(home);
   fs.writeFileSync(path.join(home, '.claude', 'settings.json'), JSON.stringify({ hooks: a2aHooks() }));
   const row = doctorRows(home).find((x) => x.name === 'A2A Claude Code');
   assert.equal(row.ok, false);
@@ -49,18 +58,22 @@ test('m3: hooks wired but lib/a2a-inbox.mjs not resolvable is also a hard failur
   assert.match(row.detail, /lib\/a2a-inbox\.mjs/);
 });
 
-test('m3: hooks wired and lib present passes; without any Claude install the row stays a warning', () => {
+test('m3: on-demand wiring (SessionStart sidecar + lib) passes without per-turn a2a-inbox hooks; without any Claude install the row stays a warning', () => {
   const home = tempHome();
   fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
   fs.mkdirSync(path.join(home, '.agents', 'lib'), { recursive: true });
-  fs.writeFileSync(path.join(home, '.claude', 'settings.json'), JSON.stringify({ hooks: a2aHooks() }));
+  shipClaudeA2a(home);
+  // No a2a-inbox in Stop/UserPromptSubmit: that is the on-demand design, not a failure.
+  fs.writeFileSync(path.join(home, '.claude', 'settings.json'),
+    JSON.stringify({ hooks: { SessionStart: a2aHooks().SessionStart } }));
   fs.writeFileSync(path.join(home, '.agents', 'lib', 'a2a-inbox.mjs'), '// stub\n');
-  assert.equal(doctorRows(home).find((x) => x.name === 'A2A Claude Code').ok, true);
+  const row = doctorRows(home).find((x) => x.name === 'A2A Claude Code');
+  assert.equal(row.ok, true, row.detail);
 
   const bare = tempHome();
-  const row = doctorRows(bare).find((x) => x.name === 'A2A Claude Code');
-  assert.equal(row.ok, false);
-  assert.equal(row.warningOnly, true);
+  const bareRow = doctorRows(bare).find((x) => x.name === 'A2A Claude Code');
+  assert.equal(bareRow.ok, false);
+  assert.equal(bareRow.warningOnly, true);
 });
 
 test('B1/M5: the real uninstall path strips the A2A hooks from settings.json and the recorded lib copies, keeping foreign hooks', { skip: SANDBOX_SKIP }, () => {

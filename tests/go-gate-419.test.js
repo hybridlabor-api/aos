@@ -61,7 +61,7 @@ const SH = (() => {
 })();
 describe('S5-3: the gate hook fails closed', () => {
     const settings = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'config', 'claude-hooks.json'), 'utf8'));
-    const gateCmd = settings.hooks.PreToolUse.flatMap((e) => e.hooks).map((h) => h.command).find((c) => c.includes('go-gate.mjs'));
+    const gateCmd = settings.hooks.PreToolUse.flatMap((e) => e.hooks).map((h) => h.command).find((c) => c.includes('go-gate-hook.mjs'));
 
     test('the wired command turns any node failure into exit 2', { skip: !SH && 'no sh found (Git for Windows: add Git/usr/bin to PATH)' }, () => {
         assert.ok(gateCmd.endsWith('|| exit 2'), gateCmd);
@@ -69,7 +69,7 @@ describe('S5-3: the gate hook fails closed', () => {
         assert.equal(r.status, 2, 'a missing interpreter must block, not pass');
     });
     test('S5-8: trail-relay hooks get 3 s and the relay exits itself before that; the gate keeps no timeout', () => {
-        const relay = settings.hooks.PreToolUse.concat(settings.hooks.Stop).flatMap((e) => e.hooks).filter((h) => h.command.includes('trail-relay.mjs'));
+        const relay = settings.hooks.PreToolUse.concat(settings.hooks.Stop).concat(settings.hooks.PostToolUse || []).flatMap((e) => e.hooks).filter((h) => h.command.includes('trail-relay.mjs'));
         assert.ok(relay.length > 0);
         for (const h of relay) assert.ok(h.timeout >= 3, h.command);
         const src = fs.readFileSync(path.join(path.dirname(GATE), 'trail-relay.mjs'), 'utf8');

@@ -158,12 +158,13 @@ function keptPaths(home) {
 const AGENTS = [
   'com.bdb.memb.webui', 'com.bdb.synapse', 'com.bdb.openwiki.daemon',
   'com.bdb.ao.daemon', 'com.bdb.agent-workspace', 'com.hybridlabor.bdb-remote', 'com.bdb.plan-canvas',
-  'com.bdb.memb.ingest',
+  'com.bdb.memb.ingest', 'com.bdb.go-gate',
 ];
 // Linux: the systemd user units the installer writes for the same services.
 const LINUX_UNITS = [
   'com.bdb.memb.webui.service', 'com.bdb.synapse.service', 'com.bdb.openwiki-visualize.service', 'com.bdb.plan-canvas.service',
   'openwiki-daemon.timer', 'openwiki-daemon.service', 'com.bdb.memb.ingest.timer', 'com.bdb.memb.ingest.service',
+  'go-gate-daemon.service',
 ];
 // Windows: the installer starts these through a hidden .vbs in the user's
 // Startup folder that runs a .bat (names and dirs as written by installer.js).

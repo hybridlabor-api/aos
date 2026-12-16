@@ -46,17 +46,21 @@ async function runA2a(args) {
   });
 }
 
-async function startA2a(mode = 'live', threadId = null) {
+async function startA2a(mode = 'live', threadId = null, headless = false) {
   const state = loadState();
   if (state.running) {
     console.log(`A2A already running as ${state.peerName} (${state.mode})`);
     return;
   }
 
-  console.log(`Starting A2A sidecar in ${mode} mode...`);
+  const effectiveMode = headless ? 'spawn' : mode;
+  console.log(`Starting A2A sidecar in ${effectiveMode} mode${headless ? ' (headless)' : ''}...`);
   
   const sessionId = getSessionId();
-  const args = ['--harness', 'claude', '--mode', mode];
+  const args = ['--harness', 'claude', '--mode', effectiveMode];
+  if (headless) {
+    args.push('--background');
+  }
   if (mode === 'codex' && threadId) {
     args.push('--thread', threadId);
   }
@@ -73,8 +77,8 @@ async function startA2a(mode = 'live', threadId = null) {
     const peerName = await runA2a(['status', '--json']);
     const parsed = JSON.parse(peerName);
     
-    saveState({ running: true, peerName: parsed.peerName || parsed.name, mode, threadId, sessionId });
-    console.log(`A2A started as ${parsed.peerName || parsed.name} (${mode} mode)`);
+    saveState({ running: true, peerName: parsed.peerName || parsed.name, mode: effectiveMode, threadId, sessionId, headless });
+    console.log(`A2A started as ${parsed.peerName || parsed.name} (${effectiveMode} mode${headless ? ', headless' : ''})`);
   } catch (e) {
     console.error('Failed to start A2A:', e.message);
     process.exit(1);
@@ -147,7 +151,8 @@ async function main() {
     case 'start': {
       const mode = args.includes('--mode') ? args[args.indexOf('--mode') + 1] : 'live';
       const thread = args.includes('--thread') ? args[args.indexOf('--thread') + 1] : null;
-      await startA2a(mode, thread);
+      const headless = args.includes('--headless');
+      await startA2a(mode, thread, headless);
       break;
     }
     case 'stop':
@@ -174,7 +179,7 @@ async function main() {
     }
     default:
       console.log(`Usage: /a2a <start|stop|status|send|reply>`);
-      console.log(`  start [--mode live|codex] [--thread <id>]`);
+      console.log(`  start [--mode live|codex|spawn] [--thread <id>] [--headless]`);
       console.log(`  stop`);
       console.log(`  status`);
       console.log(`  send <peer> <task>`);

@@ -129,7 +129,7 @@ describe('opencode-verify', () => {
         assert.equal(r['aos-acp'].ok, false);
         assert.match(r['aos-acp'].detail, /missing/);
         put('.agents/bin/aos-acp.mjs');
-        for (const f of ['go-check.mjs', 'go-gate.mjs', 'guarded-patterns.json']) put(`.aos/bin/${f}`);
+        for (const f of ['go-check.mjs', 'go-gate.mjs', 'go-gate-hook.mjs', 'go-gate-daemon.mjs', 'gate-profile.mjs', 'guarded-patterns.json']) put(`.aos/bin/${f}`);
         r = byName(checkAcpAndGoCheck({ home, env: withBin }));
         assert.equal(r['aos-acp'].ok, true);
         assert.equal(r['go-check'].ok, true);

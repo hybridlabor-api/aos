@@ -309,7 +309,9 @@ async function multiselectWithBack(config) {
 }
 
 async function textWithBack(config) {
-    const v = pick(await text(config));
+    // Clack renders a submitted blank text prompt as `value || placeholder`; with no placeholder
+    // that printed the literal "undefined". Default both to '' so blank stays blank.
+    const v = pick(await text({ ...config, placeholder: config.placeholder ?? '', initialValue: config.initialValue ?? '' }));
     if ((v || '').trim() === '<') return BACK;
     return v;
 }
@@ -1090,7 +1092,7 @@ const keptUserEdits = [];
 // payload (used to identify files we recognise even before manifest entry).
 // A stale gate is a security defect, so these are never left behind as <file>.new: the old copy is moved
 // to <file>.bak and the shipped one installed.
-const GUARD_FILES = new Set(['aos-gate.mjs', 'gate-profile.mjs', 'go-gate.mjs']);
+const GUARD_FILES = new Set(['aos-gate.mjs', 'gate-profile.mjs', 'go-gate.mjs', 'go-gate-hook.mjs', 'go-gate-daemon.mjs']);
 // Runtime scripts nobody is meant to edit. A copy from an untagged pre-release matches no shipped hash and, without a
 // manifest entry, looked like a user edit (Windows: five .new files after every update); same replace-with-.bak rule.
 const RUNTIME_FILES = new Set(['fabric-dispatch.mjs', 'stop-module-processes.js']);
@@ -1699,7 +1701,7 @@ function harnessWiringProblems({ home = homeDir, keys = activeHarnessKeys() } = 
         if (!hasFiles(path.join(geminiHome, 'config', 'agents'))) problems.push('Antigravity has no AOS agents');
     }
     if (keys.has('codex') && fs.existsSync(path.join(home, '.codex'))) {
-        if (!/go-gate\.mjs|graph-gate\.mjs|conventional-commits\.mjs/.test(read(path.join(home, '.codex', 'config.toml')))) problems.push('Codex config.toml has no AOS hooks');
+        if (!/go-gate(?:-hook)?\.mjs|graph-gate\.mjs|conventional-commits\.mjs/.test(read(path.join(home, '.codex', 'config.toml')))) problems.push('Codex config.toml has no AOS hooks');
         if (!hasFiles(path.join(home, '.codex', 'agents'))) problems.push('Codex has no AOS agents');
     }
     return problems;
@@ -1716,7 +1718,7 @@ function gateMissingInHarnesses({ home = homeDir } = {}) {
         && !/aos-go-gate/.test(agyHooks)) missing.push('antigravity');
     const codexToml = read(path.join(home, '.codex', 'config.toml'));
     if (codexToml.includes('# AOS:HOOKS:START')
-        && !/go-gate\.mjs/.test(codexToml)) missing.push('codex');
+        && !/go-gate(?:-hook)?\.mjs/.test(codexToml)) missing.push('codex');
     return missing;
 }
 
@@ -2987,7 +2989,9 @@ async function promptCredentials(referenceMcpDir) {
             }
 
             const m = await textWithBack({
-                message: `Model name (free text; blank = the OpenWiki daemon's own default) (< = back):`
+                message: `Model name (free text; blank = the OpenWiki daemon's own default) (< = back):`,
+                placeholder: '',
+                initialValue: enteredModel || ''
             });
             if (m === BACK) { sub = 0; continue; }
             enteredModel = ((m || '') + '').trim();
@@ -2998,7 +3002,7 @@ async function promptCredentials(referenceMcpDir) {
         if (sub === 2) {
             if (d.provider !== "ollama") {
                 const existingKey = existingEnv[d.keyEnvName] || existingEnv['GEMINI_API_KEY'] || '';
-                const entered = await askSecret(d.keyEnvName, `${d.keyEnvName} for OpenWiki${existingKey ? ` (existing detected: ${maskApiKey(existingKey)}, leave blank to keep)` : ' (leave blank to skip)'} (< = back):`);
+                const entered = await askSecret(d.keyEnvName, `LLM API key for OpenWiki (${d.keyEnvName} for the selected provider${existingKey ? `; existing detected: ${maskApiKey(existingKey)}, leave blank to keep` : '; leave blank to skip OpenWiki'}) (< = back):`);
                 if (entered === BACK) { sub = 1; continue; }
                 apiKey = entered || existingKey;
             } else {
@@ -6859,6 +6863,9 @@ function installGlobalHooks({ targetHome = homeDir, targetGemini = geminiDir, ha
     // 5. Global CLI launcher binaries (aos-config, aos-dashboard, aos-uninstall)
     installGlobalBinaries();
 
+    // Install Go-Gate Daemon (replaces command-based go-gate with HTTP daemon)
+    installGoGateDaemon({ targetHome });
+
     // 6. Fixed-path GO check for AO and other non-hook callers
     installGoCheck({ targetHome });
 
@@ -6910,6 +6917,8 @@ function installGoCheck({ targetHome = homeDir } = {}) {
     const files = [
         [path.join(srcDir, 'bin', 'go-check.mjs'), 'go-check.mjs'],
         [path.join(srcDir, '.claude', 'hooks', 'go-gate.mjs'), 'go-gate.mjs'],
+        [path.join(srcDir, '.claude', 'hooks', 'go-gate-daemon.mjs'), 'go-gate-daemon.mjs'],
+        [path.join(srcDir, '.claude', 'hooks', 'go-gate-hook.mjs'), 'go-gate-hook.mjs'],
         [path.join(srcDir, '.claude', 'hooks', 'gate-profile.mjs'), 'gate-profile.mjs'],
         [path.join(srcDir, 'bin', 'guarded-patterns.json'), 'guarded-patterns.json'],
         [path.join(srcDir, 'mcps', 'mcsc', 'packages', 'core', 'src', 'trail.js'), 'trail.mjs'],
@@ -7112,6 +7121,184 @@ function installGlobalBinaries(targetHome = (process.env.HOME || homeDir)) {
     log.step(`Wired CLI launcher binaries (${wired.join(', ') || 'none'}) in ${localBinDir}`);
     const hint = localBinPathHint(localBinDir);
     if (hint) log.warn(hint);
+}
+
+// Stop a hook-spawned Go-Gate daemon orphan (no service owns it) by the persisted port,
+// so an upgrade actually delivers the new code instead of the old process keeping the
+// port. Scoped to the listener pid(s) on that one port (lib/uninstall-records.js helper,
+// shared with uninstall/gate-off). Success is claimed only when the same pid was
+// verified gone; otherwise the conflict is named plainly.
+function stopGoGateOrphanDaemon({ targetHome = homeDir } = {}) {
+    let res;
+    try { res = uninstallRecords.stopGoGateDaemonByPort({ home: targetHome }); } catch { return false; }
+    if (!res || res.none) return false;
+    if (res.stopped) {
+        log.step(`Stopped the previous Go-Gate daemon (pid ${res.killed.join(', ')} on port ${res.port}) so the new code takes over`);
+        return true;
+    }
+    log.warn(`The previous Go-Gate daemon on port ${res.port} (pid ${(res.still && res.still.join(', ')) || res.pids.join(', ')}) could not be stopped; restart it manually so the new code takes over`);
+    return false;
+}
+
+// Install Go-Gate Daemon as systemd/launchd service
+function installGoGateDaemon({ targetHome = homeDir } = {}) {
+    const isWin = process.platform === 'win32';
+    const isMac = process.platform === 'darwin';
+    
+    // Install daemon script
+    const daemonSrc = path.join(srcDir, '.claude', 'hooks', 'go-gate-daemon.mjs');
+    const hookSrc = path.join(srcDir, '.claude', 'hooks', 'go-gate-hook.mjs');
+    const daemonDest = path.join(targetHome, '.claude', 'hooks', 'go-gate-daemon.mjs');
+    const hookDest = path.join(targetHome, '.claude', 'hooks', 'go-gate-hook.mjs');
+    
+    if (!fs.existsSync(daemonSrc) || !fs.existsSync(hookSrc)) {
+        log.warn('Go-Gate daemon files not found in source, skipping daemon installation');
+        return false;
+    }
+    
+    try {
+        // Install daemon and hook scripts
+        fs.mkdirSync(path.join(targetHome, '.claude', 'hooks'), { recursive: true });
+        copyDirRecursiveSync(daemonSrc, daemonDest);
+        copyDirRecursiveSync(hookSrc, hookDest);
+        log.step('Installed Go-Gate daemon and hook scripts');
+    } catch (e) {
+        log.warn(`Could not install Go-Gate scripts: ${e.message}`);
+        return false;
+    }
+    
+    // Install systemd/launchd service (or a Windows scheduled task / NSSM service).
+    // Honest outcomes only: success is claimed solely when a service/task was
+    // actually registered; otherwise a manual-start instruction is logged.
+    let serviceInstalled = false;
+    if (!DRY_RUN) {
+        try {
+            const nodeBin = process.execPath;
+            // Was a service already registered before this run overwrites it? An upgrade
+            // must restart it (load/enable --now alone leave the old process running).
+            const plistDest = path.join(targetHome, 'Library', 'LaunchAgents', 'com.bdb.go-gate.plist');
+            const unitDest = path.join(targetHome, '.config', 'systemd', 'user', 'go-gate-daemon.service');
+            const hadService = isMac ? fs.existsSync(plistDest) : isWin ? false : fs.existsSync(unitDest);
+            // No service to restart: a hook-spawned orphan may still hold the port with
+            // the old code. Stop exactly that listener pid (verified) before starting.
+            if (!hadService && !isWin) stopGoGateOrphanDaemon({ targetHome });
+            if (isMac) {
+                // Install launchd plist
+                const plistSrc = path.join(srcDir, '.claude', 'hooks', 'com.bdb.go-gate.plist');
+                if (fs.existsSync(plistSrc)) {
+                    // Upgrade: unload a previously loaded agent first (a second `load`
+                    // would just fail, leaving the old code running). Success of the
+                    // unload is the evidence for the "restarted" claim below.
+                    let unloaded = false;
+                    if (hadService) {
+                        try { execFileSync('launchctl', ['unload', plistDest], { stdio: 'ignore' }); unloaded = true; } catch { /* was not loaded */ }
+                    }
+                    fs.mkdirSync(path.dirname(plistDest), { recursive: true });
+                    let plistContent = fs.readFileSync(plistSrc, 'utf8');
+                    // Substitute the real node and target home (templates carry
+                    // __AOS_NODE__/__AOS_HOME__; legacy literals are replaced too).
+                    plistContent = plistContent
+                        .split('__AOS_NODE__').join(nodeBin)
+                        .split('__AOS_HOME__').join(targetHome)
+                        .replace(/\/usr\/bin\/node/g, nodeBin)
+                        .replace(/\/Users\/[^/\s<"]+/g, targetHome);
+                    fs.writeFileSync(plistDest, plistContent);
+                    // Load the service — claim success only when launchctl did.
+                    try {
+                        execFileSync('launchctl', ['load', plistDest], { stdio: 'ignore' });
+                        serviceInstalled = true;
+                        log.step(unloaded ? 'Restarted Go-Gate daemon launchd service (new code loaded)' : 'Installed and loaded Go-Gate daemon launchd service');
+                    } catch {
+                        log.warn(`Go-Gate daemon launchd service not loaded. Load it manually: launchctl load "${plistDest}"`);
+                    }
+                }
+            } else if (isWin) {
+                const daemonScript = path.join(targetHome, '.claude', 'hooks', 'go-gate-daemon.mjs');
+                const taskRun = `"${nodeBin}" "${daemonScript}"`;
+                // Prefer NSSM when present (a real service); else an ONLOGON
+                // user task; else say so plainly and install nothing.
+                let viaNssm = false;
+                let restartedNssm = false;
+                try {
+                    execFileSync('where.exe', ['nssm'], { stdio: 'ignore', windowsHide: true });
+                    // Upgrade: an existing service must be restarted, not re-installed
+                    // (install fails on the existing name and the old process would
+                    // keep running the old code). `restart` exiting 0 is the evidence.
+                    try {
+                        execFileSync('nssm', ['restart', 'GoGateDaemon'], { stdio: 'ignore', windowsHide: true });
+                        restartedNssm = true;
+                    } catch {
+                        execFileSync('nssm', ['install', 'GoGateDaemon', nodeBin, daemonScript], { stdio: 'ignore', windowsHide: true });
+                        try { execFileSync('nssm', ['start', 'GoGateDaemon'], { stdio: 'ignore', windowsHide: true }); } catch { /* installed; start is best-effort */ }
+                    }
+                    viaNssm = true;
+                } catch { viaNssm = false; }
+                if (viaNssm) {
+                    serviceInstalled = true;
+                    log.step(restartedNssm ? 'Restarted Go-Gate daemon NSSM service GoGateDaemon (new code loaded)' : 'Installed Go-Gate daemon as NSSM service GoGateDaemon');
+                } else {
+                    try {
+                        execFileSync('schtasks', ['/Create', '/F', '/SC', 'ONLOGON', '/TN', 'GoGateDaemon', '/TR', taskRun], { stdio: 'ignore', windowsHide: true });
+                        // Upgrade: end the task's old instance and stop a hook-spawned
+                        // orphan on the persisted port, then run the task fresh.
+                        try { execFileSync('schtasks', ['/End', '/TN', 'GoGateDaemon'], { stdio: 'ignore', windowsHide: true }); } catch { /* not running */ }
+                        stopGoGateOrphanDaemon({ targetHome });
+                        execFileSync('schtasks', ['/Run', '/TN', 'GoGateDaemon'], { stdio: 'ignore', windowsHide: true });
+                        serviceInstalled = true;
+                        log.step('Installed Go-Gate daemon as ONLOGON scheduled task GoGateDaemon and started it');
+                    } catch {
+                        log.warn(`Go-Gate daemon service not installed on Windows (no NSSM, schtasks failed). Start it manually: ${taskRun}`);
+                    }
+                }
+            } else {
+                // Install systemd service
+                const serviceSrc = path.join(srcDir, '.claude', 'hooks', 'go-gate-daemon.service');
+                const serviceDest = unitDest;
+                if (fs.existsSync(serviceSrc)) {
+                    fs.mkdirSync(path.dirname(serviceDest), { recursive: true });
+                    let serviceContent = fs.readFileSync(serviceSrc, 'utf8');
+                    // Substitute the real node and target home (templates carry
+                    // __AOS_NODE__/__AOS_HOME__; legacy %h and /usr/bin/node too).
+                    serviceContent = serviceContent
+                        .split('__AOS_NODE__').join(nodeBin)
+                        .split('__AOS_HOME__').join(targetHome)
+                        .replace(/%h/g, targetHome)
+                        .replace(/\/usr\/bin\/node/g, nodeBin);
+                    fs.writeFileSync(serviceDest, serviceContent);
+                    // Restart (upgrade) or enable+start (first install) — claim success
+                    // only when systemctl did. `enable --now` alone would leave an
+                    // already-running daemon on the old code.
+                    try {
+                        execSync('systemctl --user daemon-reload', { stdio: 'ignore' });
+                        try {
+                            execFileSync('systemctl', ['--user', 'restart', 'go-gate-daemon'], { stdio: 'ignore' });
+                            serviceInstalled = true;
+                            log.step(hadService ? 'Restarted Go-Gate daemon systemd service (new code loaded)' : 'Installed and started Go-Gate daemon systemd service');
+                        } catch {
+                            execFileSync('systemctl', ['--user', 'enable', '--now', 'go-gate-daemon'], { stdio: 'ignore' });
+                            serviceInstalled = true;
+                            log.step('Installed and started Go-Gate daemon systemd service');
+                        }
+                    } catch {
+                        log.warn('Go-Gate daemon systemd service not enabled/started. Enable it manually: systemctl --user daemon-reload && systemctl --user enable --now go-gate-daemon');
+                    }
+                }
+            }
+        } catch (e) {
+            log.warn(`Could not install Go-Gate daemon service: ${e.message}`);
+        }
+    }
+    
+    if (DRY_RUN) {
+        log.step('[dry-run] Go-Gate daemon service registration skipped');
+        return false;
+    }
+    if (!serviceInstalled) {
+        log.warn(`Go-Gate daemon scripts installed, but no daemon service was registered on ${process.platform}; the hook spawns the daemon on demand for guarded commands (or start it with: "${process.execPath}" "${daemonDest}")`);
+        return false;
+    }
+    log.step('Installed Go-Gate daemon');
+    return true;
 }
 
 // The npm dist-tag a version was published under (same rule as release-please.yml):
@@ -7390,7 +7577,7 @@ function mergeAntigravityHooks(hooksPath, { projectLocal = false, selfCheck = sp
     const fileTools = 'file_change|code_action|propose_code|write_blob|write_to_file|replace_file_content|multi_replace_file_content|edit_notebook|write_file|edit_file|replace|Write|Edit|MultiEdit';
     const bdbHooks = {
         'aos-go-gate': {
-            PreToolUse: [{ matcher: 'run_command|Bash', hooks: [{ type: 'command', command: cmd(hooksDir, 'go-gate.mjs'), timeout: 10 }] }]
+            PreToolUse: [{ matcher: 'run_command|Bash', hooks: [{ type: 'command', command: cmd(hooksDir, 'go-gate-hook.mjs'), timeout: 10 }] }]
         },
         'aos-conventional-commits': {
             PreToolUse: [{ matcher: 'run_command|Bash', hooks: [{ type: 'command', command: cmd(hooksDir, 'conventional-commits.mjs'), timeout: 10 }] }]
@@ -7616,15 +7803,13 @@ function mergeCodexTomlMcpServers(configTomlPath, servers) {
     return skipped;
 }
 
-// The go-gate PreToolUse stanza for Codex's config.toml. No matcher: Codex runs shell commands
-// through its exec/exec_command tool, so `^(Bash|run_command)$` never fired and a git push ran
-// (Lenovo P15, Codex 0.162.1). The gate itself lets tool calls without a command through.
+// The go-gate PreToolUse stanza for Codex's config.toml. Uses HTTP hook to daemon.
 function codexGateSnippet(hooksDir) {
     return [
         '[[hooks.PreToolUse]]',
         '[[hooks.PreToolUse.hooks]]',
         'type = "command"',
-        `command = ${JSON.stringify(`node "${path.join(hooksDir, 'go-gate.mjs')}"`)}`,
+        `command = ${JSON.stringify(`node "${path.join(hooksDir, 'go-gate-hook.mjs')}"`)}`,
         'timeout = 30',
     ].join('\n');
 }
@@ -7967,7 +8152,7 @@ function heavyMcpNotice(installedFolders) {
     return `Heavy MCP servers installed (each starts one process per session): ${names.join(', ')}. They stay as they are. To remove one: claude mcp remove <name> (other harnesses: delete its entry from the harness MCP config), or keep it out of future syncs with AOS_DISABLED_MCPS=${names.join(',')}.`;
 }
 
-async function promptMcpSelection(tier) {
+async function promptMcpSelection(tier, mediaOpts = null) {
     const mcpSrcDir = path.join(srcDir, 'mcps');
     let availableMcps = [];
     try {
@@ -8003,15 +8188,45 @@ async function promptMcpSelection(tier) {
     if (isAutoYes) return availableMcps.filter(m => !HEAVY_MCP_DIRS[m] || existingInstalled.includes(m));
     if (availableMcps.length === 0) return [];
 
-    const selectable = availableMcps.filter(m => m !== CORE_MCP);
+    // The BDB SaaS server-management tools (bdb-remoteos-mcp) are not a wizard option any
+    // more: excluded from the interactive picker only. An explicit --mcps=bdb-remoteos-mcp
+    // still resolves (the mcpsArg branch above runs first), and existing installs are untouched.
+    const selectable = availableMcps.filter(m => m !== CORE_MCP && m !== 'bdb-remoteos-mcp');
 
     const core = memoryOn ? [CORE_MCP] : [];
-    if (selectable.length === 0) return core;
+    // Media/event servers join this SAME multiselect when the interactive wizard passes
+    // mediaOpts (Pro MEDIA only; stepMcps). They are gateway upstream names
+    // (bdb_grandma3_mcp, ...), never folder names under mcps/, so the caller splits the
+    // returned selection back into folder MCPs and selectedMediaServers. Without
+    // mediaOpts (auto-yes, tests) nothing here changes: media stays opt-in (#255).
+    const selection = (mediaOpts && tier === '1') ? require('./lib/gateway/selection') : null;
+    const mediaNames = selection ? [...selection.SERVER_GROUPS.media] : [];
+    if (selectable.length === 0 && mediaNames.length === 0) return core;
+    const MEDIA_SERVER_LABELS = {
+        bdb_grandma3_mcp: 'grandMA3 (bdb_grandma3_mcp)',
+        bdb_resolume_mcp: 'Resolume Arena/Avenue (bdb_resolume_mcp)',
+        bdb_td_backup: 'TouchDesigner (bdb_td_backup)',
+        bdb_unreal_mcp: 'Unreal Engine (bdb_unreal_mcp)',
+    };
+    const mediaDetected = mediaOpts && Array.isArray(mediaOpts.mediaDetected)
+        ? mediaOpts.mediaDetected
+        : (mediaNames.length ? selection.detectMediaServers({ home: homeDir }) : []);
+    const mediaInitial = mediaOpts && Array.isArray(mediaOpts.mediaInitial)
+        ? mediaOpts.mediaInitial.filter((n) => mediaNames.includes(n))
+        : [];
 
     const chosen = await multiselectWithBack({
-        message: memoryOn ? 'Select optional MCPs to install (memb-mcp core is always included):' : 'Select optional MCPs to install:',
-        options: selectable.map(m => ({ value: m, label: m, hint: [existingInstalled.includes(m) && 'currently installed', HEAVY_MCP_DIRS[m] && 'starts one process per session'].filter(Boolean).join(', ') || undefined })),
-        initialValues: existingInstalled.filter(m => selectable.includes(m)),
+        message: (memoryOn ? 'Select optional MCPs to install (memb-mcp core is always included):' : 'Select optional MCPs to install:')
+            + (mediaNames.length ? ' Media servers are opt-in: each runs as its own process while the gateway runs; tick only what you use.' : ''),
+        options: [
+            ...selectable.map(m => ({ value: m, label: m, hint: [existingInstalled.includes(m) && 'currently installed', HEAVY_MCP_DIRS[m] && 'starts one process per session'].filter(Boolean).join(', ') || undefined })),
+            ...mediaNames.map((name) => ({
+                value: name,
+                label: MEDIA_SERVER_LABELS[name] || name,
+                hint: mediaDetected.includes(name) ? 'media server (gateway), app detected' : 'media server (gateway), app not detected',
+            })),
+        ],
+        initialValues: [...existingInstalled.filter(m => selectable.includes(m)), ...mediaInitial],
         allowEmpty: true
     });
 
@@ -8024,8 +8239,9 @@ async function promptMcpSelection(tier) {
 // which may already contain ids from a prior run that this call does NOT touch) -- callers
 // use this to tell reloadDaemons() which daemons were just installed-and-verified here, so
 // it doesn't redundantly relaunch and re-check them a second time.
-// Explicit opt-in for unattended runs: --modules=synapse,memb or AOS_MODULES (ids as in the
-// module picker, or "all"). -y alone selects none.
+// Explicit opt-in for unattended runs: --modules=memb or AOS_MODULES (ids as in the
+// module picker, or "all"). Rust + Tauri (rustauri) is included by default with -y
+// unless --without=rustauri excludes it; -y alone selects no other optional module.
 function parseModuleSelection(argv = process.argv, env = process.env) {
     const flag = argv.find((a) => a.startsWith('--modules='));
     return [env.AOS_MODULES, flag && flag.slice('--modules='.length)].filter(Boolean).join(',')
@@ -8047,20 +8263,15 @@ const PACK_CHECKBOX_IDS = Object.keys(PACK_CHECKBOX_LABELS);
 
 async function promptOptionalModules(installedModules, requested = parseModuleSelection(), modulesOverride = null) {
     const packDefs = (() => { try { return skillPacks.loadPacks(srcDir).packs || {}; } catch { return {}; } })();
+    // Sunsetting modules (Synapse, BDB OS Remote Gateway, AO Agent Orchestrator, BDB Creator
+    // Extension) are deliberately NOT installer options any more: they never appear in the
+    // interactive picker and are not pulled in by --modules=all. Their install/update/uninstall
+    // code and the lib/v5/packages.js registry entries stay, so existing installs still
+    // update and uninstall cleanly.
     const allModules = (modulesOverride || [
-        { id: 'synapse', name: 'BDB Synapse (3D Codebase Visualizer)', fn: installSynapse },
         { id: 'memb', name: 'memB Vector Engine (Local Semantic Memory)', fn: () => installMemB(true) },
-        { id: 'remote', name: 'BDB OS Remote Gateway (Zero-Trust Tailscale Multiplexer)', fn: installOSRemoteGateway },
-        // Offered only where it can actually run -- see aoSupportedHere(). The
-        // predecessor, @hybridlabor-api/bdb-os-agent-workspace, must never come
-        // back: its repository is archived and its last release predates the
-        // archiving, so it hands out the build with the CDC defect.
-        ...(aoSupportedHere()
-            ? [{ id: 'ao', name: 'AO Agent Orchestrator (Session telemetry & WebUI)', fn: installOSAgentWorkspace }]
-            : []),
-        { id: 'creator', name: 'BDB Creator Extension (Generative 3D, Video & ComfyUI)', fn: installCreatorExtension },
         { id: 'hardware', name: 'BDB Hardware & PCB (KiCad + OpenSCAD Electrical/PCB Design)', fn: installHardwarePcb },
-        { id: 'rustauri', name: 'Rust + Tauri (tauri-pilot + rust-pro skills, optional)', fn: installRustauri },
+        { id: 'rustauri', name: 'Rust + Tauri (tauri-pilot + rust-pro skills)', fn: installRustauri },
         { id: 'styleseed', name: 'StyleSeed (Toss design-language UI/UX skills, optional)', fn: installStyleseed },
         { id: 'codebase-memory', name: 'Codebase Memory MCP (Code Knowledge Graph, Local SQLite)', fn: installCodebaseMemory },
         { id: 'installer', name: 'BDB Dev Tool Installer (Interactive Hub & CLI Launcher)', fn: installDevToolInstaller },
@@ -8076,12 +8287,14 @@ async function promptOptionalModules(installedModules, requested = parseModuleSe
     const uninstalled = allModules.filter(m => !installedModules.includes(m.id));
     const implyPacks = (ids) => { for (const id of ids) addImpliedPack(id); };
     if (isAutoYes) {
-        if (!requested.length) return [];
         const wantAll = requested.includes('all');
         for (const id of requested) {
             if (id !== 'all' && !allModules.some((m) => m.id === id)) log.warn(`Unknown module "${id}" in --modules ignored (known: ${allModules.map((m) => m.id).join(', ')}).`);
         }
-        const auto = uninstalled.filter((m) => wantAll || requested.includes(m.id)).map((m) => m.id);
+        // Rust + Tauri is default-included (pre-selected interactively, included here);
+        // --without=rustauri removes it from allModules above, which is the opt-out.
+        const auto = uninstalled.filter((m) => wantAll || requested.includes(m.id) || m.id === 'rustauri').map((m) => m.id);
+        if (!auto.length) return [];
         const res = await runModuleInstalls(allModules, auto, installedModules);
         implyPacks(res.installed);
         return res.installed;
@@ -8090,8 +8303,9 @@ async function promptOptionalModules(installedModules, requested = parseModuleSe
 
     const detected = skillPacks.detectProjectStack(process.cwd());
     const preselect = [];
+    // Default-included: pre-selected unless --without=rustauri excluded it from the list.
+    if (uninstalled.some((m) => m.id === 'rustauri')) preselect.push('rustauri');
     if (detected.groups.includes('rust')) {
-        if (uninstalled.some((m) => m.id === 'rustauri')) preselect.push('rustauri');
         if (uninstalled.some((m) => m.id === 'app-dev')) preselect.push('app-dev');
     }
 
@@ -8839,9 +9053,11 @@ Options:
   --codex-gate     Print the go-gate [[hooks.PreToolUse]] stanza for ~/.codex/config.toml
                    and the Codex hook-trust note, then exit (writes nothing)
   -y, --yes        Non-interactive install (implied without a TTY)
-  --modules=LIST   With -y: also install these optional modules (comma list of synapse,
-                   memb, remote, ao, creator, hardware, installer, or all), or set
-                   AOS_MODULES. -y alone installs none. Ignored in interactive runs.
+  --modules=LIST   With -y: also install these optional modules (comma list of memb,
+                   hardware, rustauri, styleseed, codebase-memory, installer, or all),
+                   or set AOS_MODULES. Rust + Tauri is included by default with -y
+                   (exclude it with --without=rustauri); -y alone installs no other
+                   optional module. Ignored in interactive runs.
   --coding, --no-coding
                    Answer "Do you use AOS for coding?" up front. --coding enables the Codebase
                    Memory MCP and installs the pinned npm package codebase-memory-mcp@0.11.0
@@ -8857,12 +9073,13 @@ Options:
                    config backup; rtk only prints a brew hint. Off by default. AOS never
                    runs foreign installers and never touches OpenCode's mcp set.
   --no-codenotch   macOS and Windows only (never Linux): BDB AO Codenotch (desktop app,
-                   from hybridlabor-api/bdb-ao-codenotch) installs by default;
-                   skip it with this flag or AOS_CODENOTCH=0. --codenotch or
-                   AOS_CODENOTCH=1 forces it. Interactive prompt defaults to yes. Failures
-                   only warn and never fail the install. SHA-256 verified; Windows runs
-                   the per-user installer silently (/S, no admin). Never overwrites an app
-                   AOS did not install. See docs/codenotch.md.
+                   from hybridlabor-api/bdb-ao-codenotch) is NOT installed by default
+                   and is no longer asked about in the wizard. --codenotch or
+                   AOS_CODENOTCH=1 forces the install; --no-codenotch or
+                   AOS_CODENOTCH=0 opts out. Failures only warn and never
+                   fail the install. SHA-256 verified; Windows runs the per-user
+                   installer silently (/S, no admin). Never overwrites an app AOS did
+                   not install. See docs/codenotch.md.
   --opencode-permission=external_directory
                    Opt in to OpenCode's permission.external_directory for ~/.agents and
                    ~/.config/opencode only (path patterns, allow), or set
@@ -9180,34 +9397,6 @@ async function main() {
             ctx.tier = t;
         };
 
-        const stepMediaServers = async (direction) => {
-            if (ctx.tier !== '1') return direction === 'back' ? 'back' : undefined;
-            const selection = require('./lib/gateway/selection');
-            const detected = selection.detectMediaServers({ home: homeDir });
-            const initial = ctx.selectedMediaServers !== null
-                ? ctx.selectedMediaServers
-                : (FORCED_MEDIA_SERVERS ? selection.parseMediaServers(FORCED_MEDIA_SERVERS)
-                    : (selection.validStoredServers((v5Profile.readSettings(homeDir, () => {}).gateway || {}).servers) || []).filter((n) => selection.SERVER_GROUPS.media.includes(n)));
-            const MEDIA_SERVER_LABELS = {
-                bdb_grandma3_mcp: 'grandMA3 (bdb_grandma3_mcp)',
-                bdb_resolume_mcp: 'Resolume Arena/Avenue (bdb_resolume_mcp)',
-                bdb_td_backup: 'TouchDesigner (bdb_td_backup)',
-                bdb_unreal_mcp: 'Unreal Engine (bdb_unreal_mcp)',
-            };
-            const sel = await multiselectWithBack({
-                message: 'Media MCP servers (opt-in: each one runs as its own process while the gateway runs; tick only what you use):',
-                options: selection.SERVER_GROUPS.media.map((name) => ({
-                    value: name,
-                    label: MEDIA_SERVER_LABELS[name] || name,
-                    hint: detected.includes(name) ? 'app detected' : 'app not detected',
-                })),
-                initialValues: initial,
-                allowEmpty: true,
-            });
-            if (sel === BACK) return 'back';
-            ctx.selectedMediaServers = sel;
-        };
-
         const stepPlatforms = async () => {
             const sel = await multiselectWithBack({
                 message: 'Target AI Platform(s) - select multiple to install everywhere:',
@@ -9334,19 +9523,37 @@ async function main() {
             ctx.router = { preset: 'custom', mainHarness: main, selectedTargets: sel };
         };
 
+        // The single MCP step (after Router): folder MCPs via promptMcpSelection plus, for Pro
+        // MEDIA, the gateway media/event servers in the SAME multiselect (mediaOpts). The
+        // returned selection is split back by name: gateway media names go to
+        // selectedMediaServers (persisted by saveGatewaySelectedServers), everything else to
+        // selectedMcps (copied per target) -- a media gateway name must never reach the
+        // folder-copy path in installMcpsForTarget.
         const stepMcps = async () => {
             if (ctx.selectedPlatforms.includes('9')) return;
-            const sel = await promptMcpSelection(ctx.tier);
-            if (sel === BACK) return 'back';
-            if (sel.length > 0) {
-                const wantSaas = await askConfirm({
-                    message: 'Install BDB SAAS SERVER MGMT tools (bdb-remoteos-mcp)?',
-                    initialValue: false
-                });
-                if (isCancel(wantSaas)) { cancel('Installation aborted.'); process.exit(0); }
-                if (wantSaas && !sel.includes('bdb-remoteos-mcp')) sel.push('bdb-remoteos-mcp');
+            const selection = require('./lib/gateway/selection');
+            const mediaNames = ctx.tier === '1' ? selection.SERVER_GROUPS.media : [];
+            let mediaOpts = null;
+            if (ctx.tier === '1') {
+                const initial = ctx.selectedMediaServers !== null
+                    ? ctx.selectedMediaServers
+                    : (FORCED_MEDIA_SERVERS ? selection.parseMediaServers(FORCED_MEDIA_SERVERS)
+                        : (selection.validStoredServers((v5Profile.readSettings(homeDir, () => {}).gateway || {}).servers) || []).filter((n) => mediaNames.includes(n)));
+                mediaOpts = { mediaInitial: initial, mediaDetected: selection.detectMediaServers({ home: homeDir }) };
             }
-            ctx.selectedMcps = sel;
+            const sel = await promptMcpSelection(ctx.tier, mediaOpts);
+            if (sel === BACK) return 'back';
+            const mediaSet = new Set(mediaNames);
+            const folderSel = sel.filter((n) => !mediaSet.has(n));
+            ctx.selectedMediaServers = ctx.tier === '1'
+                ? (mcpsArg !== null
+                    // --mcps answered the folder part without a prompt: the media part follows
+                    // the flag/stored choice exactly as an unattended run (forced wins, else
+                    // the preselected stored set), with no extra prompt.
+                    ? (FORCED_MEDIA_SERVERS ? (selection.parseMediaServers(FORCED_MEDIA_SERVERS) || []) : mediaOpts.mediaInitial)
+                    : sel.filter((n) => mediaSet.has(n)))
+                : null;
+            ctx.selectedMcps = folderSel;
         };
 
         const stepCredentials = async () => {
@@ -9412,10 +9619,11 @@ async function main() {
             if (action === 'abort') return 'exit';
         };
 
+        // Wizard order: platform first, then profile/mode, memory, context, team/router,
+        // and ONE MCP step last (folder MCPs + media/event servers together, see stepMcps).
         const steps = [
-            stepTier,
-            stepMediaServers,
             stepPlatforms,
+            stepTier,
             stepMode,
             stepCustomPaths,
             stepMemory,
@@ -9493,11 +9701,9 @@ async function main() {
         if (updatesChoice) st.updatesAsked = true;
         if (!DRY_RUN) v5Profile.writeSettings(homeDir, st);
     }
-    if (!isAutoYes && !DRY_RUN && process.stdout.isTTY && process.stdin.isTTY) {
-        const ok = await askConfirm({ message: 'Optional: allow read-only aos status/doctor commands without prompts (adds rules to ~/.claude/settings.json, backup first, undo with `aos allow aos-tools --remove`)?', initialValue: false });
-        if (!isCancel(ok) && ok) require('./lib/permissions-allow').allowCommand(['aos-tools'], { home: homeDir, write: (t) => log.info(t.trim()) });
-        else log.info('Other presets (remote CI hosts etc.): `aos allow` lists them; run them yourself with `! aos allow <preset>`.');
-    }
+    // No wizard prompt for the read-only aos-tools allow rules: the default is No (nothing
+    // is written). The capability stays available interactively via `aos allow aos-tools`
+    // (subcommand handling above); first-run users are not asked to judge it.
     if (!memoryOn && !installExcluded.has('memb')) declineUnifiedMemory();
 
     // The backup directory is created on first use (moveIfExists, the MCP merge), never empty, 0700 because it can hold credential copies.
@@ -9555,6 +9761,12 @@ async function main() {
     migrateMcpSecrets();
 
     if (installExcluded.has('openwiki')) log.step('OpenWiki skipped (profile or --without).');
+    else if (!creds.gemini && !['ollama', 'lmstudio'].includes(creds.openwikiProvider)) {
+        // Blank key at the credentials prompt: skip OpenWiki cleanly -- no daemon, no
+        // visualizer, and no ~/.openwiki/.env written (installOpenWikiDaemon also
+        // returns before writing anything when no key is present).
+        log.step('OpenWiki skipped (no LLM API key provided).');
+    }
     else {
         await installOpenWikiDaemon(creds.gemini, primaryTarget.targetSkillDir, { provider: creds.openwikiProvider, model: creds.openwikiModel, baseUrl: creds.openwikiBaseUrl });
         await installOpenWikiVisualizer();
@@ -9611,7 +9823,10 @@ async function main() {
     console.log('');
     console.log(harnessSummaryLine());
     verifyEcosystemInstallation();
-    if (!installExcluded.has('codenotch')) await maybeInstallCodenotch();
+    // Codenotch is no longer part of the wizard: no prompt and no default install.
+    // It runs only when explicitly forced (--codenotch / AOS_CODENOTCH=1). Uninstall
+    // cleanup for recorded installs is unchanged (bin/aos-uninstall.mjs, lib/codenotch.js).
+    if (!installExcluded.has('codenotch') && require('./lib/codenotch.js').codenotchMode() === 'force') await maybeInstallCodenotch();
 
     if (moduleFailures.length) {
         outro(`⚠️ Installation incomplete: ${moduleFailures.length} module(s) not installed (see above).`);
@@ -9841,6 +10056,8 @@ module.exports = {
     AGENTS_COPY_EXCLUDE,
     flushSessionManifest,
     copyDirRecursiveSync,
+    installGoGateDaemon,
+    stopGoGateOrphanDaemon,
     syncSkillEntry,
     INSTALL_MANIFEST_PATH,
     // Agent compilers & pipeline helpers

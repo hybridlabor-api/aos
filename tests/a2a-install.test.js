@@ -60,14 +60,16 @@ describe('WP-INSTALL (Ziel C A2A)', () => {
     assert.ok(!fs.existsSync(path.join(home, 'lib')), 'no bare $HOME/lib');
     assert.ok(!fs.existsSync(path.join(home, '.gemini', 'lib')), 'no bare $HOME/.gemini/lib');
 
-    // Claude: drain + stop hooks must come from the shipped settings template.
+    // Claude: on-demand contract (c88a7b1f) — the SessionStart sidecar hook comes from
+    // the shipped settings template; a2a-inbox.mjs is NOT wired per-turn any more.
     const claudeSettings = JSON.parse(
       fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8')
     );
-    // The dispatcher entries of UserPromptSubmit (drain) and Stop (stop) name the a2a-inbox module.
     const wired = (event) => JSON.stringify(claudeSettings.hooks?.[event] || []);
-    assert.ok(wired('UserPromptSubmit').includes('a2a-inbox.mjs') && wired('Stop').includes('a2a-inbox.mjs'),
-      'Claude settings.json must register the a2a-inbox.mjs drain + Stop/UserPromptSubmit hooks');
+    assert.ok(wired('SessionStart').includes('a2a-session.mjs'),
+      'Claude settings.json must register the a2a-session.mjs SessionStart sidecar hook');
+    assert.ok(!wired('UserPromptSubmit').includes('a2a-inbox.mjs') && !wired('Stop').includes('a2a-inbox.mjs'),
+      'Claude settings.json must NOT wire per-turn a2a-inbox.mjs hooks (A2A is on-demand via /a2a)');
 
     // OpenCode: the plugin must contain the sidecar init call (ensureSidecar).
     const plugin = fs.readFileSync(

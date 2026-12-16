@@ -247,7 +247,7 @@ test('install and update leave only dispatcher entries: no per-module entries of
     if (command.includes('aos-hooks.mjs')) {
       assert.match(command, new RegExp(`aos-hooks\\.mjs"? ${event} `), command);
     } else {
-      assert.ok(command.includes('memb-session-save.mjs'), `old per-module entry left behind: ${event} ${command}`);
+      assert.ok(command.includes('memb-session-save.mjs') || command.includes('go-gate-hook.mjs'), `old per-module entry left behind: ${event} ${command}`);
     }
   }
   for (const event of ['PostToolUse', 'Stop', 'SessionStart', 'UserPromptSubmit', 'SessionEnd']) {
@@ -270,14 +270,14 @@ test('dropping a module (gate off, memory off, no context hooks) edits the dispa
   assert.deepEqual(cmd('PostToolUse', profile.isContextCommand), [], 'a relay-only event disappears');
   // PreToolUse has 3 entries partitioned by matcher; context-off drops trail-autostart (Agent|Task entry)
   const pre = cmd('PreToolUse', profile.isContextCommand);
-  assert.equal(pre.length, 2, 'context off: two entries stay (Bash + file-write gates), Agent|Task entry dropped');
+  assert.equal(pre.length, 3, 'context off: Bash entry (go-gate-hook + dispatcher) and file-write entry stay as commands, Agent|Task entry dropped');
   const preCommands = pre.join(' ');
-  assert.ok(preCommands.includes('go-gate.mjs') && preCommands.includes('conventional-commits.mjs') && preCommands.includes('env-file-protection.mjs'));
+  assert.ok(preCommands.includes('go-gate-hook.mjs') && preCommands.includes('conventional-commits.mjs') && preCommands.includes('env-file-protection.mjs'));
   assert.ok(!preCommands.includes('trail-relay.mjs') && !preCommands.includes('trail-autostart.mjs'));
   assert.ok(pre.some((c) => c.endsWith('|| exit 2')), 'Bash entry keeps exit 2');
   const gateOff = cmd('PreToolUse', (c) => profile.GATE_HOOKS.some((n) => c.includes(n)));
-  // Gate off drops go-gate and env-file-protection; conventional-commits stays (not a GATE_HOOK)
-  assert.ok(!gateOff.join(' ').includes('go-gate.mjs') && !gateOff.join(' ').includes('|| exit 2') && gateOff.join(' ').includes('conventional-commits.mjs'));
+  // Gate off drops the go-gate hook entry (and go-gate.mjs modules); conventional-commits stays (not a GATE_HOOK) with its || exit 2 guard
+  assert.ok(!gateOff.join(' ').includes('go-gate-hook.mjs') && !gateOff.join(' ').includes('go-gate.mjs') && gateOff.join(' ').includes('|| exit 2') && gateOff.join(' ').includes('conventional-commits.mjs'));
   assert.ok(gateOff.join(' ').includes('env-file-protection.mjs'));
   const stopGateOff = cmd('Stop', (c) => profile.GATE_HOOKS.some((n) => c.includes(n)));
   assert.ok(stopGateOff[0].includes('graph-gate.mjs') && !stopGateOff[0].includes('go-gate.mjs'), 'graph-gate is not dropped with the GO gate');

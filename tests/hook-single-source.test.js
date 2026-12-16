@@ -32,11 +32,16 @@ test('config/claude-hooks.json is the hook template: hooks only, matcher-partiti
     // No Notification, SubagentStop entries (trail-relay removed)
     assert.ok(!t.hooks.Notification, 'Notification: no trail-relay');
     assert.ok(!t.hooks.SubagentStop, 'SubagentStop: removed');
-    // Each entry has exactly one aos-hooks.mjs dispatcher call
+    // Each entry has at most one aos-hooks.mjs dispatcher call. The Bash
+    // PreToolUse entry additionally carries the direct go-gate-hook.mjs
+    // (daemon) call ahead of its dispatcher.
     for (const [event, entries] of Object.entries(t.hooks)) {
         for (const entry of entries) {
-            assert.strictEqual(entry.hooks.length, 1, `${event}: one dispatcher per entry`);
-            assert.ok(entry.hooks[0].command.includes('aos-hooks.mjs'), `${event}: uses aos-hooks.mjs`);
+            const dispatchers = entry.hooks.filter((h) => h.command.includes('aos-hooks.mjs'));
+            assert.ok(dispatchers.length <= 1, `${event}: at most one dispatcher per entry`);
+            for (const h of entry.hooks) {
+                assert.ok(h.command.includes('aos-hooks.mjs') || h.command.includes('go-gate-hook.mjs'), `${event}: dispatcher or go-gate-hook entry`);
+            }
         }
     }
 });

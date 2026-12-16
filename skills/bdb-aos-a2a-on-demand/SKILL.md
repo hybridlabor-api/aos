@@ -13,11 +13,13 @@ On-demand A2A control for Claude Code sessions.
 
 ## Slash Commands
 
-### `/a2a start [--mode live|codex] [--thread <id>]`
+### `/a2a start [--mode live|codex|spawn] [--thread <id>] [--headless]`
 Start the A2A sidecar and inbox monitor for this session.
 - `--mode live` (default): sidecar in live mode, drained by a2a-inbox hook
 - `--mode codex`: sidecar in codex mode with thread id
+- `--mode spawn`: sidecar in spawn mode (headless-friendly)
 - `--thread <id>`: thread id for codex mode
+- `--headless`: start in headless mode (uses `--mode spawn --background`), no interactive terminal needed
 
 ### `/a2a stop`
 Stop the A2A sidecar and inbox monitor for this session.

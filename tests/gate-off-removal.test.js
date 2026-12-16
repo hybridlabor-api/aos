@@ -9,7 +9,7 @@ const path = require('path');
 
 const gateOff = require('../lib/gate-off');
 
-const GATE_FILES = ['go-gate.mjs', 'go-token.mjs', 'go-grant.mjs', 'gate-profile.mjs'];
+const GATE_FILES = ['go-gate.mjs', 'go-gate-hook.mjs', 'go-token.mjs', 'go-grant.mjs', 'gate-profile.mjs', 'go-gate-daemon.mjs'];
 const OTHER_HOOKS = ['aos-hooks.mjs', 'conventional-commits.mjs', 'env-file-protection.mjs', 'memb-inject.mjs', 'rules-inject.mjs', 'trail-relay.mjs', 'a2a-inbox.mjs', 'session-reap.mjs'];
 
 const mkHome = () => fs.mkdtempSync(path.join(os.tmpdir(), 'aos-gateoff-'));
@@ -36,6 +36,7 @@ const buildHome = () => {
     // gate files: claude gets all, codex/agy the gate scripts, .aos/bin the
     // go-check copies, ~/.agents/lib the gate-profile copy.
     for (const f of GATE_FILES) w(path.join(claudeHooks, f), 'export const x = 1;\n');
+    w(path.join(claudeHooks, 'graph-gate.mjs'), 'export const x = 1;\n');
     for (const f of ['go-gate.mjs', 'graph-gate.mjs']) {
         w(path.join(codexHooks, f), 'export const x = 1;\n');
         w(path.join(agyHooks, f), 'export const x = 1;\n');
@@ -43,6 +44,7 @@ const buildHome = () => {
     for (const f of ['go-gate.mjs', 'gate-profile.mjs']) w(path.join(aosBin, f), 'export const x = 1;\n');
     for (const f of ['gate-profile.mjs']) w(path.join(agentsLib, f), 'export const x = 1;\n');
     for (const f of GATE_FILES) w(path.join(opencodeHooks, f), 'export const x = 1;\n');
+    w(path.join(opencodeHooks, 'graph-gate.mjs'), 'export const x = 1;\n');
     // other hooks stay
     for (const f of OTHER_HOOKS) w(path.join(claudeHooks, f), 'export const x = 1;\n');
     for (const f of ['conventional-commits.mjs', 'env-file-protection.mjs']) {

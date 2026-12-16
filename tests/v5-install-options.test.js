@@ -273,7 +273,7 @@ test('R1: one hook list; the shipped Claude template is covered exactly once', (
     for (const l of lists) assert.strictEqual(new Set(l).size, l.length);
     // gate-profile.mjs and session-cap.mjs are import-only helpers (of go-gate / memb-inject and aos-session-hint):
     // copied with the hooks, never wired, so in no list.
-    assert.deepStrictEqual([...p.HOOK_SCRIPTS].sort(), ['gate-profile.mjs', 'session-cap.mjs', ...lists.flat()].sort());
+    assert.deepStrictEqual([...p.HOOK_SCRIPTS].sort(), ['gate-profile.mjs', 'session-cap.mjs', 'go-gate-daemon.mjs', ...lists.flat()].sort());
     assert.strictEqual(new Set(p.HOOK_SCRIPTS).size, p.HOOK_SCRIPTS.length, 'no script in two lists');
     assert.ok(p.CLAUDE_MERGE_HOOKS.every((n) => p.HOOK_SCRIPTS.includes(n)));
 
