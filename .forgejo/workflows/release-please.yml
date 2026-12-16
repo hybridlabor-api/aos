@@ -1,0 +1,28 @@
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+name: release-please
+
+jobs:
+  release-please:
+    runs-on: netcup-build
+    steps:
+      # Faithful port of .github/workflows/release-please.yml (same pinned
+      # action, config and manifest). Runner label follows
+      # .forgejo/workflows/release.yml. The npm publish on release_created
+      # from the GitHub original is intentionally not duplicated here:
+      # on Forgejo the v* tag push already publishes via
+      # .forgejo/workflows/release.yml.
+      - uses: googleapis/release-please-action@5c625bfb5d1ff62eadeeb3772007f7f66fdcf071 # v4
+        id: release
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
