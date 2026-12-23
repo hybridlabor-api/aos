@@ -56,11 +56,14 @@ writeFileSync(path.join(conf, 'opencode.json'), JSON.stringify({
   provider: { fake: { npm: '@ai-sdk/openai-compatible', options: { baseURL: `http://127.0.0.1:${server.address().port}/v1`, apiKey: 'x' }, models: { m: { name: 'm', tool_call: true, limit: { context: 200000, output: 4000 } } } } },
 }));
 
+let first = true;
 const oc = (prompt, session) => new Promise((resolve) => {
   const p = spawn('opencode', ['run', ...(V2 ? ['--standalone'] : []), '--print-logs', ...(session === 'last' ? ['--continue'] : session ? ['--session', session] : []), prompt], { cwd: proj, env: { ...process.env, PWD: proj }, stdio: ['ignore', 'pipe', 'pipe'] });
   let out = '';
   for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out += d; });
-  const t = setTimeout(() => p.kill('SIGKILL'), 40000);
+  // OpenCode 1.x installs its own plugin dependencies on the first start, about 90 s in a small container.
+  const t = setTimeout(() => p.kill('SIGKILL'), first ? 240000 : 40000);
+  first = false;
   p.on('close', () => { clearTimeout(t); resolve(out); });
 });
 
