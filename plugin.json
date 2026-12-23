@@ -17,6 +17,7 @@
     "bdb"
   ],
   "commands": [
+    "./commands/adhd.md",
     "./commands/brainstorm.md",
     "./commands/doctor.md",
     "./commands/graph.md",
@@ -36,6 +37,7 @@
   "extensions": {
     "io.github.hybridlabor-api.aos": {
       "commands": [
+        "./commands/adhd.md",
         "./commands/brainstorm.md",
         "./commands/doctor.md",
         "./commands/graph.md",
