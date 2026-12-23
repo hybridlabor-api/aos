@@ -2925,7 +2925,7 @@ async function promptCredentials(referenceMcpDir) {
     const askSecret = async (key, message) => {
         let backed = false;
         const r = await v5Secrets.need([key], {
-            home: homeDir, legacy: existingEnv,
+            home: homeDir, legacy: existingEnv, dryRun: DRY_RUN,
             ask: async () => { const v = await passwordWithBack({ message }); if (v === BACK) { backed = true; return null; } return String(v || ''); },
         });
         return backed ? BACK : r[key];

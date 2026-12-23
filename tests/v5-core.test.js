@@ -165,6 +165,12 @@ test('update without a TTY (no ui.ask) asks nothing and stores nothing', { skip:
     assert.ok(!fs.existsSync(secretsPath(m.home)));
 });
 
+test('secrets: a dry run on a fresh machine stores neither a key nor a skip', async () => {
+    const home = mkHome();
+    for (const answer of ['', 'k1']) assert.deepStrictEqual(await secrets.need([PAT], { home, ask: async () => answer, dryRun: true }), { [PAT]: answer });
+    assert.ok(!fs.existsSync(secretsPath(home)));
+});
+
 test('blank PAT is remembered as skipped; reask asks again', async () => {
     const home = mkHome();
     let asked = 0;
