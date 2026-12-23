@@ -88,6 +88,7 @@ All design values MUST come from design-tokens.json (DTCG format).
 - Radius: Nested mathematical scale (6, 12, 16, 24, 40)
 
 Never guess spacing values. Never use arbitrary hex colors.
+StyleSeed or token-system requests route to `seed`; project tokens still win and DTCG stays the default format.
 Export existing CSS custom properties or Tailwind theme values to a DTCG `tokens.json` (mapping, example, validation): → references/dtcg-export.md
 
 ## 3. Motion & Physics
@@ -102,6 +103,7 @@ Export existing CSS custom properties or Tailwind theme values to a DTCG `tokens
 - Grain/noise filters on fixed pointer-events-none layers only
 
 Spring presets: → design-tokens.json > motion
+Scroll stories (pinned beats, frame-film, parallax): → `scroll-beat-kit` (`references/scrolltide-patterns.md`)
 Creative arsenal: → references/creative-arsenal.md
 Bento paradigm: → references/bento-paradigm.md
 
@@ -142,6 +144,17 @@ Silently validate ALL code against this before presenting to user:
 - [ ] Loading (skeleton, not spinner)?
 - [ ] Empty (friendly + next action)?
 - [ ] Error (recovery path)?
+
+After the build and before handoff, run the `design-router` finish gate (step 6: browser screenshots per width, PASS or recorded waiver).
+
+## Related design skills
+
+- `gemini-frontend-design` — opt-in web design direction with screenshot check
+- `design-control-loop` — interview to design an agentic control loop
+- `design-spells` — curated micro-interactions and delight details
+- `bdbdesignpro` — animation engine choice, DTCG motion tokens, motion a11y audit
+- `pb-redesign-app` — playbook: overhaul one app's UI from an audit
+- `ui-ux-pro-max` — palettes, typography and UX review guide
 
 ## 6. Harness Integration
 
