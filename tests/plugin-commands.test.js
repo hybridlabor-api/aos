@@ -43,6 +43,11 @@ test('both manifests list the generated command files', () => {
   }
 });
 
+test('commands that duplicate a skill are hidden from the model', () => {
+  const hidden = EXPECTED.filter((n) => /^disable-model-invocation: true$/m.test(readFileSync(join(ROOT, 'plugins/bdb-aos/commands', `${n}.md`), 'utf8')));
+  assert.deepEqual(hidden.sort(), EXPECTED.filter((n) => !['doctor', 'hub', 'playbooks', 'startproject'].includes(n)).sort());
+});
+
 test('doctor never writes settings', () => {
   assert.match(source.commands.doctor.bodies.claude, /Never write to settings/);
 });

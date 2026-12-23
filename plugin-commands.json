@@ -1,6 +1,7 @@
 {
   "commands": {
     "setup": {
+      "humanOnly": true,
       "description": "Bring this machine to a complete, verified AOS installation (skills, MCP servers, gate hooks, memB, OpenWiki, Synapse).",
       "skills": [
         "aos-setup"
@@ -10,6 +11,7 @@
       }
     },
     "init": {
+      "humanOnly": true,
       "description": "Set up the current project folder for AOS: slug, wiki, memory, Synapse map, AGENTS.md.",
       "skills": [
         "aos-project-init"
@@ -28,6 +30,7 @@
       }
     },
     "store": {
+      "humanOnly": true,
       "description": "Browse and preview AOS skills, agents and playbooks in the local store UI.",
       "skills": [
         "aos-store"
@@ -46,6 +49,7 @@
       }
     },
     "mastersession": {
+      "humanOnly": true,
       "description": "Supervise other agent sessions on this machine: roster, status requests, GO board, idle notices.",
       "skills": [
         "master-session"
@@ -55,6 +59,7 @@
       }
     },
     "orchestrator": {
+      "humanOnly": true,
       "description": "Coordinate parallel coding agents across repositories through the AO daemon.",
       "skills": [
         "ao-orchestrator"
@@ -64,6 +69,7 @@
       }
     },
     "plan": {
+      "humanOnly": true,
       "description": "Plan end to end: draft, render in Plan Builder, annotate, await approval, then hand off.",
       "skills": [
         "concise-planning",
@@ -75,6 +81,7 @@
       }
     },
     "brainstorm": {
+      "humanOnly": true,
       "description": "Brainstorm a topic with the matching skill: bdbrainstorm, bdbmediastorm for event tech, grill-me for a stress test.",
       "skills": [
         "bdbrainstorm",
@@ -97,6 +104,7 @@
       }
     },
     "graph": {
+      "humanOnly": true,
       "description": "Run the fabric-graph pipeline: durable state, repair loop, quality gate, escalation.",
       "skills": [
         "fabric-graph"
@@ -106,6 +114,7 @@
       }
     },
     "shipping": {
+      "humanOnly": true,
       "description": "Pre-ship framing and the technical release gate, with approvals under the go-gate rules.",
       "skills": [
         "bdb-shipping-skill",
@@ -116,6 +125,7 @@
       }
     },
     "memb": {
+      "humanOnly": true,
       "description": "Query or store long-term memory with memB.",
       "skills": [
         "memb-skill",
@@ -136,6 +146,7 @@
       }
     },
     "loop": {
+      "humanOnly": true,
       "description": "Run a prompt repeatedly on an interval, using the harness built-in plus loop templates.",
       "skills": [
         "loop-templates"
