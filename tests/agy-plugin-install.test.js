@@ -257,3 +257,17 @@ test('E2E with the real agy CLI in a sandbox HOME (AOS_E2E_CLI=1)', { skip: proc
     assert.strictEqual(agy.uninstall({ home, runner: (a) => spawnSync('agy', a, { env, encoding: 'utf8' }), log: logs().log }).status, 'uninstalled');
     assert.ok(!fs.existsSync(path.join(home, '.gemini', 'config', 'plugins', 'bdb-aos')));
 });
+
+test('staged commands are real copies: agy rejects links that leave the plugin dir', () => {
+    const src = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-agy-src-'));
+    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-agy-dest-'));
+    try {
+        fs.writeFileSync(path.join(src, 'plugin.json'), JSON.stringify({ name: 'bdb-aos', version: '1.0.0' }));
+        for (const d of ['commands', 'agy-commands']) { fs.mkdirSync(path.join(src, d)); fs.writeFileSync(path.join(src, d, 'a.md'), 'x'); }
+        agy.stagePlugin(src, dest, { home: dest });
+        for (const d of ['commands', 'agy-commands']) {
+            assert.equal(fs.lstatSync(path.join(dest, d)).isSymbolicLink(), false, d);
+            assert.equal(fs.readFileSync(path.join(dest, d, 'a.md'), 'utf8'), 'x');
+        }
+    } finally { for (const d of [src, dest]) fs.rmSync(d, { recursive: true, force: true }); }
+});

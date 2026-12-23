@@ -1719,6 +1719,9 @@ function gateMissingInHarnesses({ home = homeDir } = {}) {
     const codexToml = read(path.join(home, '.codex', 'config.toml'));
     if (codexToml.includes('# AOS:HOOKS:START')
         && !/go-gate(?:-hook)?\.mjs/.test(codexToml)) missing.push('codex');
+    let opencodeFlag = null;
+    try { opencodeFlag = JSON.parse(read(require('./lib/opencode-profile').flagPath(path.join(home, '.config', 'opencode')))); } catch { /* absent or unreadable */ }
+    if (opencodeFlag && opencodeFlag.gate === false) missing.push('opencode');
     return missing;
 }
 
@@ -3739,7 +3742,7 @@ async function installMemB(interactive, deps = {}) {
             const pipInstall = (pkgsArg) => `"${venvPython}" -m pip install ${pkgsArg} --timeout 30 --no-input`;
             const installCmd = (pkgsArg) => hasUv ? uvInstall(pkgsArg) : pipInstall(pkgsArg);
 
-            seam.runPip(installCmd('--upgrade setuptools'), { cwd: membDir, stdio: 'ignore' }, 'pip setuptools for memB standalone', 2, 120000);
+            if (!verifyPythonImports(venvPython, membDir, 'import setuptools')) seam.runPip(installCmd('--upgrade setuptools'), { cwd: membDir, stdio: 'ignore' }, 'pip setuptools for memB standalone', 2, 120000);
             const reconcile = seam.reconcile(membDir, { venvPython, hasUv });
             if (reconcile.status === 'failed') log.warn('memB requirements reconcile failed; inspect the venv before starting the daemon.');
 
@@ -5314,6 +5317,31 @@ function removeAosA2aEntries({ targetHome = homeDir } = {}) {
 }
 
 
+// Skips an MCP build when its shipped files are the ones of the last successful build and the outputs are still there.
+// Reads the copy record, so it must run after the copy step and before that record is refreshed.
+function mcpBuildStamp(dir) {
+    const file = path.join(dir, '.aos-built.json');
+    const source = crypto.createHash('sha256').update(JSON.stringify([process.versions.modules, mcpCopyMarker.readMarker(dir)?.files || Date.now()])).digest('hex');
+    const last = readJsonFile(file);
+    return {
+        current: !!last && last.source === source && Array.isArray(last.outputs) && last.outputs.every((o) => fs.existsSync(path.join(dir, o))),
+        // Removed before the build, so a failed or interrupted one is retried next time.
+        begin: () => { if (!DRY_RUN) fs.rmSync(file, { force: true }); },
+        done: (outputs) => { if (!DRY_RUN) fs.writeFileSync(file, JSON.stringify({ source, outputs: outputs.filter((o) => fs.existsSync(path.join(dir, o))) }) + '\n'); },
+    };
+}
+
+// A skipped build writes nothing, so its earlier outputs (lockfile, stamp) would drop out of the uninstall record.
+function keepBuildRecords(dir, previous) {
+    const current = previous && mcpCopyMarker.readMarker(dir);
+    if (!current) return;
+    for (const [rel, hash] of Object.entries(previous.files)) {
+        const file = path.join(dir, ...rel.split('/'));
+        if (!current.files[rel] && fs.existsSync(file) && mcpCopyMarker.sha(file) === hash) current.files[rel] = hash;
+    }
+    fs.writeFileSync(path.join(dir, mcpCopyMarker.MARKER), JSON.stringify(current, null, 2) + '\n');
+}
+
 async function installMcpsForTarget(paths, ctx) {
     const { selectedMcps, mode, platformValue, creds } = ctx;
     const mcpSrcDir = path.join(srcDir, 'mcps');
@@ -5330,14 +5358,17 @@ async function installMcpsForTarget(paths, ctx) {
         if (!fs.existsSync(mcpCodeTarget)) fs.mkdirSync(mcpCodeTarget, { recursive: true });
     }, 'The MCP steps below will most likely fail as well and are reported individually.');
 
+    const previousRecords = new Map();
     for (const mcp of selectedMcps) {
         if (mcp === CORE_MCP) {
             // memb-mcp is pulled from npm, not copied from local mcps/. See below.
             continue;
         }
         installStep(`copy the MCP server ${mcp}`, () => {
-            copyDirRecursiveSync(path.join(mcpSrcDir, mcp), path.join(mcpCodeTarget, mcp));
-            if (!DRY_RUN) mcpCopyMarker.writeMarker(path.join(mcpCodeTarget, mcp), path.join(mcpSrcDir, mcp), VERSION_FOR_MARKER());
+            const dest = path.join(mcpCodeTarget, mcp);
+            previousRecords.set(dest, mcpCopyMarker.readMarker(dest));
+            copyDirRecursiveSync(path.join(mcpSrcDir, mcp), dest);
+            if (!DRY_RUN) mcpCopyMarker.writeMarker(dest, path.join(mcpSrcDir, mcp), VERSION_FOR_MARKER());
         }, 'The remaining MCP servers are still installed.');
     }
 
@@ -5363,22 +5394,33 @@ async function installMcpsForTarget(paths, ctx) {
     log.step(`Installed selected MCP servers to ${mcpCodeTarget}`);
 
     const nodeMcps = ['adobe_uxp_mcp', 'unreal_mcp', 'tdmcp', 'touchdesigner-mcp', 'davinci-resolve-mcp', 'after-effects-mcp', 'mcsc'];
+    const failedNodeMcps = new Set();
     for (const mcpFolder of nodeMcps.filter(m => selectedMcps.includes(m))) {
         const targetFolder = path.join(mcpCodeTarget, mcpFolder);
         if (fs.existsSync(path.join(targetFolder, 'package.json'))) {
+            const stamp = mcpBuildStamp(targetFolder);
+            if (stamp.current) {
+                log.step(`${mcpFolder}: unchanged since the last install, npm install and build skipped.`);
+                continue;
+            }
+            stamp.begin();
             log.step(`Setting up Node dependencies for ${mcpFolder}...`);
             const ok = runNpmWithRetry('npm install --no-audit --no-fund', { cwd: targetFolder }, `npm install for ${mcpFolder}`);
+            let built = ok;
             if (ok && (fs.existsSync(path.join(targetFolder, 'tsconfig.json')) || fs.existsSync(path.join(targetFolder, 'tsconfig.build.json')))) {
                 log.step(`Compiling TypeScript for ${mcpFolder}...`);
                 // touchdesigner-mcp's build ends in build:mcpb (npx @anthropic-ai/mcpb pack), a Claude Desktop bundle the
                 // server does not need; without a TTY npx will not fetch it and the whole build failed (exit 127).
                 const buildCmd = mcpFolder === 'touchdesigner-mcp' ? 'npm run build:gen && npm run build:dist' : 'npm run build';
-                const built = runNpmWithRetry(buildCmd, { cwd: targetFolder }, `${buildCmd} for ${mcpFolder}`);
+                built = runNpmWithRetry(buildCmd, { cwd: targetFolder }, `${buildCmd} for ${mcpFolder}`);
                 // runNpmWithRetry already warned with the failure detail; this
                 // just makes the consequence visible now instead of only later,
                 // when the config-entry check below finds the missing dist file.
                 if (!built) log.warn(`${mcpFolder}: build failed -- its MCP config entry will be dropped if the expected output is missing.`);
             }
+            if (!built) failedNodeMcps.add(mcpFolder);
+            // The DaVinci setup below finishes that build and writes its stamp.
+            if (built && mcpFolder !== 'davinci-resolve-mcp') stamp.done(['node_modules', 'dist']);
         }
     }
 
@@ -5389,14 +5431,19 @@ async function installMcpsForTarget(paths, ctx) {
         const aeDir = path.join(mcpCodeTarget, 'ae-mcp');
         const aeOut = path.join(aeDir, 'bin', process.platform === 'win32' ? 'ae-mcp.exe' : 'ae-mcp');
         installStep(`build the ae-mcp binary ${aeOut}`, () => {
+            const stamp = mcpBuildStamp(aeDir);
+            if (stamp.current) return;
+            stamp.begin();
             fs.mkdirSync(path.dirname(aeOut), { recursive: true });
             execFileSync('go', ['-C', aeDir, 'build', '-o', aeOut, './cmd/ae-mcp'], { stdio: 'ignore', timeout: 120000, windowsHide: true });
+            stamp.done([path.relative(aeDir, aeOut)]);
         }, 'ae-mcp keeps the `go run` fallback shape; rebuild manually with: go -C ' + aeDir + ' build -o ' + aeOut + ' ./cmd/ae-mcp');
     }
 
     if (selectedMcps.includes('davinci-resolve-mcp')) {
         const davinciFolder = path.join(mcpCodeTarget, 'davinci-resolve-mcp');
-        if (fs.existsSync(davinciFolder)) {
+        const davinciStamp = mcpBuildStamp(davinciFolder);
+        if (fs.existsSync(davinciFolder) && !davinciStamp.current) {
             try {
                 if (DRY_RUN) {
                     log.step('[dry-run] would bootstrap DaVinci Resolve MCP Studio');
@@ -5405,6 +5452,7 @@ async function installMcpsForTarget(paths, ctx) {
                     if (davinciResult.status !== 0 && davinciResult.error) {
                         logDebug(davinciResult.error, 'DaVinci Resolve MCP setup');
                     }
+                    if (davinciResult.status === 0 && !failedNodeMcps.has('davinci-resolve-mcp')) davinciStamp.done(['node_modules', 'dist', '.venv', 'venv']);
                 }
             } catch (e) {
                 log.warn(`Failed to setup DaVinci Python env: ${e.message}`);
@@ -5430,7 +5478,7 @@ async function installMcpsForTarget(paths, ctx) {
                 }
 
                 const pipViaPython = `"${venvPython}" -m pip`;
-                runPipWithRetry(`${pipViaPython} install --upgrade setuptools --timeout 30 --no-input`, { cwd: membMcpFolder, stdio: 'ignore' }, 'pip setuptools upgrade for memB MCP', 2, 120000);
+                if (!verifyPythonImports(venvPython, membMcpFolder, 'import setuptools')) runPipWithRetry(`${pipViaPython} install --upgrade setuptools --timeout 30 --no-input`, { cwd: membMcpFolder, stdio: 'ignore' }, 'pip setuptools upgrade for memB MCP', 2, 120000);
                 // run.py resolves FastMCP as `try: from mcp.server.fastmcp import FastMCP
                 // except ImportError: from fastmcp import FastMCP`. requirements.txt does not
                 // list `mcp`, so a reconcile whose hash stamp still matches leaves the venv
@@ -5481,6 +5529,9 @@ async function installMcpsForTarget(paths, ctx) {
                 log.step(`[dry-run] would pre-warm Python deps for ${mcp.folder}`);
                 continue;
             }
+            const stamp = mcpBuildStamp(targetFolder);
+            if (stamp.current) continue;
+            stamp.begin();
             // cli-spawn resolves uv through PATH x PATHEXT and the standard folders; a bare spawnSync fails with ENOENT on Windows.
             const result = require('./lib/cli-spawn.js').run(uvBin(), prewarmArgs, { cwd: targetFolder, timeout: 600000 });
             if (result.error) {
@@ -5490,6 +5541,7 @@ async function installMcpsForTarget(paths, ctx) {
                 break;
             }
             if (result.status === 0) {
+                stamp.done(['.venv']);
                 log.step(`Pre-warmed Python deps for ${mcp.folder}`);
             } else {
                 log.warn(`Prewarm failed for ${mcp.folder}: uv exited ${result.status}. The MCP is configured but its dependencies may not resolve.`);
@@ -5498,6 +5550,10 @@ async function installMcpsForTarget(paths, ctx) {
     }
 
     if (!DRY_RUN) {
+        // Only now: the Node build check above reads a record of shipped files alone.
+        for (const [dest, previous] of previousRecords) {
+            try { keepBuildRecords(dest, previous); } catch (e) { logDebug(e, `keep the build records of ${dest}`); }
+        }
         for (const mcp of selectedMcps) {
             try { mcpCopyMarker.refreshMarker(path.join(mcpCodeTarget, mcp), copyStartedAt, VERSION_FOR_MARKER()); } catch (e) { logDebug(e, `refresh the copy record of ${mcp}`); }
         }
@@ -6810,6 +6866,12 @@ function installGlobalHooks({ targetHome = homeDir, targetGemini = geminiDir, ha
     // optional SessionStart sidecar hook registers only when the hook file is
     // actually shipped in the package.
     if (on('claudecode')) installClaudeA2aSessionHook({ targetHome });
+    // A Settings gate change must reach an installed OpenCode plugin too, or the next update reads the stale flag as "off by hand".
+    const opencodeDir = path.join(targetHome, '.config', 'opencode');
+    const opencodeProfile = require('./lib/opencode-profile');
+    if (on('opencode') && !dryRun && fs.existsSync(opencodeProfile.flagPath(opencodeDir))) {
+        opencodeProfile.writeProfileFlag(opencodeDir, contextHooksOn, memoryOn, gateOnFor('opencode'));
+    }
     installA2aLibCopies({ targetHome, targetGemini });
 
     // 2. Google Antigravity
@@ -7177,7 +7239,8 @@ function installGoGateDaemon({ targetHome = homeDir } = {}) {
     // Honest outcomes only: success is claimed solely when a service/task was
     // actually registered; otherwise a manual-start instruction is logged.
     let serviceInstalled = false;
-    if (!DRY_RUN) {
+    // Service managers know one label per user, not per HOME: a temp HOME would take over the real gate.
+    if (!DRY_RUN && !v5Profile.isTestSandbox(targetHome)) {
         try {
             const nodeBin = process.execPath;
             // Was a service already registered before this run overwrites it? An upgrade
@@ -7384,6 +7447,16 @@ function mergeBdbSettingsHooks(settingsPath, { projectLocal = false } = {}) {
             // Only context-injection hooks can be dropped here (--no-hooks, minimal profile); the gates never are.
             const own = cloneBdbEntries(entries);
             merged.hooks[event] = [...foreignEntries, ...(contextHooksOn && memoryOn && gateOnFor('claudecode') ? own : v5Profile.dropContextHooks(own, (c) => droppedHook(c, 'claudecode')))];
+        }
+        // Events an earlier release wired and this template no longer uses. An unreadable template must not strip anything.
+        for (const [event, entries] of Object.entries(repoSettings.hooks ? merged.hooks : {})) {
+            if (Array.isArray(repoSettings.hooks[event]) || !Array.isArray(entries) || !entries.some(isBdbEntry)) continue;
+            const kept = entries.flatMap((e) => {
+                if (!isBdbEntry(e)) return [e];
+                const foreign = e.hooks.filter((h) => !isBdbEntry({ hooks: [h] }));
+                return foreign.length ? [{ ...e, hooks: foreign }] : [];
+            });
+            if (kept.length) merged.hooks[event] = kept; else delete merged.hooks[event];
         }
         return merged;
     };
@@ -9687,6 +9760,7 @@ async function main() {
     skillPacks.tierPacks(tier).forEach(addImpliedPack);
     persistInstallOptions();
     skillLibrary = leanSkills.seedFresh(homeDir, { dryRun: DRY_RUN });
+    skillLibraryOpts = leanSkills.optsOf(v5Profile.readSettings(homeDir, () => {}));
     if (INSTALL_OPTS.router && !routerChoice) {
         const detected = detectRouterTargets().filter((t) => t.detected).map((t) => t.key);
         routerChoice = { preset: INSTALL_OPTS.router, mainHarness: 'claude', selectedTargets: [...new Set(['claude', ...detected])] };

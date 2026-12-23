@@ -306,3 +306,18 @@ test('a global npm package root is never registered as a local marketplace sourc
   assert.equal(r.ok, true, r.lines.join('\n'));
   assert.ok(f.calls.includes(`plugin marketplace add ${cp.GITHUB_SOURCE}`), f.calls.join('\n'));
 });
+
+test('not found in marketplace: re-add the marketplace and retry once; a second failure is reported', () => {
+  for (const broken of [1, 2]) {
+    const f = fakeCodex({ marketplace: { sourceType: 'git', source: 'https://github.com/hybridlabor-api/aos.git' } });
+    let left = broken;
+    const run = (cmd, args) => {
+      if (args[1] === 'add' && left-- > 0) { f.calls.push(args.join(' ')); return { status: 1, stdout: '', stderr: 'Error: plugin `bdb-aos` was not found in marketplace `bdb-aos`' }; }
+      return f.run(cmd, args);
+    };
+    const r = go({ run });
+    assert.deepEqual(f.calls.filter((c) => !c.includes('list')), ['plugin add bdb-aos@bdb-aos', 'plugin marketplace remove bdb-aos', 'plugin marketplace add https://github.com/hybridlabor-api/aos.git', 'plugin add bdb-aos@bdb-aos']);
+    assert.equal(r.ok, broken === 1);
+    if (broken === 2) assert.match(r.lines.join('\n'), /FAILED \(Error: plugin `bdb-aos` was not found/);
+  }
+});
