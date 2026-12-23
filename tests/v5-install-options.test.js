@@ -113,7 +113,7 @@ test('installer: --hooks-only --no-hooks keeps the gate hooks (container only)',
     });
     assert.strictEqual(r.status, 0, r.stderr);
     const settings = fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8');
-    assert.ok(settings.includes('go-gate.mjs') && settings.includes('graph-gate.mjs'));
+    assert.ok(settings.includes('go-gate-hook.mjs') && settings.includes('graph-gate.mjs'));
     assert.ok(!settings.includes('memb-inject.mjs') && !settings.includes('trail-relay.mjs'));
     assert.strictEqual(p.readSettings(home).noHooks, true);
 });

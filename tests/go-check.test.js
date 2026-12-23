@@ -146,7 +146,8 @@ test('installGoCheck places go-check, go-gate and the patterns, idempotently, an
     const home = fs.mkdtempSync(path.join(tmpHome, 'inst-'));
     assert.equal(installer.installGoCheck({ targetHome: home }), true);
     const bin = path.join(home, '.aos', 'bin');
-    assert.deepEqual(fs.readdirSync(bin).sort(), ['a2a-permissions.mjs', 'gate-profile.mjs', 'go-check.mjs', 'go-gate.mjs', 'guarded-patterns.json', 'no-mcp.mjs', 'sandbox.mjs', 'trail.mjs']);
+    // installer.js installGoCheck copies the daemon and its thin hook client as well (lines 6995-6997).
+    assert.deepEqual(fs.readdirSync(bin).sort(), ['a2a-permissions.mjs', 'gate-profile.mjs', 'go-check.mjs', 'go-gate-daemon.mjs', 'go-gate-hook.mjs', 'go-gate.mjs', 'guarded-patterns.json', 'no-mcp.mjs', 'sandbox.mjs', 'trail.mjs']);
     const before = fs.readdirSync(bin).map((f) => fs.readFileSync(path.join(bin, f), 'utf8'));
     assert.equal(installer.installGoCheck({ targetHome: home }), true);
     assert.deepEqual(fs.readdirSync(bin).map((f) => fs.readFileSync(path.join(bin, f), 'utf8')), before);
@@ -162,7 +163,8 @@ test('codexGateSnippet is the go-gate PreToolUse stanza and the notice mentions 
     const s = installer.codexGateSnippet('/h/hooks');
     assert.match(s, /^\[\[hooks\.PreToolUse\]\]\n\[\[hooks\.PreToolUse\.hooks\]\]/, 'no matcher: Codex runs shell through exec/exec_command, so a Bash matcher never fired');
     assert.ok(!/matcher/.test(s));
-    assert.ok(s.includes('command = "node \\"' + require('path').join('/h/hooks', 'go-gate.mjs').split(String.fromCharCode(92)).join('\\\\') +'\\""'));
+    // installer.js:7894-7902 codexGateSnippet names the thin hook client go-gate-hook.mjs.
+    assert.ok(s.includes('command = "node \\"' + require('path').join('/h/hooks', 'go-gate-hook.mjs').split(String.fromCharCode(92)).join('\\\\') +'\\""'));
     assert.match(installer.CODEX_GATE_NOTICE, /trust/);
     assert.match(installer.CODEX_GATE_NOTICE, /UNVERIFIED/);
 });

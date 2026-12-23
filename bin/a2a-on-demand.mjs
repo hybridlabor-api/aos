@@ -7,8 +7,8 @@ import { writeFileSync, readFileSync, mkdirSync, existsSync, rmSync } from 'fs';
 import { join } from 'path';
 import { homedir, tmpdir } from 'os';
 
-const AOS_A2A = '/Users/timrennings/.agents/bin/aos-a2a.mjs';
-const A2A_SESSION_HOOK = '/Users/timrennings/dev/bdb-dev/aos-wt-idle-cpu/.claude/hooks/a2a-session.mjs';
+const AOS_A2A = join(homedir(), '.agents/bin/aos-a2a.mjs');
+const A2A_SESSION_HOOK = join(homedir(), '.claude/hooks/a2a-session.mjs');
 const STATE_DIR = join(tmpdir(), 'a2a-on-demand');
 mkdirSync(STATE_DIR, { recursive: true });
 
@@ -33,6 +33,7 @@ async function runA2a(args) {
   return new Promise((resolve, reject) => {
     const child = spawn('node', [AOS_A2A, ...args], {
       stdio: ['ignore', 'pipe', 'pipe'],
+      windowsHide: true,
       env: { ...process.env, CLAUDE_CONFIG_DIR: join(homedir(), '.claude') }
     });
     let stdout = '', stderr = '';

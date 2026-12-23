@@ -114,5 +114,5 @@ test('--hooks-only wires memb-inject only with unified memory (container only)',
     disableMemory(offHome);
     const off = hooks(offHome);
     assert.ok(!off.includes('memb-inject.mjs'));
-    assert.ok(off.includes('go-gate.mjs') && off.includes('rules-inject.mjs'));
+    assert.ok(off.includes('go-gate-hook.mjs') && off.includes('rules-inject.mjs'));
 });

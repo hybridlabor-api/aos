@@ -39,11 +39,12 @@ const commandsOf = (value) => {
     return out.join('\n');
 };
 
-// What each harness wires: Claude all six gate hooks, Antigravity four, Codex two (lib/v5/profile.js lists the names).
+// What each harness wires. The gate entry is go-gate-hook.mjs everywhere (config/claude-hooks.json, installer.js agy
+// aos-go-gate, codexGateSnippet); go-gate.mjs is the pre-daemon spelling lib/v5/profile.js:10 still owns, so Claude does not wire it.
 const WIRED = {
-    claude: p.ALWAYS_HOOKS,
-    agy: ['go-gate.mjs', 'graph-gate.mjs', 'conventional-commits.mjs', 'env-file-protection.mjs'],
-    codex: ['go-gate.mjs', 'graph-gate.mjs'],
+    claude: ['aos-hooks.mjs', 'go-gate-hook.mjs', 'go-token.mjs', 'go-grant.mjs', 'graph-gate.mjs', 'conventional-commits.mjs', 'env-file-protection.mjs'],
+    agy: ['go-gate-hook.mjs', 'graph-gate.mjs', 'conventional-commits.mjs', 'env-file-protection.mjs'],
+    codex: ['go-gate-hook.mjs', 'graph-gate.mjs'],
 };
 
 function readWired(home) {
@@ -86,7 +87,7 @@ test('T1: AOS_PROFILE=minimal with --hooks-only wires the gates only and is not 
 test('T1: plain --hooks-only wires the context hooks as well (container only)', { skip }, () => {
     const { home, r } = run(['--hooks-only', '-y', '--no-intro']);
     assert.strictEqual(r.status, 0, r.stderr);
-    for (const n of p.ALWAYS_HOOKS) assert.ok(readWired(home).claude.includes(n), n);
+    for (const n of WIRED.claude) assert.ok(readWired(home).claude.includes(n), n);
     assertContextToo(home);
 });
 
