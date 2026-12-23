@@ -235,6 +235,7 @@ describe('OpenCode graph plugin: W-6 session.idle loop-keeper', () => {
             fs.mkdirSync(pluginsDir, { recursive: true });
             fs.symlinkSync(path.join(REPO_ROOT, 'lib'), path.join(proj, 'lib'), 'dir');
             fs.copyFileSync(PLUGIN_PATH, path.join(pluginsDir, 'bdb-aos.js'));
+            fs.cpSync(path.join(path.dirname(PLUGIN_PATH), 'lib'), path.join(pluginsDir, 'lib'), { recursive: true });
             const hooksDir = path.join(pluginsDir, 'aos-hooks');
             fs.cpSync(path.join(REPO_ROOT, '.claude', 'hooks'), hooksDir, { recursive: true });
             fs.writeFileSync(path.join(hooksDir, 'aos-profile.json'), JSON.stringify({ gate: false }) + '\n');

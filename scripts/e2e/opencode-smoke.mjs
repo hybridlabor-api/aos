@@ -10,10 +10,10 @@ import { fileURLToPath } from 'node:url';
 if (process.env.AOS_E2E_SANDBOX !== '1') { console.error('refusing to run outside a sandbox (set AOS_E2E_SANDBOX=1)'); process.exit(2); }
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HOME = process.env.HOME;
-const V2 = !/^v?1\.|\s1\./.test(execFileSync('opencode', ['--version'], { encoding: 'utf8' }).trim());
 const conf = path.join(HOME, '.config', 'opencode');
 const proj = path.join(HOME, 'proj');
 if (existsSync(conf)) { console.error(`${conf} exists; use an empty HOME`); process.exit(2); }
+const V2 = !/^v?1\.|\s1\./.test(execFileSync('opencode', ['--version'], { encoding: 'utf8' }).trim());
 
 // Same layout as the installer: plugin, its lib, the shared hooks next to it, A2A libs in ~/.agents/lib.
 const plugins = path.join(conf, 'plugins');
@@ -57,7 +57,7 @@ writeFileSync(path.join(conf, 'opencode.json'), JSON.stringify({
 }));
 
 const oc = (prompt, session) => new Promise((resolve) => {
-  const p = spawn('opencode', ['run', ...(V2 ? ['--standalone'] : []), '--print-logs', ...(session ? ['--session', session] : []), prompt], { cwd: proj, stdio: ['ignore', 'pipe', 'pipe'] });
+  const p = spawn('opencode', ['run', ...(V2 ? ['--standalone'] : []), '--print-logs', ...(session === 'last' ? ['--continue'] : session ? ['--session', session] : []), prompt], { cwd: proj, env: { ...process.env, PWD: proj }, stdio: ['ignore', 'pipe', 'pipe'] });
   let out = '';
   for (const s of [p.stdout, p.stderr]) s.on('data', (d) => { out += d; });
   const t = setTimeout(() => p.kill('SIGKILL'), 40000);
@@ -81,9 +81,9 @@ check('a guarded command is blocked without GO', BLOCKED.test(out) && !ran(out),
 
 afterGo = GUARDED;
 const sid = 'ses_aose2e00000000000000000001';
-out = await oc('GO', sid);
+out = await oc('GO', V2 ? sid : undefined); // 1.x cannot create a session with a given id
 check('a typed GO allows the next guarded command', ran(out) && !BLOCKED.test(out), out);
-out = await oc(`RUN ${GUARDED}`, sid);
+out = await oc(`RUN ${GUARDED}`, V2 ? sid : 'last');
 check('the next message that is not a GO closes the gate', BLOCKED.test(out) && !ran(out), out);
 
 if (V2) {
