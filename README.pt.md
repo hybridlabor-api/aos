@@ -1066,7 +1066,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 </details>
 
 <details>
-<summary><b>Skills (234)</b></summary>
+<summary><b>Skills (243)</b></summary>
 
 <details>
 <summary><b>library (85)</b></summary>
@@ -1162,10 +1162,11 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 </details>
 
 <details>
-<summary><b>engineering-method (56)</b></summary>
+<summary><b>engineering-method (60)</b></summary>
 
 | Skill | What it does |
 |---|---|
+| `adversarial-app-audit` | Adversarial audit of a web app: load, performance, server limits and abuse resistance, ranked owner report. |
 | `agent-tool-builder` | Tools are how AI agents interact with the world: schema to error handling. |
 | `agentic-harness-patterns` | Harness patterns for coding agents: memory, permissions, context engineering, delegation, skills, hooks, bootstrap. |
 | `archify` | Validated architecture, workflow, sequence, data-flow, and state diagrams as explorable standalone HTML with inline SVG. |
@@ -1176,8 +1177,10 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 | `ci-pipeline` | Set up a complete CI/CD pipeline for a project. |
 | `clean-code` | The principles of "Clean Code". |
 | `concise-planning` | Generate a clear, actionable, atomic checklist for a coding task. |
+| `debloat` | Shrink a repository to its core behavior with test-proven equivalence, using NVlabs/nanolize as the engine for token and cost reduction. |
 | `diagnosing-bugs` | Diagnosis loop for hard bugs and performance regressions. |
 | `dispatching-parallel-agents` | Use when facing 2+ independent tasks that can be worked on without shared state. |
+| `docs-vs-repo` | Read-only audit of documentation claims against git reality: default-branch HEAD, unmerged branches, stale plan or status rows, punch list. |
 | `domain-modeling` | Build and sharpen a project's domain model. |
 | `executing-plans` | Execute a written implementation plan in a separate session with review checkpoints. |
 | `factory` | Configure an autonomous software delivery factory. |
@@ -1197,6 +1200,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 | `grill-me` | A relentless interview to sharpen a plan or design. |
 | `grill-with-docs` | Like grill-me, and builds the project's domain model (glossary and ADRs) as it goes. |
 | `grilling` | Grill the user relentlessly about a plan, decision, or idea. |
+| `improve` | Audit a codebase with your strongest model and write self-contained implementation plans for cheaper agents to execute. |
 | `makefile-pro` | Generate, scaffold, validate and lint Makefiles and .mk files: .PHONY targets, build automation, common mistakes. |
 | `planning-with-files` | Use persistent markdown files as working memory on disk. |
 | `pr-recap` | Visual recap page for a PR or git range: changed-files tree, per-file notes, Verified vs Not verified table, risks. |
@@ -1226,7 +1230,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 </details>
 
 <details>
-<summary><b>bdb-core (52)</b></summary>
+<summary><b>bdb-core (54)</b></summary>
 
 | Skill | What it does |
 |---|---|
@@ -1235,6 +1239,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 | `agent-memory-mcp` | Hybrid memory system: persistent, searchable knowledge management for AI agents. |
 | `agent-pipeline` | Reference for the seven-node dispatcher graph that /fabric-graph runs. |
 | `agenttrail` | Live map of a multi-agent build in the browser: which plan component, which agent or harness, what is done, what is stuck. |
+| `ahoy` | Recap the visible session at handoff points (done / decided / open / next) and clear open decisions one at a time with a recommended default. |
 | `ao-orchestrator` | Multi-project orchestrator across repositories using the Agent Orchestrator (AO) daemon. |
 | `aos-a2a` | List, send to and reply to live harness peers (Claude Code, OpenCode, Codex, agy) over A2A on localhost. |
 | `aos-gateway` | Use the local MCP gateway and the per-app MCP picks. |
@@ -1244,6 +1249,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 | `aos-update` | Update the installed AOS: check for a new version, preview, run the update and verify. |
 | `ask-tim` | Ask which skill or flow fits your situation. |
 | `bdb-aos` | Entry point for the BDB Agent OS suite installed as a Claude Code plugin. |
+| `bdb-aos-a2a-on-demand` | On-demand A2A listener control for Claude Code. |
 | `bdb-deploy` | Build and deploy a project to a real server via rsync over SSH. |
 | `bdb-memb-mcp` | Model Context Protocol interface to the memB persistent agent memory layer. |
 | `bdb-updater` | Alias of `aos-update`. |
@@ -1286,7 +1292,36 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 </details>
 
 <details>
-<summary><b>design-ui-ux (19)</b></summary>
+<summary><b>media-eventtech (21)</b></summary>
+
+| Skill | What it does |
+|---|---|
+| `bdb-adobe-suite-mcp` | Automate Photoshop, Illustrator, Premiere Pro, and After Effects via ExtendScript and UXP bridges. |
+| `bdb-after-effects-mcp` | Compositions, layers, masks, keyframe animations, and ExtendScript in After Effects. |
+| `bdb-blender-mcp` | Build 3D assets, apply materials, inspect scenes, and script bpy in Blender. |
+| `bdb-davinci-mcp` | DaVinci Resolve timeline editing, media analysis, color grading, Fusion and Fairlight scripting. |
+| `bdb-eventagency-skill` | Event agency operations: client intake, scoping, vendors, crew, production planning, pre-show logistics, wrap. |
+| `bdb-grandma3-mcp` | Patch fixtures, execute console commands, and trigger macros on grandMA3. |
+| `bdb-resolume-mcp` | Trigger clips, clear layers, adjust speeds, and query composition status in Resolume Arena. |
+| `bdb-rhino-mcp` | Create and manipulate 3D models and run Grasshopper graphs in Rhino. |
+| `bdb-touchdesigner-mcp` | TOP/CHOP chains, operator scripting, parameter inspection, and node-network debugging in TouchDesigner. |
+| `bdb-unreal-mcp` | Control UE5 through a native C++ Automation Bridge plugin. |
+| `bdb-vectorworks-mcp` | Search and retrieve Vectorworks Python and VectorScript API documentation. |
+| `bdbmediastorm` | Brainstorm live event technology, show control, and real-time media systems. |
+| `bidibox-render` | Run AOS video jobs — TTS, rendering and media transforms — on Bidibox serverless GPU/CPU via MCP 2.0 (REST fallback) instead of Modal or RunPod. |
+| `brag` | Turn the current project website into a short, shareable launch video. |
+| `godmode-3d-creation` | 3D meshes, text-to-CAD, and scene reconstruction via TRELLIS, TripoSR, or Text-to-CAD engines. |
+| `godmode-eventtech` | Real-time performance and multimedia operator work: signal flows, OSC/DMX, MCP orchestration, hardware limits. |
+| `godmode-media-creation` | Assemble video timelines, sync beats, and create media via OpenMontage, Palmier Pro, or TouchDesigner. |
+| `mcp-manage` | Check capabilities and guide use of specialized MCP servers like Unreal, Rhino, DaVinci, or TouchDesigner. |
+| `spline-3d-integration` | Interactive 3D scenes from Spline.design in web projects. |
+| `threejs-skills` | Create 3D scenes, interactive experiences, and visual effects using Three.js. |
+| `video-to-skill` | Turn a tutorial or demo video into an installable AOS skill by reading its frames, transcript and on-screen text. |
+
+</details>
+
+<details>
+<summary><b>design-ui-ux (20)</b></summary>
 
 | Skill | What it does |
 |---|---|
@@ -1304,38 +1339,12 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 | `godmode-ui-ux` | Lead Frontend Designer and UI Engineer. |
 | `live-preview-canvas` | Local HTML mock with a built-in feedback layer for visual comments. |
 | `scroll-beat-kit` | Build scroll-driven pinned stories with four beats for scroll story, pinned scroll sections, beat or scroll-driven product story. |
+| `seed` | Entry router for token-driven UI work with StyleSeed as token provider. |
 | `senior-frontend` | React components, Next.js performance, accessibility, frontend code quality. |
 | `shadcn` | Add, customize, and troubleshoot shadcn/ui components. |
 | `tailwind-patterns` | Tailwind CSS v4, CSS-first configuration, container queries, design token architecture. |
 | `ui-ux-pro-max` | Comprehensive design guide for web and mobile applications. |
 | `ux-persuasion-engineer` | Behavioral UX: choice architecture, friction audits, commitment design, without coercion. |
-
-</details>
-
-<details>
-<summary><b>media-eventtech (19)</b></summary>
-
-| Skill | What it does |
-|---|---|
-| `bdb-adobe-suite-mcp` | Automate Photoshop, Illustrator, Premiere Pro, and After Effects via ExtendScript and UXP bridges. |
-| `bdb-after-effects-mcp` | Compositions, layers, masks, keyframe animations, and ExtendScript in After Effects. |
-| `bdb-blender-mcp` | Build 3D assets, apply materials, inspect scenes, and script bpy in Blender. |
-| `bdb-davinci-mcp` | DaVinci Resolve timeline editing, media analysis, color grading, Fusion and Fairlight scripting. |
-| `bdb-eventagency-skill` | Event agency operations: client intake, scoping, vendors, crew, production planning, pre-show logistics, wrap. |
-| `bdb-grandma3-mcp` | Patch fixtures, execute console commands, and trigger macros on grandMA3. |
-| `bdb-resolume-mcp` | Trigger clips, clear layers, adjust speeds, and query composition status in Resolume Arena. |
-| `bdb-rhino-mcp` | Create and manipulate 3D models and run Grasshopper graphs in Rhino. |
-| `bdb-touchdesigner-mcp` | TOP/CHOP chains, operator scripting, parameter inspection, and node-network debugging in TouchDesigner. |
-| `bdb-unreal-mcp` | Control UE5 through a native C++ Automation Bridge plugin. |
-| `bdb-vectorworks-mcp` | Search and retrieve Vectorworks Python and VectorScript API documentation. |
-| `bdbmediastorm` | Brainstorm live event technology, show control, and real-time media systems. |
-| `brag` | Turn the current project website into a short, shareable launch video. |
-| `godmode-3d-creation` | 3D meshes, text-to-CAD, and scene reconstruction via TRELLIS, TripoSR, or Text-to-CAD engines. |
-| `godmode-eventtech` | Real-time performance and multimedia operator work: signal flows, OSC/DMX, MCP orchestration, hardware limits. |
-| `godmode-media-creation` | Assemble video timelines, sync beats, and create media via OpenMontage, Palmier Pro, or TouchDesigner. |
-| `mcp-manage` | Check capabilities and guide use of specialized MCP servers like Unreal, Rhino, DaVinci, or TouchDesigner. |
-| `spline-3d-integration` | Interactive 3D scenes from Spline.design in web projects. |
-| `threejs-skills` | Create 3D scenes, interactive experiences, and visual effects using Three.js. |
 
 </details>
 
@@ -1471,10 +1480,11 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 </details>
 
 <details>
-<summary><b>Slash commands (15)</b></summary>
+<summary><b>Slash commands (16)</b></summary>
 
 | Command | What it does |
 |---|---|
+| `/adhd` | Short, direct answers: the result first, one next step, at most 5 bullets. |
 | `/brainstorm` | Brainstorm a topic with the matching skill: bdbrainstorm, bdbmediastorm, grill-me. |
 | `/doctor` | Check the machine and project, and print suggested permissions.allow entries without writing settings. |
 | `/graph` | Run the fabric-graph pipeline. |

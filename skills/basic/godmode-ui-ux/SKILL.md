@@ -225,6 +225,7 @@ Master orchestration skill for UI/UX design, enforcing high-agency design taste 
 - **design-matrix** — Design matrix: a brand-neutral UI brief (tokens, contrast, states, motion, voice, checks) made before building UI. Use when a design matrix or design system brief is needed before building UI.
 - **apple-design-rules** — Calm, native, precise UI rules for web and app screens. Use when: Apple style, HIG, clean native feel, iOS design rules. Use when a UI should feel calm and precise.
 - **scroll-beat-kit** — Build scroll-driven pinned stories with four beats for scroll story, pinned scroll sections, beat or scroll-driven product story. Use when a page needs a pinned, scroll-timed sequence.
+- **seed** — Entry router for token-driven UI work with StyleSeed as token provider. Use for style seed, token seed, StyleSeed, or tokens.
 
 **Install:** `aos store install --pack web-design`
 <!-- aos:pack-index:end -->
