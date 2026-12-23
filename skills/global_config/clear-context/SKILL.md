@@ -1,7 +1,7 @@
 ---
 name: clear-context
 description: >-
-  Survive a /clear or context limit. Save writes a verified handoff; after the clear, restore state, verify and continue. Works in every harness.
+  Survive a /clear or context limit. Save writes a verified handoff plus a kickoff prompt; after the clear, restore state, verify and continue. Works in every harness.
 category: bdb-core
 risk: low
 source: bdb
@@ -48,9 +48,10 @@ A long session fills the context window. `/clear` empties it, so everything that
    - [ ] Every fact has a source tag and date; no plan or chat fact contradicts the repo.
    - [ ] The validate/test line matches step 1.
 5. **Write the handoff** file from the checked draft.
+5a. **Write the kickoff prompt** next to it: `~/.aos/briefs/KICKOFF-<project-slug>-<YYYY-MM-DD-HHMM>.md`, the full paste-ready prompt for the next session (not a summary). Put the **next concrete step** first, then: mission, read-first paths (the handoff file and the project's own plan or brief files), scope, stop conditions, and which steps need a human approval word. Keep the handoff under about 150 lines; the kickoff may be longer. Same secrets rule as the handoff.
 6. **Update the pointer:** copy the file to `~/.aos/briefs/LATEST-<project-slug>.md` (a copy, not a symlink, so it survives tools that do not follow links).
 7. **Store the decisions in unified memory:** ingest the handoff into memB (skill `memb-ingest`, or the memB MCP store call) with the project slug, and add 5 to 10 one-sentence decisions as separate notes (why we chose X, what we rejected, which rule Tim gave). Tag each with its source and date. deja needs no step: it indexes the transcripts on its own.
-8. **Finish with one line:** `Handoff saved: <path>. Now type /clear, then /clear-context.` Do not clear anything yourself.
+8. **Finish with the kickoff prompt in a fenced code block** (for copy and paste into a fresh chat or another harness), then one line: `Handoff saved: <path>. Kickoff: <path>. Now type /clear, then /clear-context.` Do not clear anything yourself. Moving the session to another workspace is the user's call; a new chat in the target repo gets the two files via `Read <path> and continue`.
 
 ## Mode 2: `/clear-context` (run right after /clear; also with `resume`)
 
