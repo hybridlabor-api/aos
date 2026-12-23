@@ -162,6 +162,7 @@
         "finishing-a-development-branch",
         "architect-review",
         "bdb-security-audit",
+        "adversarial-app-audit",
         "bdbresilience",
         "bdb-shipping-skill",
         "webapp-testing",

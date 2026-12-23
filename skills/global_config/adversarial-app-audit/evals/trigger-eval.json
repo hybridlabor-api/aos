@@ -1,0 +1,24 @@
+{
+  "skill": "adversarial-app-audit",
+  "should_trigger": [
+    "Properly check our app for security holes, think like an attacker.",
+    "Load-test our chat server, I suspect a guest can DoS the whole room.",
+    "Is our login protected against spam/bot attacks? Check magic-link abuse.",
+    "Review this PR for security issues before we merge.",
+    "Our app crashes under load — find out whether it is a crash or a wedge.",
+    "Find bugs and abuse vectors in this API, be creative, think around corners.",
+    "Security audit of this codebase, full run.",
+    "A guest manages to disrupt everyone else — no rate limit?",
+    "Can a low-privilege user escalate privileges or replay a session token?",
+    "Review the security of this branch against main."
+  ],
+  "should_not_trigger": [
+    "Fix the typo in the README heading.",
+    "Write a unit test for the date formatter.",
+    "Translate this landing page headline to English.",
+    "Add a dark-mode toggle to the settings page.",
+    "Review this code for style and readability, quick pass.",
+    "Do a quick code review of this function for naming clarity."
+  ],
+  "notes": "Judged inline 2026-12-16: description explicitly names security holes/bugs, load-test, bot protection, login abuse, fan-out, PR/diff review, full audit. should_not cases are single-step non-security tasks."
+}

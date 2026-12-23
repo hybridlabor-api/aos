@@ -117,6 +117,7 @@ The release report is not a deployment. If the user wants the product live on th
 - **finishing-a-development-branch** — Use when implementation is complete, all tests pass, and you need to decide how to integrate the work
 - **architect-review** — Master software architect specializing in modern architecture
 - **bdb-security-audit** — Comprehensive security auditing, diff analysis, defensive checklists, and vulnerability testing.
+- **adversarial-app-audit** — Adversarial audit of a web app: load, performance, server limits and abuse resistance, ranked owner report. Use for security holes, crashes or slowdowns under load, scripted abuse, bot protection, login abuse, adversarial PR review.
 - **bdbresilience** — CI/CD error recovery, distributed file-based locking, diagnostic triage and GO-gate resilience for BDB Agent OS multi-agent pipelines.
 - **bdb-shipping-skill** — Pre-flight shipping decisions covering problem framing, one/two-way door classification and ADR logging. Use before a ship decision.
 - **webapp-testing** — To test local web applications, write native Python Playwright scripts.
