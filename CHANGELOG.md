@@ -1,5 +1,48 @@
 # Changelog
 
+## [6.1.0] - 2026-12-23
+
+### Features
+
+* **installer:** make the go-gate opt-in, for every harness or single ones ([d0c2f95](https://git.awsbdb.rcentry.pro/tim/aos/commit/d0c2f953e211d49745e92c37d72e612ada1a7003))
+* **doctor:** aos doctor --parity, stale agent copy detection; project install compiles pack agents ([2c7328f](https://git.awsbdb.rcentry.pro/tim/aos/commit/2c7328f9d6cdfc24370b80f6f33ddb1be4942bec))
+* **skills:** count skill use across harnesses and default to smart ([3c8acfd](https://git.awsbdb.rcentry.pro/tim/aos/commit/3c8acfde9f96f92b6b9a5fd70e204364f961d2b5))
+* **golive:** update vendored skill to upstream v0.1.0-alpha.9 (UptimeRobot provider) ([bedb052](https://git.awsbdb.rcentry.pro/tim/aos/commit/bedb052023817d2edc22bb36e7694daca8540bc3))
+* **godmode-ui-ux:** point to seed, scroll-beat-kit, finish gate and related design skills ([d32533a](https://git.awsbdb.rcentry.pro/tim/aos/commit/d32533a7bf880f8bb4e69bfadc63d225c1a26021))
+* **clear-context:** save step also writes a paste-ready kickoff prompt ([ff5b482](https://git.awsbdb.rcentry.pro/tim/aos/commit/ff5b482afaaff0c6f2e6e7a654b65dcedc990051))
+* **skills:** add docs-vs-repo read-only docs-vs-git audit skill ([ed78898](https://git.awsbdb.rcentry.pro/tim/aos/commit/ed7889874069f6a39eb9467f29926e2e84a489a5))
+* **skills:** add adversarial-app-audit with live model-selection rule ([20d94fe](https://git.awsbdb.rcentry.pro/tim/aos/commit/20d94feb75e0eb2b524a0049f344cd3b20185b98))
+* **commands:** add /adhd shortcut for help-its-adhd ([d3503ef](https://git.awsbdb.rcentry.pro/tim/aos/commit/d3503ef5515221bb8ddf97ca8d38ce3e9d6f6910))
+
+### Bug Fixes
+
+* **opencode:** keep every agent rule when compiling OpenCode agents ([fe6833b](https://git.awsbdb.rcentry.pro/tim/aos/commit/fe6833b7944f36c8711b9f8fba988a464e527349))
+* **opencode:** keep a typed GO until another agent's message arrives ([3030710](https://git.awsbdb.rcentry.pro/tim/aos/commit/30307108cc6e0f7c4d5a3f0214cb790d0187270c))
+* **commands:** keep /adhd for the user only, like the other alias commands ([90d7c93](https://git.awsbdb.rcentry.pro/tim/aos/commit/90d7c938c7d8beed3041c644ee9e3f9d7352e006))
+* **installer:** a dry run on a fresh machine no longer stops at a skipped key ([d10da92](https://git.awsbdb.rcentry.pro/tim/aos/commit/d10da92a0e5229df103605f8c5d48ff79b5b5e2a))
+* **go-gate:** accept a GO typed in T3 Code and B3 Code, stop duplicate daemons ([e91ddd9](https://git.awsbdb.rcentry.pro/tim/aos/commit/e91ddd976ba8cb80baafb60b2c4d9c82181afc5a))
+* **update:** do not redo unchanged work ([9c380d2](https://git.awsbdb.rcentry.pro/tim/aos/commit/9c380d201364053dee85a056b547f6fae98cf27f))
+* **mods:** retire the control mod, stop idle polling, really update mods ([24fcaaa](https://git.awsbdb.rcentry.pro/tim/aos/commit/24fcaaa2a7f96ef82153f46e39d3fb20638bdd66))
+* **go-gate:** honour gate off everywhere and explain an unproven GO ([ea224fd](https://git.awsbdb.rcentry.pro/tim/aos/commit/ea224fd59cac947bb01330c066b445b60b4a4f67))
+* register /adhd in opencode command list and exclude the codex godmode-ui-ux copy from the visual-edit guard ([8f10f90](https://git.awsbdb.rcentry.pro/tim/aos/commit/8f10f905cb8f0e0589b5d3efa10b14abe2bcc449))
+* **clear-context:** classify done work across all branches ([9292aaa](https://git.awsbdb.rcentry.pro/tim/aos/commit/9292aaacca49111261a3a73b0d1a432fcb43a0eb))
+* **clear-context:** verify handoff facts against repo state before saving ([d72df77](https://git.awsbdb.rcentry.pro/tim/aos/commit/d72df77aafabd910f480c052469536c32395c155))
+
+### Other
+
+* set the next version to 6.1.0 ([1c04786](https://git.awsbdb.rcentry.pro/tim/aos/commit/1c04786e7226855c3bb0e7ab280a1070e4cbbe5b))
+* **v5:** make the deja failure check independent of the installed version ([d9408b9](https://git.awsbdb.rcentry.pro/tim/aos/commit/d9408b96177efafe172276e25c7ee13653724231))
+* **readme:** correct the translated skill counts ([e44be77](https://git.awsbdb.rcentry.pro/tim/aos/commit/e44be770bac3417376c5f53d682f9870d24324ed))
+* **readme:** show the real number of shipped skills ([98a6bee](https://git.awsbdb.rcentry.pro/tim/aos/commit/98a6beee781cc8afb0da49b48724e8f41c28843c))
+* remove the full-install homes of the AGENTS.md test ([18ba176](https://git.awsbdb.rcentry.pro/tim/aos/commit/18ba1767de4e483a33310c2743f6118d812a40aa))
+* **opencode-verify:** expect the 16th command /adhd ([b73ccd0](https://git.awsbdb.rcentry.pro/tim/aos/commit/b73ccd062c4658735c4f4e400b3f106ec87e39ff))
+* **golive:** rehash release.json after removing stray backup ([3e23000](https://git.awsbdb.rcentry.pro/tim/aos/commit/3e23000282246fd10b1c4206ae0c14040946c2fe))
+* regenerate skill catalogue, READMEs and design plugin copies for 6.1 ([7f4d2be](https://git.awsbdb.rcentry.pro/tim/aos/commit/7f4d2be001f96023172570d5ba0b9da310cddfcf))
+* **golive:** remove stray patch backup ([334b01c](https://git.awsbdb.rcentry.pro/tim/aos/commit/334b01cb35b635073bf4fc3c9614fccef187dea4))
+* **aos-project-init:** ask working preference and technical level in the interview ([53b16a7](https://git.awsbdb.rcentry.pro/tim/aos/commit/53b16a7ce2e05264460e8d27c4094def279d97d9))
+* **test-driven-development:** separate test writer from implementer in delegated builds ([e7cf6ed](https://git.awsbdb.rcentry.pro/tim/aos/commit/e7cf6ed37a43f49f590d163004fcfb582bf2f63e))
+* **to-spec:** add non-goals, success criteria, risks and modules sections ([52cbaa5](https://git.awsbdb.rcentry.pro/tim/aos/commit/52cbaa57456a40ada2260525cd696dcf5e5449f6))
+
 ## [6.0.1] - 2026-12-23
 
 ### Features
