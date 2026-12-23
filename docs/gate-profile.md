@@ -2,6 +2,14 @@
 
 A machine-wide, human-set profile that widens or narrows what the go-gate asks for. Code: the read side lives in `.claude/hooks/gate-profile.mjs` (`lib/gate-profile.mjs` re-exports it), the gate decision in `profileAllows` in `.claude/hooks/go-gate.mjs`, the CLI in `bin/aos-gate.mjs` (`aos-gate` in `package.json` `bin`). The Claude hook and the OpenCode plugin (`.opencode/plugins/bdb-aos.js`) both call `profileAllows`; Codex and agy use the same `go-gate.mjs` when their hook fires (unverified there).
 
+## Is the gate active at all?
+
+The go-gate is opt-in. The installer explains it and asks: off (the default on a fresh install), on for every harness, or on for single harnesses. An unattended fresh install stores off. An install from before this question keeps its gate; an interactive `aos update` asks once. Change it any time: `aos`, Settings, Go-gate. Stored in `~/.aos/v5-settings.json` as `gate` (`on`/`off`) and `gateHarnesses` (absent = all of `claudecode`, `codex`, `antigravity`, `opencode`). Workers started through `aos-acp` follow the choice for their harness. The profiles below apply only where the gate is on.
+
+## Which GO counts
+
+A literal GO as the last message, with proof that a human sent it: Claude Code typed prompts, and desktop apps that drive Claude Code (Claude Desktop, B3 Code) when they pass `origin: { kind: "human" }`. Stock T3 Code passes no origin, so the gate reads the message's sender from T3's own database (`~/.t3/userdata/statev2.sqlite`, read-only, Node 22.5 or newer). A message from an agent, a schedule or a guest never counts, and any doubt blocks.
+
 ## Profiles
 
 | Profile | Needs Tim | Notes |

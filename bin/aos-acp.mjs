@@ -214,9 +214,9 @@ export async function decidePermission(params, opts, log = () => {}) {
   if (hard || odd) {
     allow = false;
     reason = hard || "command in the permission request is not a string; the gate cannot read it";
-  } else if (guarded && gateOff?.({ command: cmd })) {
+  } else if (guarded && gateOff?.({ command: cmd, harness: opts.adapter })) {
     allow = true;
-    reason = "gate profile is off";
+    reason = "the gate is off";
   } else if (guarded) {
     const deadline = Date.now() + (opts.goWait || 0) * 1000;
     let r = tokenGrantsGo(opts.name, { consume: opts.consume });

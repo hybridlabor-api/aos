@@ -74,7 +74,8 @@ test('menu: row shows the state, choosing off writes the setting and applies it'
     };
     assert.strictEqual(await menu.settings(host, { home, write: (s) => out.push(s), ui }), 0);
     assert.strictEqual(rowLabel, 'Go-gate (now: on)');
-    assert.match(warning, /push, publish, version and recursive rm/);
+    assert.match(warning, /do you want to activate it/);
+    assert.match(out.join(''), /before they push, publish, change a version/);
     assert.strictEqual(p.readSettings(home).gate, 'off');
     assert.deepStrictEqual(host.calls, ['apply off', 'hooks']);
 
@@ -266,7 +267,7 @@ test('help block: shown under the Settings row question, and after update when t
     const host = fakeHost(home);
     const out = [];
     await menu.settings(host, { home, write: (s) => out.push(s), ui: { select: async (msg, options) => (msg === 'Settings:' ? 'gate' : (options.some((o) => o.value === 'on') ? 'on' : 'back')) } });
-    assert.match(out.join(''), /gogate soft/, 'the Settings gate row prints the mode help under the question');
+    assert.match(out.join(''), /gogate off in the chat/, 'the Settings gate row prints the mode help under the question');
 
     // (b) after update: the helper update() calls prints the block only when the setting is off.
     const silent = [];
@@ -276,4 +277,94 @@ test('help block: shown under the Settings row question, and after update when t
     p.writeSettings(home, { disabled: [], gate: 'off' });
     menu.printGateHelpIfOff(home, (s) => silent.push(s));
     assert.match(silent.join(''), /gogate hard/);
+});
+
+// --- the go-gate is opt-in, for every harness or single ones ---
+
+const ALL = new Set(['claudecode', 'codex', 'antigravity', 'opencode', 'cursor']);
+const uiOf = (choice, picked) => {
+    const seen = [];
+    const rec = (answer) => async (m, options, initial) => { seen.push({ options: options.map((o) => o.value), initial }); return answer; };
+    return { seen, select: rec(choice), multi: rec(picked) };
+};
+
+test('gateHarnesses: known names kept, nonsense ignored, on for exactly those', () => {
+    assert.deepStrictEqual(p.sanitizeSettings({ gate: 'on', gateHarnesses: ['codex', 'nope', 'claudecode'] }, null).settings.gateHarnesses, ['claudecode', 'codex']);
+    for (const bad of [[], ['nope'], 'codex', null]) {
+        const r = p.sanitizeSettings({ gateHarnesses: bad }, null);
+        assert.strictEqual(r.settings.gateHarnesses, undefined);
+        assert.ok(r.problems.some((x) => x.includes('"gateHarnesses"')));
+    }
+    const st = { gate: 'on', gateHarnesses: ['codex'] };
+    assert.deepStrictEqual(p.GATE_HARNESSES.filter((k) => p.gateWanted(st, k)), ['codex']);
+    assert.deepStrictEqual(p.GATE_HARNESSES.filter((k) => p.gateWanted({}, k)), p.GATE_HARNESSES);
+    assert.deepStrictEqual(p.GATE_HARNESSES.filter((k) => p.gateWanted({ ...st, gate: 'off' }, k)), []);
+});
+
+test('the question: all, single harnesses, off, back', async () => {
+    const { askGate, describeGate } = require('../lib/v5/gate-choice');
+    const st = { disabled: [], profile: 'full' };
+    let ui = uiOf('some', ['opencode', 'claudecode']);
+    let r = await askGate({ ui, st, installed: ALL, initial: 'off' });
+    assert.deepStrictEqual(r, { ...st, gate: 'on', gateAsked: true, gateHarnesses: ['claudecode', 'opencode'] });
+    assert.strictEqual(describeGate(r), 'on: Claude Code, OpenCode');
+    assert.strictEqual(ui.seen[0].initial, 'off');
+    assert.deepStrictEqual(ui.seen[1].options, p.GATE_HARNESSES, 'only harnesses that can run the gate are offered');
+    ui = uiOf('on');
+    r = await askGate({ ui, st: r, installed: ALL });
+    assert.strictEqual(ui.seen[0].initial, 'some', 'a stored selection is preselected');
+    assert.deepStrictEqual(r, { ...st, gate: 'on', gateAsked: true }, 'on for all drops the old selection');
+    assert.strictEqual((await askGate({ ui: uiOf('some', []), st, installed: ALL })).gate, 'off', 'nothing picked is off');
+    assert.strictEqual(await askGate({ ui: uiOf('back'), st, installed: ALL }), null);
+    ui = uiOf('on');
+    await askGate({ ui, st, installed: new Set(['codex']) });
+    assert.deepStrictEqual(ui.seen[0].options, ['off', 'on'], 'one harness: no selection step');
+});
+
+test('update asks an existing install once and never unattended', async () => {
+    const { askGateOnce } = require('../lib/v5/gate-choice');
+    const home = mkHome();
+    const out = [];
+    const ask = (o) => askGateOnce({ home, ui: uiOf('some', ['codex']), installed: ALL, write: (s) => out.push(s), ...o });
+    assert.strictEqual(await ask({ unattended: true }), false);
+    assert.strictEqual(p.readSettings(home).gate, undefined, 'unattended keeps what is there');
+    assert.strictEqual(await ask(), true);
+    assert.match(out.join(''), /Go-gate \(optional\)/);
+    assert.deepStrictEqual(p.readSettings(home).gateHarnesses, ['codex']);
+    assert.strictEqual(await ask({ ui: uiOf('off') }), false, 'asked only once');
+    assert.strictEqual(p.readSettings(home).gate, 'on');
+});
+
+test('fresh install without a question is off, an existing one keeps its gate', () => {
+    const fresh = mkHome();
+    installer.persistGateChoice(null, { fresh: true, home: fresh });
+    assert.strictEqual(p.readSettings(fresh).gate, 'off');
+    const old = mkHome();
+    installer.persistGateChoice(null, { fresh: false, home: old });
+    assert.strictEqual(p.readSettings(old).gate, undefined);
+    const chosen = mkHome();
+    p.writeSettings(chosen, { disabled: [], profile: 'full', gate: 'on', gateHarnesses: ['codex'] });
+    installer.persistGateChoice({ gate: 'on', gateAsked: true, gateHarnesses: ['opencode'] }, { fresh: true, home: chosen });
+    const st = p.readSettings(chosen);
+    assert.deepStrictEqual([st.gate, st.gateHarnesses, st.profile], ['on', ['opencode'], 'full']);
+});
+
+test('single harness: wired there, nowhere else, and never reported as removed by hand', async () => {
+    const home = mkHome();
+    p.writeSettings(home, { disabled: [], gate: 'on', gateHarnesses: ['codex'] });
+    installer.applyInstallOptions(home);
+    const claude = path.join(home, '.claude', 'settings.json');
+    fs.mkdirSync(path.dirname(claude), { recursive: true });
+    installer.mergeBdbSettingsHooks(claude);
+    const agy = path.join(home, '.gemini', 'config', 'hooks.json');
+    installer.mergeAntigravityHooks(agy, { selfCheck: () => ({ status: 0, stdout: '', stderr: '' }) });
+    const codex = path.join(home, '.codex', 'config.toml');
+    installer.mergeCodexTomlHooks(codex);
+    const text = cmds(JSON.parse(fs.readFileSync(claude, 'utf8')));
+    for (const g of GATE_NAMES) assert.ok(!text.includes(g), `${g} must not be in Claude Code`);
+    assert.ok(text.includes(GRAPH_GATE));
+    assert.ok(!JSON.parse(fs.readFileSync(agy, 'utf8'))['aos-go-gate']);
+    assert.match(fs.readFileSync(codex, 'utf8'), /go-gate-hook\.mjs/);
+    await installer.gateReenableStep({ home, ask: async () => assert.fail('asked although the choice is stored'), write: () => {} });
+    assert.strictEqual(installer.gateHoldKeys.size, 0);
 });

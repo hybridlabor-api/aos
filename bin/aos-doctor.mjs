@@ -376,8 +376,12 @@ function checkHarnesses() {
 // ---------------------------------------------------------------- 4. Hooks & Security Gates
 function checkHooks() {
   const claudeHooksDir = hc('hooks');
-  const gateOff = req('../lib/v5/profile.js').readSettings(HOME, () => {}).gate === 'off';
-  if (gateOff) add('hooks', 'go-gate: off (by setting)', true, 'go-gate, go-token and go-grant are not registered (graph-gate stays); turn on: aos, Settings, Go-gate', '');
+  const { readSettings, gateWanted } = req('../lib/v5/profile.js');
+  const st = readSettings(HOME, () => {});
+  const gateSkipped = (key) => !gateWanted(st, key);
+  const gateOff = gateSkipped('claudecode');
+  if (st.gate === 'off') add('hooks', 'go-gate: off (by setting)', true, 'go-gate, go-token and go-grant are not registered (graph-gate stays); turn on: aos, Settings, Go-gate', '');
+  else if (st.gateHarnesses) add('hooks', `go-gate: ${req('../lib/v5/gate-choice.js').describeGate(st)} (by setting)`, true, 'other harnesses run without it; change: aos, Settings, Go-gate', '');
   const EXPECTED_VERSION = { 'memb-inject.mjs': 9 };
   const versionOf = (text) => {
     const m = /^\/\/\s*aos-hook-version:\s*(\d+)/m.exec(text);
@@ -435,7 +439,7 @@ function checkHooks() {
   const agHooks = agHooksFile ? readJson(agHooksFile) : null;
   // New format: one named hook per concern at the top level; legacy: all handlers under "hooks".
   const AG_NAMED = ['aos-go-gate', 'aos-conventional-commits', 'aos-env-protection', 'aos-trail-relay', 'aos-graph-gate', 'aos-context', 'aos-a2a-inbox']
-    .filter((n) => !(gateOff && n === 'aos-go-gate'));
+    .filter((n) => !(gateSkipped('antigravity') && n === 'aos-go-gate'));
   const namedWired = AG_NAMED.filter((n) => agHooks && agHooks[n]);
   const legacyWired = JSON.stringify(agHooks?.hooks || {}).includes('memb-inject.mjs');
   const missingNamed = AG_NAMED.filter((n) => !(agHooks && agHooks[n]));
@@ -483,7 +487,7 @@ function checkHooks() {
       ? `Codex trust entries changed after the last AOS hook change (${rec.changedAt || 'time unknown'}): re-trusted after the last hook change`
       : 'trust state is not readable from here: if Codex shows "Hooks need review", run /hooks and trust the AOS go-gate hook (Codex enforces AOS rules through aos-gate.rules either way)', fix, true);
   }
-  if (existsSync(h('.codex')) && !gateOff) {
+  if (existsSync(h('.codex')) && !gateSkipped('codex')) {
     const rulesFile = h('.codex', 'rules', 'aos-gate.rules');
     let rulesText = '';
     try { rulesText = readFileSync(rulesFile, 'utf8'); } catch {}

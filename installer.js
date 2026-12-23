@@ -204,6 +204,7 @@ if (updatesArgRaw) {
 // --profile, --no-hooks, --hooks-only, --without (docs/install-options.md). Parsed once; main() resolves them
 // against the persisted v5 settings before anything installs.
 const v5Profile = require('./lib/v5/profile');
+const gateChoice = require('./lib/v5/gate-choice');
 let INSTALL_OPTS;
 try {
     INSTALL_OPTS = v5Profile.parseOptions(process.argv, process.env, () => require('./lib/v5/packages').registry.map((p) => p.id));
@@ -241,11 +242,14 @@ function effectivePackSelection(meta = readJsonFile(path.join(homeDir, '.agents'
 let memoryOn = true;
 // `gate` setting (Settings menu): off = go-gate, go-token and go-grant are not registered; graph-gate (the fabric-graph loop keeper) and every other hook stay registered.
 let gateOn = true;
+let gateHarnesses = null; // null = every harness, else only these keys
 // Harness keys whose config is AOS-wired but registers no gate hook any more (removed there by hand).
 // gateReenableStep fills this on non-interactive runs so an update never silently re-enables the gate.
 const gateHoldKeys = new Set();
 // Effective per harness: the setting, minus a hold for exactly the harness the user disabled by hand.
-const gateOnFor = (key) => gateOn && !gateHoldKeys.has(key);
+const gateOnFor = (key) => gateOn && (!gateHarnesses || gateHarnesses.includes(key)) && !gateHoldKeys.has(key);
+// OpenCode checks the gate inside its plugin; only the other three call the daemon.
+const gateNeedsDaemon = () => gateOn && (!gateHarnesses || gateHarnesses.some((k) => k !== 'opencode'));
 // `key` names the harness whose config is being merged, so a hold in one harness never deletes
 // gate hooks another harness still has. Without a key (no harness context) only the setting decides.
 const droppedHook = (cmd, key = null) => typeof cmd === 'string'
@@ -1731,14 +1735,14 @@ function gateMissingInHarnesses({ home = homeDir } = {}) {
 // prints one line saying so. ask: null means non-interactive.
 async function gateReenableStep({ home = homeDir, ask = null, write = (s) => process.stdout.write(s) } = {}) {
     if (!gateOn || gateHoldKeys.size) return;
-    const missing = gateMissingInHarnesses({ home });
+    const missing = gateMissingInHarnesses({ home }).filter((k) => !gateHarnesses || gateHarnesses.includes(k));
     if (!missing.length) return;
     const labels = missing.map((k) => HARNESS_LABELS[k] || k).join(', ');
     if (typeof ask === 'function') {
         const yes = await ask(`The go-gate is off in ${labels}. Turn it back on? (y/N)`);
         if (yes) return;
         if (!DRY_RUN) {
-            try { v5Profile.writeSettings(home, { ...v5Profile.readSettings(home), gate: 'off' }); } catch (e) { log.warn(`Could not save the gate choice: ${e.message}`); }
+            try { v5Profile.writeSettings(home, gateChoice.withGate(v5Profile.readSettings(home), 'off')); } catch (e) { log.warn(`Could not save the gate choice: ${e.message}`); }
         }
         gateOn = false;
         write(`Go-gate stays off in ${labels}. Change it any time: run aos, Settings, Go-gate.\n`);
@@ -6932,7 +6936,8 @@ function installGlobalHooks({ targetHome = homeDir, targetGemini = geminiDir, ha
     installGlobalBinaries();
 
     // Install Go-Gate Daemon (replaces command-based go-gate with HTTP daemon)
-    installGoGateDaemon({ targetHome });
+    if (gateNeedsDaemon()) installGoGateDaemon({ targetHome });
+    else if (!DRY_RUN) require('./lib/gate-off').removeDaemonService({ home: targetHome });
 
     // 6. Fixed-path GO check for AO and other non-hook callers
     installGoCheck({ targetHome });
@@ -7250,7 +7255,7 @@ function installGoGateDaemon({ targetHome = homeDir } = {}) {
             const hadService = isMac ? fs.existsSync(plistDest) : isWin ? false : fs.existsSync(unitDest);
             // No service to restart: a hook-spawned orphan may still hold the port with
             // the old code. Stop exactly that listener pid (verified) before starting.
-            if (!hadService && !isWin) stopGoGateOrphanDaemon({ targetHome });
+            if (!isWin) stopGoGateOrphanDaemon({ targetHome }); // also with a service: the persisted port may belong to a leftover
             if (isMac) {
                 // Install launchd plist
                 const plistSrc = path.join(srcDir, '.claude', 'hooks', 'com.bdb.go-gate.plist');
@@ -9064,6 +9069,7 @@ function applyInstallOptions(home = homeDir) {
     for (const id of parseModuleSelection()) addImpliedPack(id);
     memoryOn = !installExcluded.has('memb');
     gateOn = r.gateOn;
+    gateHarnesses = r.gateHarnesses;
     gateHoldKeys.clear(); // a fresh resolution restarts the decision; an explicit Settings choice re-applies everywhere
     return r;
 }
@@ -9085,6 +9091,20 @@ function persistInstallOptions(home = homeDir) {
         log.warn(`Could not save the install profile: ${e.message}`);
         return false;
     }
+}
+
+// The go-gate is opt-in: a fresh install that was not asked (-y, no terminal) stores off and says how to turn it on.
+// An existing install without a stored choice keeps its gate.
+function persistGateChoice(chosen, { fresh = false, home = homeDir } = {}) {
+    const st = v5Profile.readSettings(home, () => {});
+    const next = chosen || (fresh && !st.gate ? { ...st, gate: 'off' } : null);
+    if (!next) return;
+    if (!chosen) log.info('Go-gate: off (optional). Turn it on for every or single harnesses: run aos, Settings, Go-gate.');
+    gateOn = v5Profile.gateOf(next) === 'on';
+    gateHarnesses = v5Profile.gateHarnessesOf(next);
+    if (DRY_RUN) return;
+    const { gateHarnesses: _old, ...rest } = st;
+    try { v5Profile.writeSettings(home, { ...rest, gate: next.gate, ...(next.gateAsked ? { gateAsked: true } : {}), ...(gateHarnesses ? { gateHarnesses } : {}) }); } catch (e) { log.warn(`Could not save the go-gate choice: ${e.message}`); }
 }
 
 // The wizard's choices (Pro MEDIA tier, Creator/Hardware modules, pack checkboxes) become the stored pack
@@ -9452,6 +9472,7 @@ async function main() {
 
     let selectedMediaServers = null;
     let updatesChoice = null;
+    let gateSettings = null;
     if (isAutoYes) {
         creds = { gemini: "", github: "", openwikiProvider: "google", openwikiModel: "", openwikiBaseUrl: "", keyEnvName: 'GEMINI_API_KEY' };
         selectedMcps = await promptMcpSelection(tier);
@@ -9668,6 +9689,24 @@ async function main() {
             ctx.updates = ans;
         };
 
+        // Asked on every setup run; a fresh install starts at off, a re-run at what is set.
+        const stepGate = async () => {
+            if (ctx.selectedPlatforms.includes('9')) return;
+            const st = ctx.gate || v5Profile.readSettings(homeDir, () => {});
+            note(gateChoice.GATE_HELP, 'Go-gate');
+            const next = await gateChoice.askGate({
+                st,
+                installed: activeHarnessKeys(),
+                initial: ctx.gate || st.gate || installState.isInstalled ? v5Profile.gateOf(st) : 'off',
+                ui: {
+                    select: async (message, options, initialValue) => selectWithBack({ message, options, initialValue }),
+                    multi: async (message, options, initialValues) => multiselectWithBack({ message, options, initialValues, allowEmpty: true }),
+                },
+            });
+            if (!next) return 'back';
+            ctx.gate = next;
+        };
+
         const stepReview = async () => {
             const specNow = ctx.selectedPlatforms.filter(p => p !== '0');
             if (specNow.length === 0 && ctx.selectedPlatforms.includes('0')) specNow.push(defaultPlatformValue());
@@ -9681,6 +9720,7 @@ async function main() {
                 `Context:       ${ctx.contextProfile || 'full'}`,
                 `Router:        ${ctx.router ? `custom (lead: ${ctx.router.mainHarness})` : 'shipped table'}`,
                 `MCPs:          ${(ctx.selectedMcps || []).join(', ') || '(none)'}`,
+                `Go-gate:       ${gateChoice.describeGate(ctx.gate)}`,
                 `Updates:       ${ctx.updates || (v5Profile.hasConfiguredUpdates(homeDir) ? v5Profile.readSettings(homeDir, () => {}).updates : 'notify')}`,
                 `LLM Provider:  ${ctx.creds ? ctx.creds.openwikiProvider : '-'}`,
                 `GitHub Token:  ${ctx.creds && ctx.creds.github ? maskApiKey(ctx.creds.github) : '(none)'}`,
@@ -9712,6 +9752,7 @@ async function main() {
             stepMcps,
             stepCredentials,
             stepUpdates,
+            stepGate,
             stepReview,
         ];
 
@@ -9736,6 +9777,7 @@ async function main() {
         selectedMcps = ctx.selectedMcps;
         selectedMediaServers = ctx.selectedMediaServers;
         updatesChoice = ctx.updates;
+        gateSettings = ctx.gate;
         contextProfileChoice = ctx.contextProfile;
         routerChoice = ctx.router;
         wantsUniversal = ctx.selectedPlatforms.includes('0');
@@ -9759,6 +9801,7 @@ async function main() {
     // Pro MEDIA brings the live-show pack (additive; base pack is always in).
     skillPacks.tierPacks(tier).forEach(addImpliedPack);
     persistInstallOptions();
+    persistGateChoice(gateSettings, { fresh: !installState.isInstalled });
     skillLibrary = leanSkills.seedFresh(homeDir, { dryRun: DRY_RUN });
     skillLibraryOpts = leanSkills.optsOf(v5Profile.readSettings(homeDir, () => {}));
     if (INSTALL_OPTS.router && !routerChoice) {
@@ -10028,6 +10071,7 @@ module.exports = {
     harnessWiringProblems,
     kernelFileProblems,
     gateReenableStep,
+    persistGateChoice,
     gateHoldKeys,
     defaultPlatformValue,
     harnessSummaryLine,

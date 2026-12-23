@@ -29,6 +29,7 @@ test('wizard steps run in the desired order: platforms first, one MCP step after
         'stepMcps',
         'stepCredentials',
         'stepUpdates',
+        'stepGate',
         'stepReview',
     ]);
 });
