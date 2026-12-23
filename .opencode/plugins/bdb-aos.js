@@ -624,4 +624,4 @@ async function bdbAosPlugin(input) {
 }
 
 // One file for both generations: OpenCode 1.18.29+ calls server(), OpenCode 2 calls setup().
-export default { id: 'bdb-aos', server: bdbAosPlugin, setup: (ctx) => setupV2(ctx, bdbAosPlugin, { isGo: (text) => gateOn && !!parseGoText(text)?.ok }) };
+export default { id: 'bdb-aos', server: bdbAosPlugin, setup: (ctx) => setupV2(ctx, bdbAosPlugin, { isGateText: (text) => gateOn && (!!parseGoText(text)?.ok || !!gate.parseGogate?.(text)) }) };

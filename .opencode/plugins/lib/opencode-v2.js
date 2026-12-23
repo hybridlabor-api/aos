@@ -10,7 +10,7 @@ const EVENTS = {
   'session.execution.succeeded': 'session.idle',
   'permission.asked': 'permission.updated',
 };
-// Tools an agent can use to type into a session. V2 has no origin on a prompt, so a GO sent this way would look human.
+// Tools an agent can use to type into a session. V2 has no origin on a prompt, so a GO or gogate command sent this way would look human.
 const PROMPT_TOOL = /(?:^|[._])session[._](?:prompt|create|command)$/i;
 
 const textOf = (m) => (typeof m?.text === 'string' ? m.text : (Array.isArray(m?.content) ? m.content : []).filter((p) => p?.type === 'text').map((p) => p.text).join('\n'));
@@ -45,7 +45,7 @@ function v1Client(ctx) {
   };
 }
 
-export async function setupV2(ctx, plugin, { isGo = () => false } = {}) {
+export async function setupV2(ctx, plugin, { isGateText = () => false } = {}) {
   const hooks = await plugin({ directory: ctx.location.directory, client: v1Client(ctx) });
   const inject = new Map(); // sessionID -> texts for the next model step
 
@@ -63,8 +63,8 @@ export async function setupV2(ctx, plugin, { isGo = () => false } = {}) {
 
   await ctx.tool.hook('execute.before', async (e) => {
     const input = e.input && typeof e.input === 'object' ? e.input : {};
-    if (PROMPT_TOOL.test(e.tool) && Object.values(input).some((v) => typeof v === 'string' && isGo(v))) {
-      throw new Error('Blocked by BDB go-gate: a GO must be typed by the human; an agent cannot send one to a session.');
+    if (PROMPT_TOOL.test(e.tool) && Object.values(input).some((v) => typeof v === 'string' && isGateText(v))) {
+      throw new Error('Blocked by BDB go-gate: a GO or gogate command must be typed by the human; an agent cannot send one to a session.');
     }
     const args = typeof input.path === 'string' ? { ...input, filePath: input.path } : input;
     await hooks['tool.execute.before']({ tool: TOOLS[e.tool] ?? e.tool, sessionID: e.sessionID, callID: e.id }, { args });
