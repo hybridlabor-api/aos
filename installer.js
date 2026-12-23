@@ -8119,7 +8119,7 @@ function installProjectHarness() {
         const agentsMdSrc = path.join(srcDir, '.agents', 'AGENTS.md');
         const pipelineConfig = loadPipelineConfig(currentDir);
         if (fs.existsSync(agentsMdSrc)) {
-            const agents = parseAgentsMd(fs.readFileSync(agentsMdSrc, 'utf8'));
+            const agents = [...parseAgentsMd(fs.readFileSync(agentsMdSrc, 'utf8')), ...loadPackAgents()]; // pack personas too, like the global install
             compileClaudeAgents(agents, path.join(projectClaudeDir, 'agents'), pipelineConfig);
             compileOpenCodeAgents(agents, path.join(currentDir, '.opencode', 'agents'), pipelineConfig);
             compileCodexAgents(agents, path.join(projectCodexDir, 'agents'), pipelineConfig);

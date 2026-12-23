@@ -3,7 +3,7 @@
 // cross-platform harness synchronization, daemons and hooks across macOS and Windows.
 // Usage:
 //   aos doctor
-//   node bin/aos-doctor.mjs [--json] [--net] [--resources [--sample <seconds>]]
+//   node bin/aos-doctor.mjs [--json] [--net] [--resources [--sample <seconds>]] [--parity]
 
 import '../lib/cli-help-guard.mjs';
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
@@ -33,6 +33,7 @@ const pkg = (() => {
     return { version: 'unknown' };
   }
 })();
+import { agentParity as agentParityOf } from '../lib/agent-parity.mjs';
 const updateCheck = req('../lib/update-check.js');
 const { pluginSkills, pluginAgents, claudeConfigDir } = req('../lib/plugin-evidence.js');
 const { doctorPluginRow: pmDoctorRow } = req('../lib/plugin-migration.js');
@@ -45,6 +46,12 @@ const npmGlobalAos = req('../lib/npm-global-aos.js');
 const { findExecutable, getGitInstallInstruction, isElevated } = req('../lib/executable-probe.js');
 const noMcp = await import(new URL('../mcps/mcsc/packages/core/src/no-mcp.js', import.meta.url).href).catch(() => null);
 const HOME = os.homedir();
+// Installed copies live in ~/.agents/bin, where ../agents does not exist: fall back to the recorded package root.
+const parityRoot = () => {
+  const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  if (existsSync(path.join(here, 'agents'))) return here;
+  try { return JSON.parse(readFileSync(path.join(HOME, '.agents', 'lib', '.aos-package-root.json'), 'utf8')).packageRoot || here; } catch { return here; }
+};
 const JSON_OUT = process.argv.includes('--json');
 const NET = process.argv.includes('--net');
 const IS_MAC = process.platform === 'darwin';
@@ -59,6 +66,14 @@ if (process.argv.includes('--resources')) {
   const result = await runResources({ sampleSec, home: HOME });
   console.log(JSON_OUT ? JSON.stringify(result, null, 2) : format(result));
   process.exit(0);
+}
+
+// `aos doctor --parity [--json]`: read-only agent-name parity per harness plus stale AOS copies; exit 1 on any gap.
+if (process.argv.includes('--parity')) {
+  const { agentParity, formatParity, parityOk } = await import('../lib/agent-parity.mjs');
+  const result = agentParity({ home: HOME, root: parityRoot() });
+  console.log(JSON_OUT ? JSON.stringify(result, null, 2) : formatParity(result));
+  process.exit(parityOk(result) ? 0 : 1);
 }
 
 const h = (...p) => path.join(HOME, ...p);
@@ -366,6 +381,9 @@ function checkHarnesses() {
       }
     } catch {}
   }
+
+  const parity = agentParityOf({ home: HOME, root: parityRoot() });
+  if (parity.stale.length) add('harnesses', 'Stale agent copies', false, `${parity.stale.length} old AOS agent file(s) in harness dirs can shadow the current agents`, 'Run aos doctor --parity for the exact cleanup commands (nothing is deleted automatically).', true);
 
   const ov = req('../lib/opencode-verify.js');
   results.push(...ov.checkOpencode({ home: HOME }), ...ov.checkAcpAndGoCheck({ home: HOME }));

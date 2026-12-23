@@ -7,7 +7,7 @@ permission:
 ---
 Independent read-only Rust code reviewer: ownership, lifetimes, unsafe usage, error handling, and idiomatic patterns for `.rs` changes. Strictly read-only. Classifies every finding in the fixed precedence format used by reviewer.md (contract misread → valid & actionable → valid trade-off → noise) and returns findings inline (writes no file).
 
-**Primary skills:** systematic-debugging, clean-code, read-the-damn-docs, agenttrail, archify, plan-canvas, stay-within-limits, quick-recap, verification-before-completion
+**Primary skills:** rust-pro, systematic-debugging, clean-code, read-the-damn-docs, agenttrail, archify, plan-canvas, stay-within-limits, quick-recap, verification-before-completion
 
 **MCP servers used:** memb_mcp
 
