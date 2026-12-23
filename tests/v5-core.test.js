@@ -500,7 +500,7 @@ test('A2: an installer that returns false makes Settings -> Install fail with âœ
         const host = { installOSRemoteGateway: async () => false, installOSAgentWorkspace: async () => false, installCreatorExtension: async () => false, installHardwarePcb: async () => false, installDevToolInstaller: async () => false, installDeja: async () => false, installTokenSaver: async () => false, maybeInstallCodenotch: async () => false };
         const p = pk.registry.find((x) => x.id === id);
         await assert.rejects(() => p.install({ host, home: m.home }), /reported a failure/, `${id} install`);
-        await assert.rejects(() => p.update({ host, home: m.home }), /reported a failure/, `${id} update`);
+        await assert.rejects(() => p.update({ host, home: m.home, dejaVersion: () => null }), /reported a failure/, `${id} update`);
     }
 });
 
