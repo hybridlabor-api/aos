@@ -1,5 +1,32 @@
 # Changelog
 
+## [6.2.0] - 2026-12-23
+
+### Features
+
+* **package:** ship the design plugin in the npm package ([3908ba7](https://git.awsbdb.rcentry.pro/tim/aos/commit/3908ba77ec6dfebbe1137a4d2abf35265bf5b2b4))
+* **installer:** offer the design plugin for Claude Code, Codex and agy ([140f9d2](https://git.awsbdb.rcentry.pro/tim/aos/commit/140f9d24fc656103f25900d81cd82637c3fb6556))
+* **opencode:** read OpenCode 2 sessions in the go-gate and check the supported versions ([45ffe2f](https://git.awsbdb.rcentry.pro/tim/aos/commit/45ffe2f0c22360e00c83dbeb129b7347ae2a015f))
+* **opencode:** run the AOS plugin on OpenCode 2 through a thin adapter ([b4df28d](https://git.awsbdb.rcentry.pro/tim/aos/commit/b4df28df748cc053ac576a774093ebd2de19a086))
+
+### Bug Fixes
+
+* remove hard-coded A2A paths and update outdated test expectations ([c939ded](https://git.awsbdb.rcentry.pro/tim/aos/commit/c939deded579d250d5ba5e8d5e213fa0a129a301))
+* **opencode:** pass the smoke test on 1.19.6 and verify OpenCode 2 config ([4a908fd](https://git.awsbdb.rcentry.pro/tim/aos/commit/4a908fd725b372a6218bec2dd7b379cf312c012a))
+* **skill-usage:** keep cached OpenCode counts when the db has only OpenCode 2 tables ([59ae78e](https://git.awsbdb.rcentry.pro/tim/aos/commit/59ae78e9bae45b6c14e49429f2a9e81f17ef0cbe))
+* **install:** copy skills into the Antigravity plugin and accept gogate typed in T3 Code ([a1be14d](https://git.awsbdb.rcentry.pro/tim/aos/commit/a1be14d97858fbe9ac267ebee5212384fd3d8af4))
+
+### Other
+
+* release 6.2.0 ([54e16b7](https://git.awsbdb.rcentry.pro/tim/aos/commit/54e16b7ff5a3c866fcd32c95f838d59db1c9cccc))
+* run PR steps in bash and select tests by file name ([298226b](https://git.awsbdb.rcentry.pro/tim/aos/commit/298226bb9b139dcf6f220b8af9f64e5ad1e94813))
+* install dependencies before the affected tests ([03fc0f5](https://git.awsbdb.rcentry.pro/tim/aos/commit/03fc0f500983616bdc76430b8c7c52784ec4de6d))
+* **installer:** R14 expects a Codex failure as a warning ([8840203](https://git.awsbdb.rcentry.pro/tim/aos/commit/8840203206ea72d2ffdc00b0997d6a7dd01c62fc))
+* **installer:** match the new missing-design-plugin message ([0fcb787](https://git.awsbdb.rcentry.pro/tim/aos/commit/0fcb7879d45ce945111335b7587f82261ec764d9))
+* move CI and SkillSpector from GitHub Actions to Forgejo ([ea87d27](https://git.awsbdb.rcentry.pro/tim/aos/commit/ea87d274e2c6620e9e52461a6d91d4ef2ac19817))
+* **opencode:** give OpenCode 1.x time for its first start in the smoke test ([90fa80c](https://git.awsbdb.rcentry.pro/tim/aos/commit/90fa80caf092f9703142b6ab8b069b4d03f75c55))
+* **opencode:** run the smoke test and the graph gate test against the shared plugin lib ([7e3bcc7](https://git.awsbdb.rcentry.pro/tim/aos/commit/7e3bcc77bdf552415f3213120a529a93d8a9b9c3))
+
 ## [6.1.0] - 2026-12-23
 
 ### Features
