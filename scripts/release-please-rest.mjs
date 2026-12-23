@@ -29,8 +29,10 @@
 //
 // Env:
 //   FORGEJO_TOKEN or GITHUB_TOKEN  token for REST calls and git push.
-//                                  FORGEJO_TOKEN (a repo secret with repo
-//                                  write) is preferred when both are set:
+//                                  FORGEJO_TOKEN (sourced by the workflow
+//                                  from the AOS_FORGEJO_TOKEN repo secret —
+//                                  Forgejo reserves the FORGEJO_ secret
+//                                  prefix) is preferred when both are set:
 //                                  the per-run github.token can clone/push
 //                                  on this Forgejo but cannot create PRs
 //                                  (POST pulls -> 404). The workflow also
