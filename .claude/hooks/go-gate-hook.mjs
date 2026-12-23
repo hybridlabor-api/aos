@@ -20,6 +20,22 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const DEFAULT_PORT = 7799;
 const PORT_FILE = join(homedir(), '.aos', 'go-gate-port.json');
 
+// Internal timeout budget. Smallest outer harness limit is 10 s:
+//   - config/claude-hooks.json:10 (Claude Code PreToolUse) -> timeout: 10
+//   - installer.js:7732 (agy global PreToolUse)             -> timeout: 10
+//   - lib/agy-plugin-install.js:181 (agy plugin PreToolUse) -> timeout: 10
+//   - installer.js:7965 (Codex PreToolUse)                  -> timeout = 30
+// Keep worst-case sum (stdin + initial ping + spawnWait + check) clearly below
+// 10 s so the hook always fails closed itself instead of being killed open.
+export const HOOK_TIMEOUTS = Object.freeze({
+  outerMinMs: 10_000,
+  stdinMs: 1500,
+  pingMs: 1000,
+  spawnWaitMs: 2000,
+  spawnPingMs: 500,
+  checkMs: 3500,
+});
+
 // The daemon's deny patterns, duplicated locally for the pre-filter.
 // Keep in sync with DENY_PATTERNS in go-gate-daemon.mjs.
 const DENY_PATTERNS = [
@@ -202,7 +218,7 @@ export function codexExecCommands(src) {
 // ──────────────────────────────────────────────────────────────
 // HELPER: Read stdin (bounded)
 // ──────────────────────────────────────────────────────────────
-function readStdinBounded(maxMs = 2000, maxBytes = 64 << 20) {
+function readStdinBounded(maxMs = HOOK_TIMEOUTS.stdinMs, maxBytes = 64 << 20) {
   return new Promise((resolve) => {
     if (process.stdin.isTTY) return resolve('');
     let buf = '';
@@ -268,20 +284,23 @@ function daemonCandidates() {
 // ──────────────────────────────────────────────────────────────
 let daemonProcess = null;
 
-async function pingDaemon() {
+async function pingDaemon(timeoutMs = HOOK_TIMEOUTS.pingMs) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 500);
     const res = await fetch(`${daemonUrl()}/health`, { signal: controller.signal });
-    clearTimeout(timeout);
     return res.ok;
-  } catch { return false; }
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 // Returns true when the daemon answers on the currently persisted port.
 // Never throws: callers decide (fail closed only for deny matches).
 async function ensureDaemonRunning() {
-  if (await pingDaemon()) return true;
+  if (await pingDaemon(HOOK_TIMEOUTS.pingMs)) return true;
 
   const daemonPath = daemonCandidates().find((p) => existsSync(p));
   if (!daemonPath) return false;
@@ -296,12 +315,16 @@ async function ensureDaemonRunning() {
     daemonProcess.unref();
   } catch { return false; }
 
-  // Wait for readiness; re-read the port file each round because the
-  // daemon resolves its own port (7799 may be taken, it then persists
-  // the next free one before listening).
-  for (let i = 0; i < 20; i++) {
-    await new Promise(r => setTimeout(r, 100));
-    if (await pingDaemon()) {
+  // Wait for readiness within a strict wall-clock budget; re-read the port
+  // file each round because the daemon resolves its own port (7799 may be
+  // taken, it then persists the next free one before listening).
+  const deadline = Date.now() + HOOK_TIMEOUTS.spawnWaitMs;
+  while (Date.now() < deadline) {
+    const sleepMs = Math.min(100, Math.max(0, deadline - Date.now()));
+    if (sleepMs > 0) await new Promise((r) => setTimeout(r, sleepMs));
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    if (await pingDaemon(Math.min(HOOK_TIMEOUTS.spawnPingMs, remaining))) {
       console.error('[go-gate-hook] Daemon started');
       return true;
     }
@@ -443,7 +466,7 @@ async function runHook(input) {
         ...ctx,
         cwd: process.cwd(),
       }),
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(HOOK_TIMEOUTS.checkMs),
     });
     result = await res.json();
   } catch (e) {
@@ -476,7 +499,7 @@ async function modsCheck(command, transcriptPath, sessionId) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ command, transcriptPath, sessionId }),
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(HOOK_TIMEOUTS.checkMs),
     });
     return await res.json();
   } catch (e) {
