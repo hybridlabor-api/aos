@@ -1,4 +1,40 @@
 # Changelog
+
+## [6.0.1] - 2026-12-23
+
+### Features
+
+* **design:** scrolltide patterns/components, finish gate, /seed router ([ddcfe9a](https://git.awsbdb.rcentry.pro/tim/aos/commit/ddcfe9a8d572a66e1b75996bdaaff2737ef7d19a))
+* **marketplaces:** Agent Plugins 1.0 manifests and design entries for all harnesses ([b1c27c3](https://git.awsbdb.rcentry.pro/tim/aos/commit/b1c27c326e06d6cd4b7c7550cd7b245ff8395df0))
+* **ci:** REST-only release-please replacement for Forgejo ([3b2eea6](https://git.awsbdb.rcentry.pro/tim/aos/commit/3b2eea6850960c23ea84b76c8e3c6eaeffd2c669))
+* **bidibox:** document verified MCP/REST surface, fill bidibox-render scaffold ([ce3efda](https://git.awsbdb.rcentry.pro/tim/aos/commit/ce3efda364d4167b6d74d852dd2613bd1970cb8e))
+* **misc:** /debloat wrapper, /improve skill, ahoy skill, help-its-adhd rename ([e1914b5](https://git.awsbdb.rcentry.pro/tim/aos/commit/e1914b5e1aa171e698470a462e3e2b033f440c58))
+* **toolkit:** brands/templates, brand-scan, publish step, bidibox-render scaffold ([59b2ce6](https://git.awsbdb.rcentry.pro/tim/aos/commit/59b2ce60e42c20f848620ed0b92569db3130d61b))
+* **blender:** add b3-blender-studio as opt-in vendor package ([8ad01c2](https://git.awsbdb.rcentry.pro/tim/aos/commit/8ad01c2a8659ea1be82a47da717bd9032ac80d91))
+* **video:** add video-to-skill skill, rea shot-breakdown, brag styles, demo-director pattern ([a140400](https://git.awsbdb.rcentry.pro/tim/aos/commit/a1404009e2858b0c561d9078b8755ba9badcffa3))
+* **go-gate:** replace per-event command hooks with persistent HTTP daemon ([60108b7](https://git.awsbdb.rcentry.pro/tim/aos/commit/60108b7d1925522eac50d266b54e83df452ad133))
+* **a2a:** add on-demand A2A control via /a2a slash command ([c88a7b1](https://git.awsbdb.rcentry.pro/tim/aos/commit/c88a7b1f369fef824e244018ec5f81a81c35c418))
+
+### Bug Fixes
+
+* **ci:** read release PR token from AOS_FORGEJO_TOKEN secret ([98dae33](https://git.awsbdb.rcentry.pro/tim/aos/commit/98dae33036cc8e2b46ded4ce9d9cc2ad5f364461))
+* **opencode:** load plugin with gate off when go-gate.mjs is missing or stale ([88317a7](https://git.awsbdb.rcentry.pro/tim/aos/commit/88317a7616f714860f4a5fe888c61be4952a049c))
+* **ci:** use FORGEJO_TOKEN secret for release PR creation ([74451f2](https://git.awsbdb.rcentry.pro/tim/aos/commit/74451f25590c1693500f0907084ac123ce79da8e))
+* **ci:** use github.token and strip existing oauth2 userinfo in push URL ([09d9311](https://git.awsbdb.rcentry.pro/tim/aos/commit/09d9311aa379f677eb2925e72c61e4ed8f59c42a))
+* **design-plugin:** regenerate codex copy after phase4 brand-scan merge ([b94163e](https://git.awsbdb.rcentry.pro/tim/aos/commit/b94163e3bab0bc0db7e6917113bfc245522e725f))
+* **mcp-manage:** correct Blender MCP registration description ([a08a0b8](https://git.awsbdb.rcentry.pro/tim/aos/commit/a08a0b8760ac539ac8498cace4b29185f54b1d5a))
+* **idle-cpu:** reduce hook invocations and narrow matchers ([7f7f790](https://git.awsbdb.rcentry.pro/tim/aos/commit/7f7f790120ae0b8b4cfeb83557a2749f91607efa))
+
+### Other
+
+* **bidibox:** record user answers on GPU surface and IdP (Q2-Q4, Q6) ([b1b623d](https://git.awsbdb.rcentry.pro/tim/aos/commit/b1b623d78a8db292659c59a0eaec4837759c4c7a))
+* attribute Phase 5 misc sources in THIRD_PARTY_NOTICES ([b72f8e5](https://git.awsbdb.rcentry.pro/tim/aos/commit/b72f8e5442c33a76e78d9276a09314f77e734916))
+* attribute Phase 4 toolkit sources and shadcn/improve (Phase 5) ([d9f01ca](https://git.awsbdb.rcentry.pro/tim/aos/commit/d9f01ca2024e05f42261733b07164bd1c06ce48c))
+* **forgejo:** run release-please via CLI in container ([2b2c106](https://git.awsbdb.rcentry.pro/tim/aos/commit/2b2c10695ee30c432d5cb4d2f54548af43cc1a49))
+* **forgejo:** add release-please workflow ([f072117](https://git.awsbdb.rcentry.pro/tim/aos/commit/f07211782124925ddc260188ea9d817083163f71))
+* b3-blender-studio notices and Phase 3 audit artifacts ([f928f01](https://git.awsbdb.rcentry.pro/tim/aos/commit/f928f01b9dcc562cddb2e7ebdf78ab63c28169ea))
+* attribute Phase 2 video method sources in THIRD_PARTY_NOTICES ([191ba6d](https://git.awsbdb.rcentry.pro/tim/aos/commit/191ba6daa70f5b56b8652c3ea3a904d0145bb88f))
+
 ## [6.0.0](https://github.com/hybridlabor-api/aos/compare/v5.5.0...v6.0.0) (2026-12-13)
 
 
