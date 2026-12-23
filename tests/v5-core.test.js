@@ -777,7 +777,7 @@ test('R11: the real installer prompt helpers return their defaults without clack
     } finally { delete process.env.AOS_NONINTERACTIVE; }
 });
 
-test('R14: a failed Codex plugin install and a failed plugin registration are failures', () => {
+test('R14: a failed Codex plugin install is a warning, a failed plugin registration is a failure', () => {
     const host = require('../installer.js');
     const codex = require('../lib/codex-plugin-install');
     const real = codex.installCodexPlugin;
@@ -787,7 +787,10 @@ test('R14: a failed Codex plugin install and a failed plugin registration are fa
     fs.writeFileSync(path.join(bin, 'codex'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
     const oldPath = process.env.PATH;
     process.env.PATH = `${bin}${path.delimiter}${oldPath}`;
-    try { assert.throws(() => host.runCodexPluginStep(), /FAILED \(boom\)/); } finally { process.env.PATH = oldPath; codex.installCodexPlugin = real; }
+    // A Codex failure never fails its step; it is repeated as a warning at the end of the run.
+    const warned = [];
+    try { host.printPluginWarnings(() => {}); host.runCodexPluginStep(); host.printPluginWarnings((m) => warned.push(m)); } finally { process.env.PATH = oldPath; codex.installCodexPlugin = real; }
+    assert.match(warned.join('\n'), /NOT installed: plugin install FAILED \(boom\)/);
     const r = host.runPluginMigration({ targetHome: mkHome(), detected: ['claudecode'], mode: 'on', cli: null, registrars: { claudecode: () => ({ ok: false, error: 'nope' }) } });
     assert.match(r.error, /claudecode: plugin registration failed \(nope\)/);
 });
