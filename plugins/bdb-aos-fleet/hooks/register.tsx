@@ -20,6 +20,8 @@ const PLAN_PANE = 'aos-plan'
 const HUB_PANE = 'aos-hub'
 type PaneInput = Parameters<EngineInterface['ui']['resolve']>[0] & { props: { bodyColumns?: number } }
 const STALE_MS = 5 * 60_000
+const PRUNE_AFTER_MS = 24 * 3600_000
+const PRUNE_BATCH = 500
 const ROLES: FleetRole[] = ['master', 'task-manager', 'orchestrator', 'worker']
 const ATTENTION_PHASES = ['ready_to_ship', 'escalated']
 
@@ -558,7 +560,7 @@ async function readProject($: EngineInterface) {
   }
 }
 
-async function publish($: EngineInterface, ended = false) {
+async function publish($: EngineInterface) {
   if (await isDemo($)) return
   if (!id) return
   dir ||= `${await getHomeDir($)}/.aos/fleet`
@@ -578,7 +580,6 @@ async function publish($: EngineInterface, ended = false) {
     cwd: project.cwd,
     updatedAt: await $.clock.now(),
     context: reading?.percent,
-    ended,
     delegated: !trailNode,
     trailNode: trailNode || undefined,
   }
@@ -594,9 +595,12 @@ async function loadFleet($: EngineInterface) {
   if (!(await $.fs.exists(dir))) return
   const now = await $.clock.now()
   const entries = await $.fs.list(dir)
+  // crashed sessions never remove their own file, and a big folder makes every listing slow
+  const dead = entries.filter(x => x.kind === 'file' && x.name.endsWith('.json') && now - x.mtimeMs > PRUNE_AFTER_MS)
+  await Promise.all(dead.slice(0, PRUNE_BATCH).map(x => $.fs.remove(`${dir}/${x.name}`).catch(() => undefined)))
   const sessions: FleetSession[] = []
   for (const entry of entries) {
-    // mtime first: ended sessions pile up as files and reading them all every tick stalls the pane
+    // mtime first: only live sessions are worth reading
     if (entry.kind !== 'file' || !entry.name.endsWith('.json') || now - entry.mtimeMs >= STALE_MS) continue
     try {
       const s: FleetSession = JSON.parse(await $.fs.read(`${dir}/${entry.name}`))
@@ -624,6 +628,36 @@ async function loadFleet($: EngineInterface) {
   }
   sessions.sort((a, b) => RANK[a.activity] - RANK[b.activity] || a.name.localeCompare(b.name))
   await update($, fleet, () => sessions)
+}
+
+// Every session runs this mod, so refreshing is tied to what is on screen: a closed pane costs nothing.
+async function isShown($: EngineInterface) {
+  return (await $.session.surfaces()).length > 0
+}
+
+function poll($: EngineInterface, ms: number, load: () => Promise<unknown>) {
+  let busy = false
+  $.clock.every(ms, async () => {
+    if (busy) return
+    busy = true
+    try {
+      if (await isShown($)) await load()
+    } catch {
+      // the next tick retries
+    } finally {
+      busy = false
+    }
+  })
+}
+
+async function loadPlanIfShown($: EngineInterface) {
+  if ((await $.ui.panes()).some(p => (p.id === PLAN_PANE || p.id === HUB_PANE) && p.isPlaced)) await loadPlan($)
+}
+
+// Each read spawns node: only a running countdown needs one between turns.
+async function refreshGate($: EngineInterface) {
+  if ((await read($, gate)).grants.length) await readGate($)
+  if (((await read($, profile))?.minutesLeft ?? null) !== null) await readProfile($)
 }
 
 async function tick($: EngineInterface) {
@@ -939,16 +973,18 @@ export const register: Register = on => {
     await readProject($)
     await takeReading($).catch(() => undefined)
     await publish($)
-    await loadFleet($)
-    await loadPlan($)
-    await readGate($).catch(() => undefined)
-    await readProfile($).catch(() => undefined)
-    $.clock.every(30_000, () => void readGate($).catch(() => undefined))
-    $.clock.every(30_000, () => void readProfile($).catch(() => undefined))
-    $.clock.every(5_000, () => void loadFleet($).catch(() => undefined))
-    $.clock.every(5_000, () => void loadPlan($).catch(() => undefined))
-    $.clock.every(30_000, () => void publish($))
-    $.clock.every(700, () => void tick($))
+    if (await isShown($).catch(() => false)) {
+      await loadFleet($)
+      await loadPlan($)
+      await readGate($).catch(() => undefined)
+      await readProfile($).catch(() => undefined)
+    }
+    poll($, 60_000, () => refreshGate($))
+    poll($, 5_000, () => loadFleet($))
+    poll($, 5_000, () => loadPlanIfShown($))
+    poll($, 700, () => tick($))
+    // the heartbeat other sessions read; it runs without a screen too
+    $.clock.every(60_000, () => void publish($).catch(() => undefined))
 
     const me = await read($, self)
     if ((me.role ?? roleFromName(me.name ?? '')) !== 'worker') {
@@ -958,7 +994,7 @@ export const register: Register = on => {
   })
 
   on('session.end', async ($, e, next) => {
-    await publish($, true)
+    if (id && !(await isDemo($))) await $.fs.remove(`${dir}/${id}.json`).catch(() => undefined)
     return next(e)
   })
 
@@ -977,7 +1013,7 @@ export const register: Register = on => {
     if (name) await setSelf($, { name })
     await readProject($)
     await publish($)
-    await readGate($).catch(() => undefined)
+    if (await isShown($).catch(() => false)) await readGate($).catch(() => undefined)
     return next(e)
   })
 

@@ -766,9 +766,15 @@ async function execute(p) {
     for (const k of wh.kept) console.log(`  ${tilde(k)} not created by AOS, kept`);
   });
 
+  // Older installs still carry the retired control mod; it goes first so the marketplace entry can go with the last mod.
+  try {
+    const line = await createRequire(import.meta.url)('../lib/v5/pkg-fleet.js').retireControl({ home: HOME, env: process.env, dryRun: DRY, run: (cmd, args, o) => (process.env.AOS_PLUGIN_CLI === 'off' ? { status: 1, stderr: 'AOS_PLUGIN_CLI=off' } : createRequire(import.meta.url)('../lib/cli-spawn.js').run(cmd, args, o)) });
+    if (line) console.log(`  ${line}`);
+  } catch (e) { failures.push(`Control mod: ${e.message}`); }
+
   // Claude Code mods, MCP gateway, hub service and Rust + Tauri have their own registrations; gateway and hub only when installed.
-  const always = ['fleet', 'sessions', 'alert', 'control', 'rustauri'];
-  for (const id of ['fleet', 'sessions', 'alert', 'control', 'gateway', 'hub', 'rustauri']) {
+  const always = ['fleet', 'sessions', 'alert', 'rustauri'];
+  for (const id of ['fleet', 'sessions', 'alert', 'gateway', 'hub', 'rustauri']) {
     const pkg = pk.registry.find((x) => x.id === id);
     try {
       // run: gateway and hub stop their service through it (launchctl, systemctl, or the Windows Startup .vbs process).

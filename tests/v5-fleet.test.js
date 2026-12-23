@@ -71,7 +71,7 @@ describe('fleet package step', () => {
 
     test('too-old Claude Code: the result names the found version and the exact fix', async () => {
         const r = await pkg.install(ctxOf(mkHome(), withVersion('2.1.162')));
-        assert.equal(r.hint, 'Claude Code in PATH is 2.1.162, mods need >= 2.1.287: run `claude update`, then `aos package install fleet|sessions|alert|control`');
+        assert.equal(r.hint, 'Claude Code in PATH is 2.1.162, mods need >= 2.1.287: run `claude update`, then `aos package install fleet|sessions|alert`');
     });
 
     test('missing claude is skipped, thrown or failing run alike', async () => {
@@ -239,8 +239,7 @@ describe('fleet package step', () => {
     test('detect reports version and key state', async () => {
         const home = mkHome();
         let d = await pkg.detect(ctxOf(home));
-        const own = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugins', 'bdb-aos-fleet', '.claude-plugin', 'plugin.json'), 'utf8')).version;
-        assert.deepEqual([d.installed, d.version, d.claudeVersion, d.enabled], [false, own, '2.1.300', null]);
+        assert.deepEqual([d.installed, d.version, d.claudeVersion, d.enabled], [false, null, '2.1.300', null]);
         await pkg.install(ctxOf(home));
         d = await pkg.detect(ctxOf(home));
         assert.deepEqual([d.installed, d.enabled], [true, true]);
@@ -251,8 +250,8 @@ describe('fleet package step', () => {
 describe('sessions and alert mods', () => {
     const byId = (id) => pkg.mods.find((m) => m.id === id);
 
-    test('mods are fleet, sessions, alert and control, each a plugin folder of its own', () => {
-        assert.deepEqual(pkg.mods.map((m) => [m.id, m.KEY]), [['fleet', KEY], ['sessions', 'bdb-aos-sessions@bdb-marketplace'], ['alert', 'bdb-aos-alert@bdb-marketplace'], ['control', 'bdb-aos-control@bdb-marketplace']]);
+    test('mods are fleet, sessions and alert, each a plugin folder of its own', () => {
+        assert.deepEqual(pkg.mods.map((m) => [m.id, m.KEY]), [['fleet', KEY], ['sessions', 'bdb-aos-sessions@bdb-marketplace'], ['alert', 'bdb-aos-alert@bdb-marketplace']]);
         for (const m of pkg.mods) assert.ok(fs.existsSync(path.join(ROOT, 'plugins', m.plugin, '.claude-plugin', 'plugin.json')), m.plugin);
     });
 
@@ -260,11 +259,11 @@ describe('sessions and alert mods', () => {
         const home = mkHome();
         const env = { AOS_NO_FLEET: '1' };
         for (const m of pkg.mods) await m.install(ctxOf(home, { env }));
-        assert.deepEqual(read(home).enabledPlugins, { 'bdb-aos-sessions@bdb-marketplace': true, 'bdb-aos-alert@bdb-marketplace': true, 'bdb-aos-control@bdb-marketplace': true });
+        assert.deepEqual(read(home).enabledPlugins, { 'bdb-aos-sessions@bdb-marketplace': true, 'bdb-aos-alert@bdb-marketplace': true });
         assert.equal((await byId('fleet').detect(ctxOf(home, { env }))).envOptOut, true);
         assert.equal((await byId('sessions').verify(ctxOf(home, { env }))).ok, true);
         await byId('alert').uninstall(ctxOf(home));
-        assert.deepEqual(read(home).enabledPlugins, { 'bdb-aos-sessions@bdb-marketplace': true, 'bdb-aos-control@bdb-marketplace': true });
+        assert.deepEqual(read(home).enabledPlugins, { 'bdb-aos-sessions@bdb-marketplace': true });
     });
 
     test('same Claude Code version gate and per-key opt-out as fleet', async () => {
@@ -274,19 +273,17 @@ describe('sessions and alert mods', () => {
         put(home, { enabledPlugins: { 'bdb-aos-sessions@bdb-marketplace': false } });
         assert.equal((await byId('sessions').install(ctxOf(home))).optedOut, true);
         assert.equal(read(home).enabledPlugins['bdb-aos-sessions@bdb-marketplace'], false);
-        assert.equal((await byId('control').install(ctxOf(home))).changed, true);
-        assert.equal(read(home).enabledPlugins['bdb-aos-control@bdb-marketplace'], true);
     });
 
-    test('enable() turns on all four with one settings.json write', async () => {
+    test('enable() turns on all three with one settings.json write', async () => {
         const home = mkHome();
         put(home, { model: 'opus' });
         const rs = await pkg.enable(ctxOf(home), pkg.mods);
-        assert.deepEqual(rs.map((r) => [r.ok, r.changed]), [[true, true], [true, true], [true, true], [true, true]]);
+        assert.deepEqual(rs.map((r) => [r.ok, r.changed]), [[true, true], [true, true], [true, true]]);
         assert.deepEqual(Object.keys(read(home).enabledPlugins), pkg.mods.map((m) => m.KEY));
         assert.equal(read(home).model, 'opus');
         assert.equal(baks(home).length, 1);
-        assert.deepEqual((await pkg.enable(ctxOf(home), pkg.mods)).map((r) => r.changed), [false, false, false, false]);
+        assert.deepEqual((await pkg.enable(ctxOf(home), pkg.mods)).map((r) => r.changed), [false, false, false]);
         assert.equal(baks(home).length, 1);
     });
 
@@ -294,13 +291,13 @@ describe('sessions and alert mods', () => {
         const home = mkHome();
         put(home, { enabledPlugins: { 'bdb-aos-alert@bdb-marketplace': false } });
         const rs = await pkg.enable(ctxOf(home, { env: { AOS_NO_FLEET: '1' } }), pkg.mods);
-        assert.deepEqual(rs.map((r) => !!r.optedOut), [true, false, true, false]);
-        assert.deepEqual(read(home).enabledPlugins, { 'bdb-aos-alert@bdb-marketplace': false, 'bdb-aos-sessions@bdb-marketplace': true, 'bdb-aos-control@bdb-marketplace': true });
+        assert.deepEqual(rs.map((r) => !!r.optedOut), [true, false, true]);
+        assert.deepEqual(read(home).enabledPlugins, { 'bdb-aos-alert@bdb-marketplace': false, 'bdb-aos-sessions@bdb-marketplace': true });
     });
 
-    test('the registry carries all four, so --without, Settings, update and uninstall know them', () => {
+    test('the registry carries all three, so --without, Settings, update and uninstall know them', () => {
         const ids = require('../lib/v5/packages').registry.filter((p) => p.claudeMod).map((p) => p.id);
-        assert.deepEqual(ids, ['fleet', 'sessions', 'alert', 'control']);
+        assert.deepEqual(ids, ['fleet', 'sessions', 'alert']);
     });
 });
 
@@ -314,14 +311,85 @@ describe('marketplace.json', () => {
         assert.equal(fleet.version, main.version);
         assert.ok(fs.existsSync(path.join(ROOT, fleet.source, '.claude-plugin', 'plugin.json')));
     });
+});
 
-    test('lists bdb-aos-control pointing at a real plugin folder, version matches bdb-aos', () => {
-        const m = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin', 'marketplace.json'), 'utf8'));
-        const control = m.plugins.find((p) => p.name === 'bdb-aos-control');
-        const main = m.plugins.find((p) => p.name === 'bdb-aos');
-        assert.ok(control);
-        assert.equal(control.source, './plugins/bdb-aos-control');
-        assert.equal(control.version, main.version);
-        assert.ok(fs.existsSync(path.join(ROOT, control.source, '.claude-plugin', 'plugin.json')));
+// A temp config dir plus a fake claude that changes the files the way the real CLI would.
+function claudeWorld({ settings, installed = {}, offered = '6.0.0', fail = null, updateFixes = true } = {}) {
+    const home = mkHome();
+    const dir = path.join(home, '.claude');
+    if (settings) put(home, settings);
+    const write = (p, v) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, JSON.stringify(v)); };
+    const record = path.join(dir, 'plugins', 'installed_plugins.json');
+    const plugins = {};
+    const set = (key, version, exists = true) => {
+        const installPath = path.join(dir, 'plugins', 'cache', key, version);
+        if (exists) fs.mkdirSync(installPath, { recursive: true });
+        plugins[key] = [{ scope: 'user', version, installPath }];
+        write(record, { version: 2, plugins });
+    };
+    for (const [key, v] of Object.entries(installed)) set(key, v.version, v.exists !== false);
+    for (const p of ['bdb-aos-fleet', 'bdb-aos-sessions', 'bdb-aos-alert']) write(path.join(dir, 'plugins', 'marketplaces', 'bdb-marketplace', 'plugins', p, '.claude-plugin', 'plugin.json'), { version: offered });
+    const calls = [];
+    const run = async (cmd, args) => {
+        if (args[0] === '--version') return { status: 0, stdout: '2.1.300 (Claude Code)' };
+        calls.push(args.join(' '));
+        if (fail) return { status: 1, stderr: fail };
+        const [, verb, key] = args;
+        if (verb === 'install' || (verb === 'update' && updateFixes)) set(key, offered);
+        if (verb === 'uninstall') { delete plugins[key]; write(record, { version: 2, plugins }); }
+        return { status: 0, stdout: 'ok' };
+    };
+    return { home, calls, ctx: (over = {}) => ctxOf(home, { run, ...over }) };
+}
+const three = (v) => Object.fromEntries(pkg.mods.map((m) => [m.KEY, v]));
+
+describe('mod update', () => {
+    test('refreshes the marketplace once, updates each outdated mod and leaves opted-out ones alone', async () => {
+        const w = claudeWorld({ settings: { enabledPlugins: { ...three(true), 'bdb-aos-alert@bdb-marketplace': false } }, installed: three({ version: '5.1.0', exists: false }) });
+        for (const m of pkg.mods) assert.equal((await m.update(w.ctx())).ok, true);
+        assert.deepEqual(w.calls, ['plugin marketplace update bdb-marketplace', `plugin update ${KEY}`, 'plugin update bdb-aos-sessions@bdb-marketplace']);
+        assert.equal((await pkg.detect(w.ctx())).version, '6.0.0');
+        assert.equal(pkg.stale(w.ctx()), false);
+    });
+
+    test('falls back to plugin install when update cannot restore the files; a current mod is not touched', async () => {
+        const w = claudeWorld({ settings: { enabledPlugins: { [KEY]: true } }, installed: { [KEY]: { version: '5.1.0', exists: false } }, updateFixes: false });
+        assert.equal((await pkg.update(w.ctx())).changed, true);
+        assert.deepEqual(w.calls.slice(1), [`plugin update ${KEY}`, `plugin install ${KEY}`]);
+        w.calls.length = 0;
+        assert.equal((await pkg.update(w.ctx())).changed, false);
+        assert.deepEqual(w.calls, []);
+    });
+
+    test('offline: ok, but the message says what stayed', async () => {
+        const w = claudeWorld({ settings: { enabledPlugins: { [KEY]: true } }, installed: { [KEY]: { version: '5.1.0' } }, fail: 'no network' });
+        const logged = [];
+        const r = await pkg.update(w.ctx({ log: (m) => logged.push(m) }));
+        assert.equal(r.ok, true);
+        assert.match(r.warning, /bdb-aos-fleet stays at 5\.1\.0, marketplace offers 6\.0\.0: no network/);
+        assert.match(logged.join(), /^WARN:/);
+    });
+});
+
+describe('retired control mod', () => {
+    const CK = 'bdb-aos-control@bdb-marketplace';
+    for (const value of [true, false]) {
+        test(`uninstalls it and removes the settings key (${value}), then stays silent`, async () => {
+            const w = claudeWorld({ settings: { model: 'x', enabledPlugins: { [CK]: value } }, installed: { [CK]: { version: '6.0.0' } } });
+            assert.match(await pkg.retireControl(w.ctx()), /uninstalled/);
+            assert.deepEqual(w.calls, [`plugin uninstall ${CK}`]);
+            assert.deepEqual(read(w.home), { model: 'x', enabledPlugins: {} });
+            assert.equal(await pkg.retireControl(w.ctx()), null);
+        });
+    }
+    test('failing CLI still removes the key and says so; a symlinked settings.json stays a link', { skip: process.platform === 'win32' }, async () => {
+        const w = claudeWorld({ fail: 'ENOENT' });
+        const real = path.join(w.home, 'real.json');
+        fs.writeFileSync(real, JSON.stringify({ enabledPlugins: { [CK]: true } }));
+        fs.mkdirSync(path.dirname(settingsOf(w.home)), { recursive: true });
+        fs.symlinkSync(real, settingsOf(w.home));
+        assert.match(await pkg.retireControl(w.ctx()), /could not uninstall it \(ENOENT\)/);
+        assert.equal(fs.lstatSync(settingsOf(w.home)).isSymbolicLink(), true);
+        assert.deepEqual(JSON.parse(fs.readFileSync(real, 'utf8')).enabledPlugins, {});
     });
 });
