@@ -233,7 +233,7 @@ test('agy design: a package without plugins/bdb-aos-design is a failure only whe
   assert.equal(quiet.status, 'skipped');
   const loud = agy.runDesign({ srcDir: empty, home: tmp(), wanted: true, runner: f.runner, log: { step() {}, warn() {} } });
   assert.equal(loud.status, 'failed');
-  assert.match(loud.lines[0], /not in this package/);
+  assert.match(loud.lines[0], /missing from this package/);
   assert.deepEqual(f.calls, []);
 });
 
