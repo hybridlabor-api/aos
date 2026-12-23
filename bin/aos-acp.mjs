@@ -38,7 +38,7 @@ const gateMod = await loadFrom([
   join(homedir(), ".claude", "hooks", "go-gate.mjs"),
 ]);
 if (!gateMod) throw new Error("go-gate.mjs not found (run the AOS installer): refusing to run without the GO gate");
-const { isGuardedCommand, hardBlockReason, slug, tokenGrantsGo, setGateContext, readBlockTs, markBlock, nameKey, commandTooLong, TOO_LONG_MESSAGE } = gateMod;
+const { isGuardedCommand, gateOff, hardBlockReason, slug, tokenGrantsGo, setGateContext, readBlockTs, markBlock, nameKey, commandTooLong, TOO_LONG_MESSAGE } = gateMod;
 const permMod = await loadFrom([
   join(here, "..", "lib", "a2a-permissions.mjs"),
   join(homedir(), ".aos", "bin", "a2a-permissions.mjs"),
@@ -214,6 +214,9 @@ export async function decidePermission(params, opts, log = () => {}) {
   if (hard || odd) {
     allow = false;
     reason = hard || "command in the permission request is not a string; the gate cannot read it";
+  } else if (guarded && gateOff?.({ command: cmd })) {
+    allow = true;
+    reason = "gate profile is off";
   } else if (guarded) {
     const deadline = Date.now() + (opts.goWait || 0) * 1000;
     let r = tokenGrantsGo(opts.name, { consume: opts.consume });

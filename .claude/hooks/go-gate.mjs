@@ -3613,11 +3613,13 @@ function localClickGrants(key, now, { opencode, hardTs, revokeTs }) {
   return out;
 }
 
+// Apps that drive the harness through its SDK (T3 Code) store a typed GO without human evidence: say so, a second GO cannot help.
+export const GO_UNPROVEN = 'Your last message is "GO", but this app stores it without proof that a human typed it, so the gate cannot accept it and another GO here will not help. The human can run the command in their own terminal, or lift the gate there for a short time: aos-gate profile off --for 15m';
 export function lastUserMessageIsGo(transcriptPath) {
   const last = lastUserText(transcriptPath);
   if (last.error) return { ok: false, reason: last.error };
   if (last.text === null) return { ok: false, reason: "no user message found in transcript" };
-  if (!last.human) return { ok: false, reason: "last user message is not human-typed (loop, peer, task notification, SDK or system)" };
+  if (!last.human) return { ok: false, reason: parseGoText(last.text).ok ? GO_UNPROVEN : "last user message is not human-typed (loop, peer, task notification, SDK or system)" };
   return parseGoText(last.text);
 }
 
@@ -3906,6 +3908,23 @@ export function codexExecCommands(src) {
     if (!found) opaque = true;
   }
   return { cmds, opaque };
+}
+
+// "Is the gate off for this call", for go-gate-hook.mjs and go-gate-daemon.mjs: profile off, or this session's verified
+// `gogate off` (same readers as main()). Hard blocks, the gate store and widening commands are never off; any doubt is on.
+export function gateOff({ command, sessionId, conversationId, transcriptPath } = {}) {
+  try {
+    if (commandTooLong(command) || hardBlockReason(command) || gateStoreReason(command) || neverGrantable(command)) return false;
+    if (profileFor().profile === "off") return true;
+    const agy = typeof conversationId === "string" && !!conversationId;
+    const id = agy ? conversationId : sessionId;
+    if (typeof id !== "string" || !id || typeof transcriptPath !== "string" || !transcriptPath) return false;
+    const key = sessionKey(id);
+    const eff = effectiveGate(key, agy ? { source: transcriptPath, cmds: agyGogateCommands(transcriptPath, key), transcriptOnly: true } : { source: transcriptPath, cmds: claudeGogateCommands(transcriptPath) });
+    if (eff.mode !== "off") return false;
+    gateLog(key, `off: allowed ${JSON.stringify(command.slice(0, 200))}`);
+    return true;
+  } catch { return false; }
 }
 
 // Shared by the Claude hook and the OpenCode plugin. Callers run it after hard blocks, the store check, cooldown and the length cap.

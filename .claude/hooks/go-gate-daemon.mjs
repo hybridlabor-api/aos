@@ -12,6 +12,7 @@ import { createServer } from 'node:http';
 import { readFileSync, statSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const DEFAULT_PORT = 7799;
 const MAX_PORT = 7899;
@@ -35,6 +36,12 @@ const DENY_PATTERNS = [
   // 6. gh pr merge / gh release create
   /\bgh\s+(pr\s+merge|release\s+create)\b/i,
 ];
+
+// go-gate.mjs owns modes, profile and store rules; see loadGate in go-gate-hook.mjs. Absent: the gate counts as on.
+let gate = null;
+for (const url of [new URL('./go-gate.mjs', import.meta.url), ...['.claude/hooks', '.aos/bin'].map((d) => pathToFileURL(join(homedir(), d, 'go-gate.mjs')))]) {
+  try { gate = await import(url.href); break; } catch { /* next */ }
+}
 
 // ──────────────────────────────────────────────────────────────
 // IN-MEMORY STATE
@@ -164,7 +171,10 @@ function anyOrigin(lines) {
   return false;
 }
 
-function hasFreshGo(transcriptPath) {
+// 'go', 'unproven' (reads GO, but nothing proves a human typed it) or 'none'.
+const goState = (text, human) => (text.trim().toLowerCase() !== 'go' ? 'none' : human ? 'go' : 'unproven');
+
+function lastGo(transcriptPath) {
   const lines = getTranscriptLines(transcriptPath);
   // Only the LAST user message counts (legacy lastUserText): scan from the
   // end; the first deciding entry returns human && literal "GO". A
@@ -178,13 +188,13 @@ function hasFreshGo(transcriptPath) {
       if (msg.type === 'USER_INPUT' || msg.source === 'USER_EXPLICIT') {
         const text = extractAgyText(msg.content);
         if (!text) continue;
-        return text.trim().toLowerCase() === 'go';
+        return goState(text, true);
       }
       // 2. Prompt queued while a turn was running (legacy case 2).
       const q = queuedPrompt(msg);
       if (q) {
         if (!q.text) continue;
-        return q.human && q.text.trim().toLowerCase() === 'go';
+        return goState(q.text, q.human);
       }
       // 3. Claude shape, incl. role:"user" / entry.content variants (legacy case 3).
       if (msg.type === 'user' || msg.role === 'user') {
@@ -197,21 +207,29 @@ function hasFreshGo(transcriptPath) {
         // for transcripts with no origin anywhere.
         const strictNeeded = msg.origin !== undefined || anyOrigin(lines);
         const human = strictNeeded ? isStrictHumanEntry(msg) : isHumanEntry(msg);
-        return human && text.trim().toLowerCase() === 'go';
+        return goState(text, human);
       }
     } catch { /* ignore malformed */ }
   }
-  return false;
+  return 'none';
 }
 
 // ──────────────────────────────────────────────────────────────
 // MAIN CHECK LOGIC
 // ──────────────────────────────────────────────────────────────
-function checkGate(command, transcriptPath) {
+function checkGate(command, transcriptPath, ids = {}) {
   const normCmd = normalizeCommand(command);
+
+  const storeReason = gate?.gateStoreReason?.(command);
+  if (storeReason) return { allow: false, reason: storeReason };
   
   // 1. Pattern Check
-  if (!checkPatterns(normCmd)) {
+  if (!checkPatterns(normCmd) && !gate?.neverGrantable?.(command)) {
+    return { allow: true, reason: '' };
+  }
+
+  // Gate off (profile or this session's `gogate off`): nothing to prove.
+  if (gate?.gateOff?.({ command, transcriptPath, ...ids })) {
     return { allow: true, reason: '' };
   }
 
@@ -220,18 +238,22 @@ function checkGate(command, transcriptPath) {
     return { allow: false, reason: 'No transcript path provided — cannot verify GO' };
   }
 
-  if (hasFreshGo(transcriptPath)) {
+  const go = lastGo(transcriptPath);
+  if (go === 'go') {
     return { allow: true, reason: '' };
   }
 
-  return { allow: false, reason: `Blocked: "${command}" requires a fresh, literal "GO" as your last message` };
+  const line = command.trim().split('\n')[0];
+  const short = line.length > 100 || line !== command.trim() ? `${line.slice(0, 100)}...` : line;
+  if (go === 'unproven' && gate?.GO_UNPROVEN) return { allow: false, reason: `Blocked: "${short}". ${gate.GO_UNPROVEN}` };
+  return { allow: false, reason: `Blocked: "${short}" requires a fresh, literal "GO" as your last message` };
 }
 
 // ──────────────────────────────────────────────────────────────
 // MODS API — für Mods-Kompatibilität
 // ──────────────────────────────────────────────────────────────
-function modsCheck(command, transcriptPath) {
-  const result = checkGate(command, transcriptPath);
+function modsCheck(command, transcriptPath, ids) {
+  const result = checkGate(command, transcriptPath, ids);
   return {
     blocked: !result.allow,
     reason: result.reason,
@@ -263,8 +285,8 @@ const server = createServer(async (req, res) => {
     req.on('data', chunk => body += chunk);
     req.on('end', () => {
       try {
-        const { command, transcriptPath, cwd } = JSON.parse(body);
-        const result = checkGate(command, transcriptPath);
+        const { command, transcriptPath, sessionId, conversationId } = JSON.parse(body);
+        const result = checkGate(command, transcriptPath, { sessionId, conversationId });
         res.writeHead(result.allow ? 200 : 403, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ allow: result.allow, reason: result.reason }));
       } catch (e) {
@@ -280,8 +302,8 @@ const server = createServer(async (req, res) => {
     req.on('data', chunk => body += chunk);
     req.on('end', () => {
       try {
-        const { command, transcriptPath } = JSON.parse(body);
-        const result = modsCheck(command, transcriptPath);
+        const { command, transcriptPath, sessionId, conversationId } = JSON.parse(body);
+        const result = modsCheck(command, transcriptPath, { sessionId, conversationId });
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify(result));
       } catch (e) {
