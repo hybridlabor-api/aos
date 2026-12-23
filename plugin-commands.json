@@ -159,6 +159,7 @@
       }
     },
     "adhd": {
+      "humanOnly": true,
       "description": "Short, direct answers: the result first, one next step, at most 5 bullets.",
       "skills": [
         "help-its-adhd"
