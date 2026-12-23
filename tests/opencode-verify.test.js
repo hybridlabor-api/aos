@@ -48,7 +48,7 @@ describe('opencode-verify', () => {
     test('COMMANDS equals the shipped /bdb-aos-* files', () => {
         const shipped = fs.readdirSync(path.join(REPO, '.opencode', 'commands')).filter((f) => f.startsWith('bdb-aos-')).sort();
         assert.deepEqual([...COMMANDS].sort(), shipped);
-        assert.equal(COMMANDS.length, 15);
+        assert.equal(COMMANDS.length, 16);
     });
 
     test('nothing installed and no CLI: no results', () => {
@@ -70,7 +70,7 @@ describe('opencode-verify', () => {
         assert.equal(r['OpenCode plugin file'].ok, false);
         assert.equal(r['OpenCode plugin registration'], undefined);
         assert.equal(r['OpenCode commands'].ok, false);
-        assert.match(r['OpenCode commands'].detail, /missing \/bdb-aos-brainstorm/);
+        assert.match(r['OpenCode commands'].detail, /missing \/bdb-aos-adhd/);
     });
 
     test('any plugin[] entry for bdb-aos.js is a double load: the installed file (any spelling) or another file', () => {
