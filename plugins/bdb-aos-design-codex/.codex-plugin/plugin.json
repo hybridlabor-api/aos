@@ -1,6 +1,6 @@
 {
   "name": "bdb-aos-design",
-  "version": "6.2.0",
+  "version": "6.2.1",
   "description": "Design skills for Codex: design-router plus design-matrix, creative-direction, godmode-ui-ux, apple-design-rules, scroll-beat-kit, design-spells and seed, generated from the AOS design skills. Invoke $bdb-aos-design:design-router to route a design request.",
   "author": {
     "name": "Tim Rennings / Hybridlabor Global LLC"
