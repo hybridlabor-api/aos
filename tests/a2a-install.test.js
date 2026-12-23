@@ -179,8 +179,12 @@ describe('WP-INSTALL (Ziel C A2A)', () => {
     assert.match(fs.readFileSync(launcher, 'utf8'), /aos-a2a\.mjs/);
     const s = JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8'));
     const count = (event) => (s.hooks[event] || []).filter((e) => (e.hooks || []).some((h) => h.command.includes('aos-hooks.mjs') && h.command.includes('a2a-inbox.mjs'))).length;
-    assert.equal(count('UserPromptSubmit'), 1);
-    assert.equal(count('Stop'), 1);
+    // On-demand A2A (c88a7b1f): no per-turn a2a-inbox wiring, same contract as the test above (line 71-72).
+    assert.equal(count('UserPromptSubmit'), 0);
+    assert.equal(count('Stop'), 0);
+    // The SessionStart sidecar entry is the one A2A hook that stays wired, and a second merge must not duplicate it.
+    const sessionStart = (s.hooks.SessionStart || []).filter((e) => (e.hooks || []).some((h) => h.command.includes('a2a-session.mjs'))).length;
+    assert.equal(sessionStart, 1);
   });
 
   test('installGlobalBinaries wires an aos-gate launcher whose installed copy resolves gate-profile and runs status', { skip: SANDBOX_SKIP }, async () => {

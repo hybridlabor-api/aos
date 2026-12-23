@@ -43,6 +43,19 @@ function seed(sessions, msgs) {
     db.close();
 }
 
+// The same db as OpenCode 2 writes it: one row per message, text in data.
+function seedV2(sessions, msgs) {
+    fs.mkdirSync(path.dirname(dbPath()), { recursive: true });
+    fs.rmSync(dbPath(), { force: true });
+    const db = new DatabaseSync(dbPath());
+    db.exec('CREATE TABLE session_v2(id TEXT PRIMARY KEY, parent_id TEXT);' +
+        'CREATE TABLE session_message(id TEXT PRIMARY KEY, session_id TEXT, type TEXT, seq INTEGER, time_created INTEGER, data TEXT);');
+    for (const [id, parent] of Object.entries(sessions)) db.prepare('INSERT INTO session_v2 VALUES (?,?)').run(id, parent);
+    msgs.forEach((m, i) => db.prepare('INSERT INTO session_message VALUES (?,?,?,?,?,?)')
+        .run(m.id, m.session, m.type ?? 'user', i, m.t ?? Date.now(), JSON.stringify({ text: m.text, metadata: m.metadata })));
+    db.close();
+}
+
 let seq = 0;
 async function boot({ parents = {} } = {}) {
     const prompts = [];
@@ -54,7 +67,7 @@ async function boot({ parents = {} } = {}) {
         },
     };
     const mod = await import(`file://${PLUGIN}?t=${Date.now()}${Math.random()}`);
-    const hooks = await mod.default({ directory: home, client });
+    const hooks = await mod.default.server({ directory: home, client });
     return { hooks, prompts, id: `ocs${++seq}` };
 }
 const say = (hooks, id, mid, parts) => hooks['chat.message']({ sessionID: id, messageID: mid }, { parts });
@@ -178,6 +191,26 @@ describe('grants in OpenCode', () => {
         seed({ [b.id]: null }, [{ id: 'm1', session: b.id, parts: [{ type: 'text', text: '/bdb-aos:gogate off' }] }]);
         await say(b.hooks, b.id, 'm1', [{ type: 'text', text: '/bdb-aos:gogate off' }]);
         await assert.rejects(run(b.hooks, b.id, 'git push origin main'), BLOCK);
+    });
+
+    test('OpenCode 2 db: a typed grant and off count; synthetic, plugin-marked and subagent rows never do', async () => {
+        const ok = await boot();
+        seedV2({ [ok.id]: null }, [{ id: 'm1', session: ok.id, text: grantText }]);
+        await say(ok.hooks, ok.id, 'm1', [{ type: 'text', text: grantText }]);
+        await run(ok.hooks, ok.id, 'gh pr merge 5');
+        await assert.rejects(run(ok.hooks, ok.id, 'git push origin main'), BLOCK);
+
+        const off = await boot();
+        seedV2({ [off.id]: null }, [{ id: 'm1', session: off.id, text: 'gogate off' }]);
+        await say(off.hooks, off.id, 'm1', [{ type: 'text', text: 'gogate off' }]);
+        await run(off.hooks, off.id, 'git push origin main');
+
+        for (const [over, parent] of [[{ type: 'synthetic' }, null], [{ metadata: { aos_bus: { from: 'master' } } }, null], [{}, 'ses_root']]) {
+            const b = await boot();
+            seedV2({ [b.id]: parent }, [{ id: 'm1', session: b.id, text: grantText, ...over }]);
+            await say(b.hooks, b.id, 'm1', [{ type: 'text', text: grantText }]);
+            await assert.rejects(run(b.hooks, b.id, 'gh pr merge 5'), BLOCK, JSON.stringify([over, parent]));
+        }
     });
 
     test('grants keep their typed duration and only the plain form counts', async () => {

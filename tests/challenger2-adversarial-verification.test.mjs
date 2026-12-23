@@ -133,7 +133,8 @@ describe('Challenger 2 Empirical Verification: Idempotence & Interoperability', 
 
       const cmds = agyCommands(parsed);
       assert.ok(JSON.stringify(parsed['aos-go-gate'] && parsed['aos-go-gate'].PreToolUse || '').includes('go-gate'), 'go-gate sits under aos-go-gate.PreToolUse');
-      assert.strictEqual(cmds.filter(c => c.includes('go-gate.mjs')).length, 1, 'exactly 1 go-gate hook');
+      // go-gate-hook.mjs is the agy PreToolUse entry (installer.js:7667 aos-go-gate)
+      assert.strictEqual(cmds.filter(c => c.includes('go-gate-hook.mjs')).length, 1, 'exactly 1 go-gate hook');
       assert.strictEqual(cmds.filter(c => c.includes('graph-gate.mjs')).length, 1, 'exactly 1 graph-gate hook');
       assert.strictEqual(cmds.filter(c => c.includes('trail-relay.mjs')).length, 2, 'Antigravity trail relay on PreToolUse and Stop');
       assert.strictEqual(cmds.filter(c => c.includes('custom-pre-tool')).length, 1, 'exactly 1 foreign tool hook');
@@ -189,7 +190,7 @@ describe('Challenger 2 Empirical Verification: Idempotence & Interoperability', 
       assert.strictEqual(startMatches.length, 1, 'exactly 1 # AOS:HOOKS:START delimiter');
       assert.strictEqual(endMatches.length, 1, 'exactly 1 # AOS:HOOKS:END delimiter');
 
-      assert.strictEqual((content.match(/go-gate\.mjs/g) || []).length, 1, 'exactly 1 go-gate hook');
+      assert.strictEqual((content.match(/go-gate-hook\.mjs/g) || []).length, 1, 'exactly 1 go-gate hook');
       assert.strictEqual((content.match(/graph-gate\.mjs/g) || []).length, 1, 'exactly 1 graph-gate hook');
       assert.strictEqual((content.match(/memb-inject\.mjs/g) || []).length, 2, 'exactly 2 memb-inject hooks');
       assert.strictEqual((content.match(/fabric-dispatch\.mjs/g) || []).length, 1, 'exactly 1 fabric-dispatch hook');
@@ -214,7 +215,7 @@ describe('Challenger 2 Empirical Verification: Idempotence & Interoperability', 
 
       const agContent = JSON.parse(fs.readFileSync(agHooksFile, 'utf8'));
       const agCmds = agyCommands(agContent);
-      assert.strictEqual(agCmds.filter(c => c.includes('go-gate.mjs')).length, 1);
+      assert.strictEqual(agCmds.filter(c => c.includes('go-gate-hook.mjs')).length, 1);
       assert.strictEqual(agCmds.filter(c => c.includes('trail-relay.mjs')).length, 2);
       assert.strictEqual(agContent['aos-context'].PreInvocation.length, 4);
 

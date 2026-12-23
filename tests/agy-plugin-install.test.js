@@ -172,7 +172,9 @@ test('real package stages commands, agents, skills, hooks, mcp, and rules', () =
     const firstSkill = fs.readdirSync(path.join(dest, 'skills'))[0];
     assert.ok(firstSkill, 'selected skills staged');
     const staged = path.join(dest, 'skills', firstSkill);
-    assert.ok(fs.lstatSync(staged).isSymbolicLink() || fs.existsSync(path.join(staged, 'SKILL.md')), 'skill link or copy fallback created');
+    assert.ok(fs.existsSync(path.join(staged, 'SKILL.md')));
+    const links = fs.readdirSync(dest, { recursive: true }).filter((f) => fs.lstatSync(path.join(dest, f)).isSymbolicLink());
+    assert.deepEqual(links, [], 'agy rejects links that point outside the plugin');
 });
 
 test('win32 staging copies commands instead of linking a junction', () => {

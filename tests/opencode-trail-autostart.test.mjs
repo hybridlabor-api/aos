@@ -49,7 +49,7 @@ test('injected spawnSync that throws is swallowed', () => {
 test('plugin: shape, task call runs ensure once per session and toasts; hostile prompt never reaches argv', async () => {
   const mod = await import(`file://${root}/.opencode/plugins/bdb-aos.js?t=${Date.now()}`);
   const toasts = [];
-  const hooks = await mod.default({ directory: '/w', client: { tui: { showToast: async (a) => { toasts.push(a); } } } });
+  const hooks = await mod.default.server({ directory: '/w', client: { tui: { showToast: async (a) => { toasts.push(a); } } } });
   assert.strictEqual(typeof hooks['tool.execute.before'], 'function');
   assert.strictEqual(typeof hooks['tool.execute.after'], 'function');
   const log = path.join(tmp, 'args.log');
@@ -74,7 +74,7 @@ test('plugin: shape, task call runs ensure once per session and toasts; hostile 
 
 test('plugin: task call with a broken binary does not throw', async () => {
   const mod = await import(`file://${root}/.opencode/plugins/bdb-aos.js?t=${Date.now()}b`);
-  const hooks = await mod.default({ directory: '/w', client: {} });
+  const hooks = await mod.default.server({ directory: '/w', client: {} });
   process.env.AOS_TRAIL_BIN = hang;
   process.env.AGENTTRAIL_PORT = '1';
   try {

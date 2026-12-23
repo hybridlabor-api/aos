@@ -1400,9 +1400,10 @@ function applySkillLibrary(mode) {
     initSessionManifest(state.installManifest, [path.join(srcDir, 'skills')]);
     populateSkillLibrary();
     applyLeanLibrary(_sessionManifest);
-    const agy = runAgyPluginStep();
+    runAgyPluginStep();
+    runDesignPluginStep();
     flushSessionManifest();
-    return agy ? [`agy plugin: ${agy}`] : [];
+    return [];
 }
 
 // Populates the local library (~/.aos/library/skills) with every shipped skill and writes the
@@ -2271,16 +2272,80 @@ function printClaudePluginFix() {
 
 // Antigravity and Codex plugin steps, shared by the full install and Quick Update so the default
 // update path installs the same plugins. Order: Claude (runPluginMigration), agy, Codex.
+// A failed plugin step never fails its harness step (a slow `codex plugin list` made the whole Harnesses step red).
+// It is recorded here and printed once more at the very end of the run, with the command to run by hand.
+const _pluginWarnings = [];
+function pluginWarn(line) { _pluginWarnings.push(line); log.warn(line); }
+function printPluginWarnings(write = (m) => console.log(m)) {
+    const lines = _pluginWarnings.splice(0);
+    for (const l of lines) write(`⚠️  ${l}`);
+    return lines.length;
+}
+function failureSummary(lines, what) {
+    const why = lines.find((l) => /FAILED/.test(l)) || lines[lines.length - 1] || 'failed';
+    const cmds = lines.filter((l) => /run: /.test(l)).map((l) => l.replace(/^.*run: /, ''));
+    return `${what} NOT installed: ${why.replace(/^.*?: /, '').replace(/\.?\s*Run manually:\s*$/, '')}${cmds.length ? `. Run: ${cmds.join(' && ')}` : ''}`;
+}
+
 function runAgyPluginStep() {
     if (!activeHarnessKeys().has('antigravity')) { log.step('Antigravity not found: agy plugin skipped.'); return null; }
-    try { require('./lib/agy-plugin-install').run({ srcDir, home: homeDir, mode: pluginMigrationMode(), log }); return null; }
-    catch (e) { log.warn(`agy plugin skipped: ${e.message}`); return e.message; }
+    try {
+        const r = require('./lib/agy-plugin-install').run({ srcDir, home: homeDir, mode: pluginMigrationMode(), log });
+        if (r.status === 'failed') pluginWarn(r.lines[r.lines.length - 1]);
+    } catch (e) { pluginWarn(`agy plugin skipped: ${e.message}`); }
+    return null;
 }
 function runCodexPluginStep() {
     if (!activeHarnessKeys().has('codex')) { log.step('Codex not found: Codex plugin skipped.'); return; }
     const r = codexPluginInstall.installCodexPlugin({ home: homeDir, pkgRoot: srcDir, version: require('./package.json').version, mode: pluginMigrationMode(), announce: (m) => log.step(m) });
     for (const line of r.lines) log.step(line);
-    if (r.ok === false) throw new Error(r.lines.filter((l) => /FAILED/.test(l)).join('; ') || 'Codex plugin install failed');
+    if (r.ok === false) pluginWarn(failureSummary(r.lines, 'Codex plugin bdb-aos'));
+}
+
+// "Design plugin: install it too?" (once, interactive) and the stored answer. Install and refresh happen
+// in runDesignPluginStep only.
+async function applyDesignPluginStep({ flag } = {}) {
+    try {
+        await pluginMigration.applyDesignPluginChoice({
+            settings: v5Profile.readSettings(homeDir),
+            save: (s) => { if (!DRY_RUN) v5Profile.writeSettings(homeDir, s); },
+            flag: flag !== undefined ? flag : pluginMigration.parseDesignPluginFlag(process.argv),
+            interactive: !isAutoYes && Boolean(process.stdin.isTTY) && !process.env.CI,
+            ask: async (message) => { const a = await askConfirm({ message, initialValue: false }); return isCancel(a) ? undefined : Boolean(a); },
+            step: (m) => log.step(m),
+        });
+    } catch (e) { log.warn(`Design plugin choice skipped: ${e.message}`); }
+}
+// Per harness: installed or refreshed only when chosen (designPlugin true) or already there; a missing CLI is skipped.
+function runDesignPluginStep() {
+    const mode = pluginMigrationMode();
+    if (mode === 'off') return;
+    const wanted = v5Profile.readSettings(homeDir).designPlugin === true;
+    const keys = activeHarnessKeys();
+    try {
+        if (keys.has('claudecode')) {
+            const cli = realClaudeHome(homeDir) && mode === 'on' ? uninstallRecords.recordingCli(homeDir, pluginMigration.defaultCliRunner) : null;
+            const id = `${pluginMigration.DESIGN_PLUGIN}@${pluginMigration.MARKETPLACE}`;
+            const probe = cli ? cli(['plugin', 'list']) : null;
+            const listed = !!probe && pluginMigration.parseEntries(probe.stdout || '').some((e) => e.name === id);
+            if (!cli) { if (wanted) log.step('Design plugin (Claude Code): skipped (CLI steps do not run on this HOME or in check mode).'); }
+            else if (wanted || listed) {
+                const r = pluginMigration.ensureClaudePlugin({ cli, version: require('./package.json').version, mayReplace: false, repo: pluginMigration.OWN_REPO, plugin: pluginMigration.DESIGN_PLUGIN, keepDisabled: true, announce: (m) => log.step(m) });
+                if (!r.ok && /CLI was not found/.test(r.lines.join(' '))) log.step('Design plugin (Claude Code): skipped, claude CLI not found.');
+                else if (!r.ok) pluginWarn(`Design plugin (Claude Code) NOT installed: ${r.lines.join(' ').replace(/^claude: /, '')}`);
+                else for (const l of r.lines) log.step(`Design plugin (Claude Code): ${l}`);
+            }
+        }
+        if (keys.has('codex')) {
+            const r = codexPluginInstall.installCodexDesignPlugin({ home: homeDir, version: require('./package.json').version, wanted, mode });
+            for (const l of r.lines) log.step(l);
+            if (!r.ok) pluginWarn(failureSummary(r.lines, 'Codex design plugin bdb-aos-design'));
+        }
+        if (keys.has('antigravity')) {
+            const r = require('./lib/agy-plugin-install').runDesign({ srcDir, home: homeDir, mode, wanted, log });
+            if (r.status === 'failed') pluginWarn(r.lines[r.lines.length - 1]);
+        }
+    } catch (e) { pluginWarn(`Design plugin: ${e.message}`); }
 }
 
 function collectSkillFiles(dir) {
@@ -8938,8 +9003,8 @@ function quickUpdateKernel(installState) {
     const failures = [];
     const migration = runPluginMigration();
     if (migration.error) failures.push(`plugin migration: ${migration.error}`);
-    const agy = runAgyPluginStep();
-    if (agy) failures.push(`agy plugin: ${agy}`);
+    runAgyPluginStep();
+    runDesignPluginStep();
     log.step(`[timing] kernel: ${((Date.now() - kernelStart) / 1000).toFixed(1)}s`);
     return failures;
 }
@@ -9192,6 +9257,12 @@ Options:
                    Skip (off) or only report (check) the bdb-aos plugin registration and
                    removal of AOS's own loose skill copies; same as AOS_PLUGIN_MIGRATION.
                    --dry-run implies check. Default: on.
+  --design-plugin, --no-design-plugin
+                   Install (or not) the separate design plugin bdb-aos-design in Claude Code,
+                   Codex and Antigravity. Saved as designPlugin in ~/.aos/v5-settings.json; asked
+                   once in an interactive run (default no). Without a flag or a stored answer
+                   nothing is installed. An update refreshes it only when it is chosen or already
+                   installed.
   --profile=minimal|standard|full
                    (also --profile minimal) Or AOS_PROFILE. standard (default) = today's
                    install. minimal = skills, agents and harness rules only: no
@@ -9880,6 +9951,7 @@ async function main() {
 
     // Codex plugin via the real `codex plugin` CLI (best effort, see lib/codex-plugin-install.js)
     try { runCodexPluginStep(); } catch (e) { log.warn(`Codex plugin: ${e.message}`); }
+    runDesignPluginStep();
 
     const primaryTarget = targets[0];
     for (const t of targets) {
@@ -9907,6 +9979,7 @@ async function main() {
         ? (await runModuleInstalls([{ id: 'memb', name: 'memB Vector Engine (unified memory)', fn: () => installMemB(true) }], ['memb'], installedModulesForPrompt)).installed
         : [];
     await applyCodingModeStep(memoryCodingOptions());
+    await applyDesignPluginStep();
     const modulePlan =v5Profile.PROFILES[activeProfile].modules;
     const explicitModules = parseModuleSelection();
     // -- only promptOptionalModules's own return value (the ones it just chose-and-installed
@@ -9963,6 +10036,7 @@ async function main() {
     // Last line on purpose: an earlier CODEX_GATE_NOTICE scrolled by unread and the gate stayed off.
     if (codexHooksChanged) console.log(`⚠️  ${CODEX_TRUST_REMINDER}`);
     // After that notice: the very last line when the Claude plugin step failed (issue #54).
+    printPluginWarnings();
     printClaudePluginFix();
 }
 
@@ -10120,6 +10194,9 @@ module.exports = {
     prompts: { text, password, select, multiselect, confirm: askConfirm },
     runPluginMigration,
     printClaudePluginFix,
+    printPluginWarnings,
+    applyDesignPluginStep,
+    runDesignPluginStep,
     runAgyPluginStep,
     runCodexPluginStep,
     retireCodexSkillCopies,

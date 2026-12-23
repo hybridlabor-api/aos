@@ -2985,15 +2985,17 @@ export function claudeGogateCommands(transcriptPath) {
       const e = parseEntry(line);
       const q = queuedPrompt(e);
       if (q) {
-        if (!q.human) continue;
         const parsed = parseGogate(q.text);
+        if (!q.human && !(parsed?.form === "plain" && appConfirmsHuman(e, q.text))) continue;
         if (parsed && !parsed.error) out.push({ id: q.uuid, ts: q.ts, hash: textHash(q.text), parsed, strict: true });
         continue;
       }
-      if (!e || e.type !== "user" || !isHumanEntry(e)) continue;
+      if (!e || e.type !== "user") continue;
       const text = extractClaudeText(e.message?.content ?? e.content).trim();
       const parsed = parseGogate(text);
-      if (parsed && !parsed.error) out.push({ id: e.uuid ?? null, ts: Date.parse(e.timestamp), hash: textHash(text), parsed, strict: isStrictHumanEntry(e) });
+      if (!parsed || parsed.error) continue;
+      const app = parsed.form === "plain" && !isHumanEntry(e) && appConfirmsHuman(e, text);
+      if (app || isHumanEntry(e)) out.push({ id: e.uuid ?? null, ts: Date.parse(e.timestamp), hash: textHash(text), parsed, strict: app || isStrictHumanEntry(e) });
     }
   } catch (e) { if (e.code === "SCANLIMIT") throw e; return []; } // safeMain denies on a throw
   return out;
@@ -3166,7 +3168,10 @@ const readConsumed = () => {
   return t === null ? [] : t === false ? null : t.split("\n").filter(Boolean);
 };
 
-function opencodeLastUser(sessionId) {
+// Human turns of a ROOT OpenCode session, oldest first (read-only db); null = unreadable or a subagent
+// session (agent-written, never a human GO). OpenCode 2 keeps them in session_v2 + session_message,
+// 1.x in session + message + part. A migrated db can hold both, so the session row decides.
+function opencodeHumanTurns(sessionId, { lastOnly = false } = {}) {
   let db;
   try {
     const dbPath = join(process.env.XDG_DATA_HOME || join(homedir(), ".local", "share"), "opencode", "opencode.db");
@@ -3177,20 +3182,22 @@ function opencodeLastUser(sessionId) {
     } catch {
       db = new (require("bun:sqlite").Database)(dbPath, { readonly: true });
     }
-    const ses = db.prepare("SELECT parent_id FROM session WHERE id = ?").get(sessionId);
-    if (!ses || ses.parent_id != null) return null; // subagent sessions are agent-written, never a human GO
-    const msg = db.prepare(
-      "SELECT id FROM message WHERE session_id = ? AND json_extract(data, '$.role') = 'user' ORDER BY time_created DESC, id DESC LIMIT 1"
-    ).get(sessionId);
-    if (!msg) return null;
-    const text = db.prepare("SELECT data FROM part WHERE message_id = ? ORDER BY id").all(msg.id)
-      .map((r) => JSON.parse(r.data))
-      // synthetic = model-only, ignored = display-only, aos_bus = bus delivery: none is a human turn.
-      .filter(isHumanPart)
-      .map((p) => p.text)
-      .join("\n")
-      .trim();
-    return { id: msg.id, text };
+    const root = (table) => {
+      if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table)) return null;
+      const row = db.prepare(`SELECT parent_id FROM ${table} WHERE id = ?`).get(sessionId);
+      return row ? row.parent_id == null : null;
+    };
+    const v2 = root("session_v2");
+    if (!(v2 ?? root("session"))) return null;
+    const tail = lastOnly ? " LIMIT 1" : "";
+    // synthetic = model-only, ignored = display-only, aos_bus = bus delivery: none is a human turn.
+    const textOf = (parts) => parts.filter(isHumanPart).map((p) => p.text).join("\n").trim();
+    const turns = v2
+      ? db.prepare(`SELECT id, time_created, data FROM session_message WHERE session_id = ? AND type = 'user' ORDER BY seq DESC${tail}`).all(sessionId)
+        .map((m) => ({ id: m.id, ts: Number(m.time_created), text: textOf([{ ...JSON.parse(m.data), type: "text" }]) }))
+      : db.prepare(`SELECT id, time_created FROM message WHERE session_id = ? AND json_extract(data, '$.role') = 'user' ORDER BY time_created DESC, id DESC${tail}`).all(sessionId)
+        .map((m) => ({ id: m.id, ts: Number(m.time_created), text: textOf(db.prepare("SELECT data FROM part WHERE message_id = ? ORDER BY id").all(m.id).map((r) => JSON.parse(r.data))) }));
+    return turns.reverse();
   } catch {
     return null;
   } finally {
@@ -3198,34 +3205,17 @@ function opencodeLastUser(sessionId) {
   }
 }
 
-// Human gogate commands of a ROOT OpenCode session, oldest first (read-only db).
+function opencodeLastUser(sessionId) {
+  const last = opencodeHumanTurns(sessionId, { lastOnly: true })?.at(-1);
+  return last ? { id: last.id, text: last.text } : null;
+}
+
+// Human gogate commands of a ROOT OpenCode session, oldest first.
 export function opencodeGogateCommands(sessionId) {
-  let db;
-  try {
-    const dbPath = join(process.env.XDG_DATA_HOME || join(homedir(), ".local", "share"), "opencode", "opencode.db");
-    if (typeof sessionId !== "string" || !sqliteSafe(dbPath)) return [];
-    const require = createRequire(import.meta.url);
-    try {
-      db = new (require("node:sqlite").DatabaseSync)(dbPath, { readOnly: true });
-    } catch {
-      db = new (require("bun:sqlite").Database)(dbPath, { readonly: true });
-    }
-    const ses = db.prepare("SELECT parent_id FROM session WHERE id = ?").get(sessionId);
-    if (!ses || ses.parent_id != null) return [];
-    const out = [];
-    const msgs = db.prepare("SELECT id, time_created FROM message WHERE session_id = ? AND json_extract(data, '$.role') = 'user' ORDER BY time_created, id").all(sessionId);
-    for (const m of msgs) {
-      const text = db.prepare("SELECT data FROM part WHERE message_id = ? ORDER BY id").all(m.id)
-        .map((r) => JSON.parse(r.data)).filter(isHumanPart).map((p) => p.text).join("\n").trim();
-      const parsed = parseGogate(text);
-      if (parsed && !parsed.error) out.push({ id: m.id, ts: Number(m.time_created), hash: textHash(text), parsed, strict: parsed.form === "plain" });
-    }
-    return out;
-  } catch {
-    return [];
-  } finally {
-    try { db?.close(); } catch { /* already closed */ }
-  }
+  return (opencodeHumanTurns(sessionId) ?? []).flatMap(({ id, ts, text }) => {
+    const parsed = parseGogate(text);
+    return parsed && !parsed.error ? [{ id, ts, hash: textHash(text), parsed, strict: parsed.form === "plain" }] : [];
+  });
 }
 
 // Commands for whichever source a store entry names.

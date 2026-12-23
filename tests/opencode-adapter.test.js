@@ -36,7 +36,7 @@ afterEach(async () => {
 const load = async () => {
     const mod = await import(`file://${PLUGIN}`);
     const client = { session: { messages: async () => ({ data: [] }), get: async () => ({ data: { title: '' } }), prompt: async () => ({}) } };
-    return { mod, hooks: await mod.default({ directory: home, client, $: null }) };
+    return { mod, hooks: await mod.default.server({ directory: home, client, $: null }) };
 };
 const say = (hooks, sessionID, text, messageID = 'msg_1') =>
     hooks['chat.message']({ sessionID, messageID }, { parts: [{ type: 'text', text }] });
@@ -71,7 +71,7 @@ describe('OpenCode adapter', () => {
     test('session.messages fallback reads the SDK {info, parts} shape', async () => {
         const { mod } = await load();
         const client = { session: { get: async () => ({ data: { title: '' } }), messages: async () => ({ data: [{ info: { role: 'user' }, parts: [{ type: 'text', text: 'GO' }] }] }) } };
-        const hooks = await mod.default({ directory: home, client });
+        const hooks = await mod.default.server({ directory: home, client });
         await bash(hooks, 's9', 'git push origin main');
     });
 
@@ -155,7 +155,7 @@ describe('OpenCode adapter', () => {
         const { mod } = await load();
         const get = async ({ path: p }) => ({ data: { title: '', parentID: p.id === 'lazy' ? 'root' : undefined } });
         const msgs = async () => ({ data: [{ info: { role: 'user' }, parts: [{ type: 'text', text: 'GO' }] }] });
-        const hooks = await mod.default({ directory: home, client: { session: { get, messages: msgs } } });
+        const hooks = await mod.default.server({ directory: home, client: { session: { get, messages: msgs } } });
         await hooks.event({ event: { type: 'session.created', properties: { info: { id: 'kid', parentID: 'root' } } } });
         await say(hooks, 'kid', 'GO');
         await assert.rejects(bash(hooks, 'kid', 'git push origin main'), /Blocked by BDB go-gate/);
@@ -167,7 +167,7 @@ describe('OpenCode adapter', () => {
         const { mod } = await load();
         const user = (t) => ({ info: { role: 'user' }, parts: t ? [{ type: 'text', text: t }] : [{ type: 'file' }] });
         const client = { session: { get: async () => ({ data: { title: '' } }), messages: async () => ({ data: [user('GO'), user('')] }) } };
-        const hooks = await mod.default({ directory: home, client });
+        const hooks = await mod.default.server({ directory: home, client });
         await assert.rejects(bash(hooks, 's1', 'git push origin main'), /Blocked by BDB go-gate/);
     });
 
@@ -182,11 +182,11 @@ describe('OpenCode adapter', () => {
     test('an unanswerable session.get makes the session token-only', async () => {
         const { mod } = await load();
         for (const get of [async () => { throw new Error('down'); }, async () => ({}), async () => ({ error: 'x' })]) {
-            const hooks = await mod.default({ directory: home, client: { session: { get, messages: async () => ({ data: [] }) } } });
+            const hooks = await mod.default.server({ directory: home, client: { session: { get, messages: async () => ({ data: [] }) } } });
             await say(hooks, 's1', 'GO');
             await assert.rejects(bash(hooks, 's1', 'git push origin main'), /Blocked by BDB go-gate/);
         }
-        const hooks = await mod.default({ directory: home, client: { session: { get: async () => { throw new Error('down'); }, messages: async () => ({ data: [] }) } } });
+        const hooks = await mod.default.server({ directory: home, client: { session: { get: async () => { throw new Error('down'); }, messages: async () => ({ data: [] }) } } });
         process.env.AOS_SESSION_NAME = 'worker-1';
         const tok = path.join(home, '.aos', 'go', 'worker-1.token');
         fs.mkdirSync(path.dirname(tok), { recursive: true });

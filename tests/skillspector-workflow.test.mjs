@@ -8,7 +8,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const wfPath = join(here, '..', '.github', 'workflows', 'skillspector.yml');
+const wfPath = join(here, '..', '.forgejo', 'workflows', 'skillspector.yml');
 const wf = readFileSync(wfPath, 'utf8');
 const filterPath = join(here, '..', '.github', 'scripts', 'skillspector-filter.mjs');
 
@@ -43,13 +43,8 @@ test('no pull_request_target trigger', () => {
   assert.doesNotMatch(wf, /pull_request_target/);
 });
 
-test('every uses: line is pinned to a 40-hex SHA', () => {
-  const uses = [...wf.matchAll(/uses:\s*(.+)/g)].map((m) => m[1].trim());
-  assert.ok(uses.length > 0);
-  for (const u of uses) {
-    const m = u.match(/^([\w./-]+)@([0-9a-f]{40})(?:\s*#.*)?$/);
-    assert.ok(m, `unpinned uses: ${u}`);
-  }
+test('no uses: lines (Forgejo cannot clone external actions)', () => {
+  assert.doesNotMatch(wf, /^\s*(?:-\s*)?uses:/m);
 });
 
 test('timeout-minutes is present and <= 30', () => {
@@ -58,14 +53,13 @@ test('timeout-minutes is present and <= 30', () => {
   assert.ok(Number(m[1]) <= 30);
 });
 
-test('triggers include pull_request and push with skills/** paths', () => {
+test('triggers: pull_request with skills/** paths, plus workflow_dispatch (no push)', () => {
   const pr = section('  pull_request:');
-  const push = section('  push:');
   assert.ok(pr, 'pull_request trigger exists');
-  assert.ok(push, 'push trigger exists');
   assert.ok(pr.includes('    paths:'), 'pull_request has paths:');
-  assert.ok(push.includes('    paths:'), 'push has paths:');
   assert.match(wf, /-\s*'skills\/\*\*'/);
+  assert.ok(wfLines.includes('  workflow_dispatch:'), 'workflow_dispatch trigger exists');
+  assert.doesNotMatch(wf, /^  push:/m);
 });
 
 test('--no-llm is present', () => {

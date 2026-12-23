@@ -278,7 +278,7 @@ describe('S6 the other harness paths enforce the same block functionally', () =>
     test('the OpenCode plugin throws on a hard block and on nothing harmless', async () => {
         const client = { session: { get: async ({ path: p }) => ({ data: { id: p.id, parentID: null } }), messages: async () => ({ data: [] }), prompt: async () => ({ data: {} }) } };
         const mod = await import(`file://${path.join(ROOT, '.opencode', 'plugins', 'bdb-aos.js')}?t=${Date.now()}${Math.random()}`);
-        const hooks = await mod.default({ directory: work, client });
+        const hooks = await mod.default.server({ directory: work, client });
         const call = (command) => hooks['tool.execute.before']({ tool: 'bash', sessionID: 'ocs-del', callID: `c${++n}` }, { args: { command } });
         await call('echo hi');
         await assert.rejects(call('rm -rf ~'), /unconditional/);

@@ -34,15 +34,15 @@ const byName = (rs) => Object.fromEntries(rs.map((r) => [r.name, r]));
 const check = (out) => byName(checkOpencode({ home, platform: 'darwin', env: { PATH: binDir }, run: run(out) }));
 
 describe('opencode-verify', () => {
-    test('OpenCode 2.x gets one clear version warning, 1.x none (#175)', () => {
-        assert.match(opencodeVersionWarning('2.0.3\n'), /needs OpenCode 1\.x/);
-        assert.equal(opencodeVersionWarning('1.18.30'), null);
+    test('OpenCode below 1.18.29 gets one clear version warning, newer 1.x and 2.x none', () => {
+        assert.match(opencodeVersionWarning('1.18.28\n'), /needs OpenCode 1\.18\.29 or newer/);
+        for (const v of ['1.18.29', '1.19.6', '2.6.7']) assert.equal(opencodeVersionWarning(v), null);
         assert.equal(opencodeVersionWarning(null), null);
         installFiles();
-        const r = byName(checkOpencode({ home, platform: 'darwin', env: { PATH: binDir }, run: (c, a) => (a[0] === '--version' ? '2.1.0' : cli()) }));
+        const r = byName(checkOpencode({ home, platform: 'darwin', env: { PATH: binDir }, run: (c, a) => (a[0] === '--version' ? '1.17.0' : cli()) }));
         assert.equal(r['OpenCode version'].ok, false);
-        const old = byName(checkOpencode({ home, platform: 'darwin', env: { PATH: binDir }, run: (c, a) => (a[0] === '--version' ? '1.18.30' : cli()) }));
-        assert.equal(old['OpenCode version'], undefined);
+        const v2 = byName(checkOpencode({ home, platform: 'darwin', env: { PATH: binDir }, run: (c, a) => (a[0] === '--version' ? '2.6.7' : cli()) }));
+        assert.equal(v2['OpenCode version'], undefined);
     });
 
     test('COMMANDS equals the shipped /bdb-aos-* files', () => {
@@ -107,6 +107,13 @@ describe('opencode-verify', () => {
         r = check('not json');
         assert.equal(r['OpenCode CLI view'].ok, false);
         assert.equal(r['OpenCode MCP set'], undefined);
+    });
+
+    test('CLI view: OpenCode 2 prints config documents, not the 1.x maps, so it is not a failure', () => {
+        installFiles();
+        const r = check(JSON.stringify([{ type: 'document', path: path.join(home, '.config/opencode/opencode.json'), info: {} }]));
+        assert.equal(r['OpenCode CLI view'].ok, true);
+        assert.match(r['OpenCode CLI view'].detail, /config documents only/);
     });
 
     test('opencode not on PATH still runs the file checks', () => {

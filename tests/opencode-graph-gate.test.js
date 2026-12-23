@@ -31,7 +31,7 @@ async function loadPlugin(directory) {
             messages: async () => ({ data: [] }),
         },
     };
-    const hooks = await mod.default({ directory, client });
+    const hooks = await mod.default.server({ directory, client });
     return { hooks, prompts, client };
 }
 
@@ -221,7 +221,7 @@ describe('OpenCode graph plugin: W-6 session.idle loop-keeper', () => {
 
     test('a missing client does not throw', async () => {
         const mod = await import(`file://${PLUGIN_PATH}?t=${Date.now()}x`);
-        const bare = await mod.default({ directory: dir });
+        const bare = await mod.default.server({ directory: dir });
         await bare.event({ event: { type: 'session.idle', properties: { sessionID: 's1' } } });
     });
 
@@ -235,6 +235,7 @@ describe('OpenCode graph plugin: W-6 session.idle loop-keeper', () => {
             fs.mkdirSync(pluginsDir, { recursive: true });
             fs.symlinkSync(path.join(REPO_ROOT, 'lib'), path.join(proj, 'lib'), 'dir');
             fs.copyFileSync(PLUGIN_PATH, path.join(pluginsDir, 'bdb-aos.js'));
+            fs.cpSync(path.join(path.dirname(PLUGIN_PATH), 'lib'), path.join(pluginsDir, 'lib'), { recursive: true });
             const hooksDir = path.join(pluginsDir, 'aos-hooks');
             fs.cpSync(path.join(REPO_ROOT, '.claude', 'hooks'), hooksDir, { recursive: true });
             fs.writeFileSync(path.join(hooksDir, 'aos-profile.json'), JSON.stringify({ gate: false }) + '\n');
@@ -247,7 +248,7 @@ describe('OpenCode graph plugin: W-6 session.idle loop-keeper', () => {
                 },
             };
             const mod = await import(`file://${path.join(pluginsDir, 'bdb-aos.js')}?t=${Date.now()}gateoff`);
-            const hooks2 = await mod.default({ directory: proj, client: client2 });
+            const hooks2 = await mod.default.server({ directory: proj, client: client2 });
             await hooks2.event({ event: { type: 'session.idle', properties: { sessionID: 's-gateoff' } } });
             assert.strictEqual(prompts2.length, 1, 'graph-gate nudge must fire with gate:false');
             assert.ok(prompts2[0].body.parts[0].text.includes('phase is "build"'));
@@ -259,7 +260,7 @@ describe('OpenCode graph plugin: W-6 session.idle loop-keeper', () => {
     test('a rejected client call is swallowed', async () => {
         const mod = await import(`file://${PLUGIN_PATH}?t=${Date.now()}y`);
         const client = { session: { prompt: async () => { throw new Error('network down'); } } };
-        const flaky = await mod.default({ directory: dir, client });
+        const flaky = await mod.default.server({ directory: dir, client });
         writeState(dir, { phase: 'build' });
         await flaky.event({ event: { type: 'session.idle', properties: { sessionID: 's1' } } });
     });

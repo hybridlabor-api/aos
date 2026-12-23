@@ -27,7 +27,7 @@ for (const gateFile of ['present', 'missing', 'stale']) {
         const dir = install({ contextHooks: true, gate: false }, gateFile);
         try {
             const mod = await load(dir);
-            const hooks = await mod.default({ directory: dir, client: {} });
+            const hooks = await mod.default.server({ directory: dir, client: {} });
             assert.ok(hooks['tool.execute.before'], 'tool hook registered');
         } finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }
     });

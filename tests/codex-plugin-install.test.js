@@ -94,7 +94,7 @@ test('fresh machine: marketplace add, plugin add, state recorded', () => {
 test('already installed at the current version: list only', () => {
   const f = fakeCodex({ marketplace: { sourceType: 'local', source: ROOT }, installed: V });
   const r = go(f);
-  assert.deepEqual(f.calls, ['plugin list --json']);
+  assert.deepEqual(f.calls, ['plugin list --marketplace bdb-aos --json']);
   assert.match(r.lines[0], /already installed/);
   assert.ok(!r.changed);
 });
@@ -150,7 +150,7 @@ test('check mode and dryRun never mutate or write state', () => {
   for (const extra of [{ mode: 'check' }, { dryRun: true }]) {
     const h = home(); const f = fakeCodex();
     const r = go(f, { home: h, ...extra });
-    assert.deepEqual(f.calls, ['plugin list --json']);
+    assert.deepEqual(f.calls, ['plugin list --marketplace bdb-aos --json']);
     assert.match(r.lines.join('\n'), /would marketplace add[\s\S]*would plugin add/);
     assert.ok(!fs.existsSync(cp.statePath(h)));
   }

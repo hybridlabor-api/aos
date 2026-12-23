@@ -1,0 +1,64 @@
+name: ci
+
+# PR checks on Forgejo (port of .github/workflows/ci.yml, quick job only).
+# Full suite: full-test.yml, by hand. Release-please PRs are skipped, as on GitHub.
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Syntax & validation
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    runs-on: netcup-build
+    timeout-minutes: 30
+    container:
+      image: node:24-bookworm
+    steps:
+      # Shell steps only, no `uses:`. Full clone: the affected-tests diff needs origin/main.
+      - name: Checkout PR head
+        env:
+          FORGEJO_URL: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git clone "${FORGEJO_URL%%://*}://oauth2:${TOKEN}@${FORGEJO_URL#*://}/${REPO}.git" src
+          cd src && git checkout "$HEAD_SHA"
+
+      - name: Check JS syntax
+        working-directory: src
+        run: node --check installer.js
+
+      - name: Validate skill contract
+        working-directory: src
+        run: |
+          node scripts/validate-skills.mjs --selftest
+          node scripts/validate-skills.mjs
+          node scripts/validate-profile.mjs --selftest
+          node scripts/validate-profile.mjs
+
+      # node instead of jq: the node image has no jq. Same find exclusions as the GitHub job.
+      # BOM stripped: jq accepts a leading BOM, JSON.parse does not (mcps/windows-computer-use-mcp).
+      - name: Validate JSON files
+        working-directory: src
+        run: |
+          find . -name "*.json" -not -path "*/node_modules/*" -not -path "*/vendor/*" -not -name "tsconfig*.json" -not -path "*/.vscode/*" -not -name "tauri.conf.json" -not -name "launchSettings.json" -not -name "paint_elements.json" -print0 \
+            | xargs -0 node -e 'let bad = 0; for (const f of process.argv.slice(1)) { try { JSON.parse(require("node:fs").readFileSync(f, "utf8").replace(/^\uFEFF/, "")) } catch (e) { console.error(f + ": " + e.message); bad++ } } process.exit(bad ? 1 : 0)'
+
+      - name: Install dependencies
+        working-directory: src
+        run: npm ci --ignore-scripts
+
+      - name: Run affected tests
+        working-directory: src
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/affected-tests.mjs --base origin/main --head HEAD > affected-tests.txt
+          if [ ! -s affected-tests.txt ]; then echo "No affected tests."; exit 0; fi
+          while IFS= read -r test_file; do
+            echo "== $test_file"
+            node --test --test-timeout=120000 "$test_file"
+          done < affected-tests.txt

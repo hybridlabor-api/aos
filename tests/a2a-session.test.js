@@ -69,16 +69,16 @@ test("stop blocks once when pending, allows otherwise", () => {
   assert.equal(run("stop", env, { stop_hook_active: true }).status, 0);
 });
 
-test("the hook template registers both hooks and settings.json holds the two allow rules", () => {
+test("the hook template no longer drains or stops on a2a-inbox; SessionStart sidecar and the two allow rules stay", () => {
   const p = join(root, ".claude", "settings.json");
   assert.ok(existsSync(p));
   const s = JSON.parse(readFileSync(p, "utf8"));
   const tpl = JSON.parse(readFileSync(join(root, "config", "claude-hooks.json"), "utf8"));
   const cmds = (ev) => tpl.hooks[ev].flatMap((e) => e.hooks.map((h) => h.command));
-  // one dispatcher entry per event; it runs a2a-inbox as `drain` on UserPromptSubmit and as `stop` on Stop
+  // A2A is on demand (commit c88a7b1f removed a2a-inbox from UserPromptSubmit and Stop in config/claude-hooks.json)
   const dispatcher = (ev) => cmds(ev).filter((c) => c.includes('${CLAUDE_PROJECT_DIR}/.claude/hooks/aos-hooks.mjs"') && c.includes(` ${ev} `) && c.includes(' a2a-inbox.mjs'));
-  assert.equal(dispatcher("UserPromptSubmit").length, 1);
-  assert.equal(dispatcher("Stop").length, 1);
+  assert.equal(dispatcher("UserPromptSubmit").length, 0);
+  assert.equal(dispatcher("Stop").length, 0);
   assert.ok(cmds("SessionStart").some((c) => c.includes('aos-hooks.mjs') && c.includes(' a2a-session.mjs')));
   assert.ok(s.permissions.allow.includes("Bash(aos-a2a reply:*)"));
   assert.ok(s.permissions.allow.includes("Bash(aos-a2a send:*)"));

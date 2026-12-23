@@ -13,6 +13,7 @@ const DOCTOR = path.join(__dirname, '..', 'bin', 'aos-doctor.mjs');
 const CONTAINER = process.env.AOS_TEST_SANDBOX === 'container';
 const mk = () => fs.mkdtempSync(path.join(os.tmpdir(), 'aos-v30-'));
 const entry = (command, matcher) => ({ ...(matcher ? { matcher } : {}), hooks: [{ type: 'command', command }] });
+// Legacy pre-daemon spelling: the hooks.json migration must still recognise it. New stanzas name go-gate-hook.mjs (installer.js codexGateSnippet).
 const AOS_GATE = 'node "/h/.codex/hooks/go-gate.mjs"';
 const FOREIGN = 'node /mine/foreign-hook.js';
 const baks = (dir) => fs.readdirSync(dir).filter((n) => n.startsWith('hooks.json.aos-bak-'));
@@ -22,7 +23,7 @@ test('install writes the hooks to config.toml and creates no hooks.json', () => 
     mergeCodexTomlHooks(path.join(dir, 'config.toml'));
     const toml = fs.readFileSync(path.join(dir, 'config.toml'), 'utf8');
     assert.match(toml, /\[features\]\nhooks = true/);
-    assert.match(toml, /go-gate\.mjs/);
+    assert.match(toml, /go-gate-hook\.mjs/);
     assert.strictEqual(fs.existsSync(path.join(dir, 'hooks.json')), false);
 });
 
@@ -53,7 +54,7 @@ test('AOS entries in hooks.json are migrated: foreign entries stay, the original
     const found = baks(dir);
     assert.strictEqual(found.length, 1);
     assert.strictEqual(fs.readFileSync(path.join(dir, found[0]), 'utf8'), original);
-    assert.match(fs.readFileSync(path.join(dir, 'config.toml'), 'utf8'), /go-gate\.mjs/);
+    assert.match(fs.readFileSync(path.join(dir, 'config.toml'), 'utf8'), /go-gate-hook\.mjs/);
     assert.doesNotMatch(fs.readFileSync(path.join(dir, 'config.toml'), 'utf8'), /foreign-hook/);
 });
 
@@ -120,7 +121,7 @@ test('merge reports a changed AOS hook stanza only when it changed, and snapshot
     const stripped = fs.readFileSync(f, 'utf8').replace(/^# AOS:HOOKS:(START|END)\n/gm, '');
     fs.writeFileSync(f, `${stripped}\n[hooks.state]\n"pre_tool_use:0:0" = { trusted_hash = "sha256:aa11" }\n`);
     assert.strictEqual(mergeCodexTomlHooks(f), false);
-    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/(go-gate\.mjs[^\n]*\n)timeout = 30/, '$1timeout = 31'));
+    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/(go-gate-hook\.mjs[^\n]*\n)timeout = 30/, '$1timeout = 31'));
     assert.strictEqual(mergeCodexTomlHooks(f), true, 'an edited go-gate stanza is rewritten, so it changed');
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(rec, 'utf8')).trustedHashes, ['sha256:aa11']);
 });

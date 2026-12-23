@@ -37,6 +37,7 @@ const allowlist = {
   'fabric-teamwork': 'Claude Code is one of six harnesses in an explicit supported-harness list',
   'subagent-setup': 'Claude Code is one of four harnesses the skill configures subagents for',
   'aos-a2a': 'Claude Code is one of four A2A peer kinds the skill lists',
+  'bdb-aos-a2a-on-demand': 'Claude Code only: the /a2a slash command is a Claude Code skill, stated in its description',
   'pb-master': 'Claude Code is one of three spawnable worker harnesses named explicitly',
   'web-artifacts-builder': 'claude.ai is a product name, not the running harness',
   'geo-fundamentals': 'Claude is named as one AI search engine among several',

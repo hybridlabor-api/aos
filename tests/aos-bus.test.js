@@ -123,7 +123,7 @@ async function boot({ prompt, messages = [], name } = {}) {
         tui: { showToast: async () => ({}) },
     };
     const mod = await import(`file://${PLUGIN}?t=${Date.now()}${Math.random()}`);
-    const hooks = await mod.default({ directory: home, client });
+    const hooks = await mod.default.server({ directory: home, client });
     await hooks.event({ event: { type: 'session.created', properties: { info: { id } } } });
     await waitFor(() => lib.listSessions().some((s) => s.name === (name || id)));
     return { hooks, calls, client, id };
@@ -199,7 +199,7 @@ describe('plugin delivery', () => {
         fs.mkdirSync(path.dirname(busDir), { recursive: true });
         fs.writeFileSync(busDir, 'x'); // ~/.aos/bus is a file: registration fails (transient)
         const mod = await import(`file://${PLUGIN}?t=${Date.now()}${Math.random()}`);
-        const hooks = await mod.default({ directory: home, client: mkClient() });
+        const hooks = await mod.default.server({ directory: home, client: mkClient() });
         const origErr = console.error; const errs = [];
         console.error = (m) => errs.push(m);
         try {
@@ -264,12 +264,12 @@ describe('plugin timers', () => {
             const mod = await import(`file://${PLUGIN}?t=${Date.now()}${Math.random()}`);
             const mk = (calls) => ({ session: { get: async ({ path: p }) => ({ data: { id: p.id, parentID: null } }), prompt: async (a) => { calls.push(a); return { data: {} }; } } });
             const a = [], b = [];
-            const h1 = await mod.default({ directory: home, client: mk(a) });
+            const h1 = await mod.default.server({ directory: home, client: mk(a) });
             await h1.event({ event: { type: 'session.created', properties: { info: { id: 'ri1' } } } });
             await waitFor(() => lib.listSessions().some((s) => s.name === 'ri1'));
             const first = made.splice(0);
             assert.equal(first.length, 2);
-            await mod.default({ directory: home, client: mk(b) }); // same module, same directory: a reload
+            await mod.default.server({ directory: home, client: mk(b) }); // same module, same directory: a reload
             assert.deepEqual(cleared, first);
             assert.equal(made.length, 2);
             lib.sendMessage('ri1', 'after reload', { from: 'master' });
