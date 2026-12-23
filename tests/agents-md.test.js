@@ -11,6 +11,7 @@ function execWithEnv(cmd, env) {
 
 test('AGENTS.md is removed on uninstall if unedited', (t) => {
     const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-home-'));
+    t.after(() => fs.rmSync(HOME, { recursive: true, force: true })); // a full install is 350 MB and more
     const testEnv = { ...process.env, HOME, USERPROFILE: HOME };
     const repoRoot = path.resolve(__dirname, '..');
 
@@ -27,6 +28,7 @@ test('AGENTS.md is removed on uninstall if unedited', (t) => {
 
 test('AGENTS.md is kept and backed up on uninstall if edited', (t) => {
     const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-home-'));
+    t.after(() => fs.rmSync(HOME, { recursive: true, force: true })); // a full install is 350 MB and more
     const testEnv = { ...process.env, HOME, USERPROFILE: HOME };
     const repoRoot = path.resolve(__dirname, '..');
 
@@ -40,6 +42,7 @@ test('AGENTS.md is kept and backed up on uninstall if edited', (t) => {
 
 test('edited AGENTS.md is kept in place and a .bak copy is written on uninstall', (t) => {
     const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-home-'));
+    t.after(() => fs.rmSync(HOME, { recursive: true, force: true })); // a full install is 350 MB and more
     const testEnv = { ...process.env, HOME, USERPROFILE: HOME };
     const repoRoot = path.resolve(__dirname, '..');
 
@@ -61,6 +64,7 @@ test('edited AGENTS.md is kept in place and a .bak copy is written on uninstall'
 
 test('pre-existing user AGENTS.md not in manifest is kept on uninstall', (t) => {
     const HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-home-'));
+    t.after(() => fs.rmSync(HOME, { recursive: true, force: true })); // a full install is 350 MB and more
     const testEnv = { ...process.env, HOME, USERPROFILE: HOME };
     const repoRoot = path.resolve(__dirname, '..');
 
