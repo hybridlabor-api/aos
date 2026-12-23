@@ -181,7 +181,7 @@ watching — do not read the hook's silence as permission.
 
 ## Release automation — Conventional Commits required
 
-`release-please` (`.github/workflows/release-please.yml`) opens a release PR
+`release-please` (`.forgejo/workflows/release-please.yml`) opens a release PR
 by parsing commit messages since the last release; an unprefixed subject is
 invisible to it. Versioning is `always-bump-patch`: every release is a patch
 (5.4.x), `feat:` included; a minor or major release only comes from an explicit

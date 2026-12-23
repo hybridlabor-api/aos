@@ -1,12 +1,12 @@
 # SkillSpector CI
 
-**What runs:** `.github/workflows/skillspector.yml` installs NVIDIA SkillSpector v2.12.0
+**What runs:** `.forgejo/workflows/skillspector.yml` (Forgejo; GitHub Actions is off) installs NVIDIA SkillSpector v2.12.0
 (`pip install --no-cache-dir git+https://github.com/NVIDIA/SkillSpector@c7958a32...`, pinned commit) and runs
 `skillspector scan <skill-dir> --no-llm --format json` (static only, no API keys, read-only token).
+Reports are not uploaded: the Forgejo port has no `uses:` steps, so they stay in the job workspace.
 
-**Triggers:** `pull_request` and `push` to `main` for `skills/**`, the workflow, the baseline and the filter
-script. Note: the badge reflects the *workflow run*, and any run that also touches the workflow/baseline/
-filter files updates it — a green badge can coexist with findings during the warn period (see below).
+**Triggers:** `pull_request` for `skills/**` and `workflow_dispatch`. The GitHub `push` trigger is not ported.
+There is no badge; the job result is the status.
 
 **Changed-only scanning:** a PR's diff is taken for **all** files under `skills/**` (not only `SKILL.md`).
 Each changed path is mapped to its skill directory: the nearest ancestor containing a `SKILL.md`; if no
@@ -15,18 +15,13 @@ de-duplicated and scanned. If a changed file has no resolvable skill directory, 
 instead of silently skipping. A skill whose files were only deleted produces no diff entries and is skipped.
 The diff is read with `git -c core.quotepath=off diff -z --name-only --diff-filter=ACMR` (NUL-separated, no
 quoting hazards) and processed in a NUL-safe loop. When a resolved directory no longer exists on disk, the
-scan step fails with a clear error. Pushes to `main` scan all of `skills/`.
+scan step fails with a clear error. `workflow_dispatch` scans all of `skills/`.
 
 **Warn until 2026-10-21:** findings appear as `::warning::` annotations and in the job summary; the job
 passes. From `SKILLSPECTOR_ENFORCE_FROM` (2026-10-21) the job fails on any HIGH or CRITICAL finding
 not in the baseline. Scan errors and schema errors (exit code 2) always fail. Severity values are
 **uppercase** `LOW` | `MEDIUM` | `HIGH` | `CRITICAL` (verified — the CLI emits uppercase; the filter
 upper-cases defensively).
-
-**Badge caveat:** during the warn period a run with un-baselined HIGH/CRITICAL findings still shows
-green — the badge only reflects that the workflow completed. The warnings appear in the job summary,
-not on the badge. The badge updates only on workflow runs; because both triggers are filtered by
-`paths`, the badge does not change when unrelated code changes.
 
 **Baseline:** `.github/skillspector-baseline.json`, a JSON array of known false positives:
 
@@ -69,3 +64,6 @@ time and could change upstream without notice. Installable lock/constraints file
 uses `--no-cache-dir` so every run resolves fresh and any upstream change is visible in the run log
 rather than silently cached; treat a suddenly failing or behaviorally different scan as a possible
 transitive-dependency change.
+
+**Python version:** the GitHub job pinned Python 3.12; the Forgejo job uses Debian bookworm's Python 3.11 in a venv
+(`node:22-bookworm` image). Unverified against SkillSpector on 3.11.

@@ -1,0 +1,35 @@
+name: full-test
+
+# Full test suite, run by hand before a release (port of the GitHub ci.yml full-test job, Linux only).
+# The Windows hooks job waits for a Windows runner on Forgejo.
+on:
+  workflow_dispatch:
+
+jobs:
+  full-test:
+    name: Full test suite (Linux, Node 24)
+    runs-on: netcup-build
+    timeout-minutes: 120
+    container:
+      image: node:24-bookworm
+    env:
+      AOS_TEST_SANDBOX: container
+    steps:
+      # Shell steps only, no `uses:`. Same oauth2 clone as release.yml.
+      - name: Checkout
+        env:
+          FORGEJO_URL: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+          REF: ${{ github.sha }}
+        run: |
+          git clone "${FORGEJO_URL%%://*}://oauth2:${TOKEN}@${FORGEJO_URL#*://}/${REPO}.git" src
+          cd src && git checkout "$REF"
+
+      - name: Install dependencies
+        working-directory: src
+        run: npm ci --ignore-scripts
+
+      - name: Run npm test
+        working-directory: src
+        run: npm test

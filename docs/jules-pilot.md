@@ -2,7 +2,7 @@
 
 > **Status:** Hardened Pilot / Inactive by Default (Requires Private Fork Setup)  
 > **Target:** Autonomous implementation of BDB Agent OS skills via Google Labs Jules  
-> **Harness:** GitHub Actions (`google-labs-code/jules-action`)  
+> **Harness:** GitHub Actions (`google-labs-code/jules-action`). **Retired:** `.github/workflows/jules-task.yml` was removed with GitHub Actions and is not ported to Forgejo (`.forgejo/workflows/`); the pilot runs nowhere in this repo.  
 > **Security Tier:** Strict Confinement & Least Privilege  
 
 ---
@@ -20,7 +20,7 @@ Maintaining and expanding the AOS skill catalog (over 250 skills) involves deter
 ```mermaid
 flowchart TD
     User["Tim (OWNER / MEMBER)"] -->|Open Issue with label 'aos-skill-request'| GHIssue["GitHub Issue (Private Fork)"]
-    GHIssue -->|Event: issues.labeled| GHAction[".github/workflows/jules-task.yml"]
+    GHIssue -->|Event: issues.labeled| GHAction["jules-task.yml (removed, not ported)"]
     
     subgraph Security_Guards["Security & Confinement Gates"]
         GHAction --> GuardRepo{"github.repository == vars.JULES_ALLOWED_REPO?"}

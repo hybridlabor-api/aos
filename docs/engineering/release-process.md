@@ -5,9 +5,10 @@ Process as of 5.3.0, verified from CI config, scripts and git history. Repo:
 
 ## release-please does the versioning
 
-- `.github/workflows/release-please.yml` runs
-  `googleapis/release-please-action` (pinned to the v4 sha) on `main` with
-  `release-please-config.json` and `.release-please-manifest.json`.
+- `.forgejo/workflows/release-please.yml` runs
+  `scripts/release-please-rest.mjs` on `main` (REST-only replacement for
+  `googleapis/release-please-action`, which Forgejo cannot run; see the workflow
+  comment) with `release-please-config.json` and `.release-please-manifest.json`.
 - Version bumps come from Conventional Commits only, with `"versioning":
   "always-bump-patch"`: `feat:` and `fix:` both cut a patch release (5.4.x);
   a minor or major release needs an explicit `Release-As: x.y.z` footer; `chore:`/`docs:`/`refactor:` are
@@ -26,30 +27,27 @@ Process as of 5.3.0, verified from CI config, scripts and git history. Repo:
 
 ## CI jobs
 
-`.github/workflows/ci.yml` has three jobs:
+CI runs on Forgejo (`.forgejo/workflows/`); GitHub Actions is off, and the
+GitHub mirror has no workflows.
 
-1. `test` (Syntax & Validation): `node --check installer.js`, the skill
-   validator self-test, profile validator, and `jq empty` on every JSON file.
-2. `full-test`: the whole `npm test` suite in a container sandbox
-   (`AOS_TEST_SANDBOX=container`) on Node 24.
-3. `windows` (Windows hooks): `node --test tests/windows-hooks.test.js
-   tests/antigravity-hooks.test.js` on `windows-latest` — runs only on
-   `v*` tags and manual dispatch (S8-8, 3fab97c7).
+1. `ci.yml` (on pull requests to `main`): `node --check installer.js`, the
+   skill and profile validators, a JSON parse of every JSON file, and the
+   tests affected by the diff (`scripts/affected-tests.mjs`).
+2. `full-test.yml` (manual, before a release): the whole `npm test` suite in a
+   container sandbox (`AOS_TEST_SANDBOX=container`) on Node 24, Linux only.
+   The Windows hooks job waits for a Windows runner.
+3. `skillspector.yml` (pull requests touching `skills/**`): see `docs/skillspector.md`.
 
-Skill metadata is additionally checked by the separate `skillspector`
-workflow.
-
-Release-please PRs and release commits skip jobs 1-2 explicitly
-(the `if:` guards), so a release merge never waits on itself.
+Release-please PRs skip `ci.yml` (the `if:` guard), so a release merge never
+waits on itself.
 
 ## Publish, and the beta channel
 
-After a release is created the workflow checks out full history with tags —
+After a release is created, the `v*` tag push runs `.forgejo/workflows/release.yml`.
+It checks out full history with tags —
 required because prepack rebuilds `shipped-hashes.json` from every `v*` tag
-(S8-3; the workflow comment at release-please.yml:28-30; a shallow clone
-ships an empty list and a *publish* is refused for that,
-scripts/build-shipped-hashes.mjs:35-40) — then publishes (release-please.yml:
-39-47; S8-2/S8-3 in 82a209a1):
+(S8-3; a shallow clone ships an empty list and a *publish* is refused for that,
+scripts/build-shipped-hashes.mjs:35-40) — then publishes (S8-2/S8-3 in 82a209a1):
 
 - a plain version goes out with `npm publish --access public` (dist-tag
   `latest`);

@@ -1,6 +1,6 @@
 // Cross-harness smoke (WP8): one whole run per harness with fake claude, codex, opencode, agy (and npx, ao, coop) binaries
 // on PATH. The fakes only read the brief and write the report: no model, no login, no network, no real harness.
-// Runs in the full suite and, on macOS, Linux and Windows 10+, in the `Fabric smoke` job of .github/workflows/ci.yml.
+// Runs in the full suite (.forgejo/workflows/full-test.yml, Linux). The macOS/Windows cross-OS run waits for a runner.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
