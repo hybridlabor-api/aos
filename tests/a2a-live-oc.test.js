@@ -58,3 +58,15 @@ test('a claimed message is not injected twice', async () => {
   await deliverA2a(c, 'sid3', 'peer3', root);
   assert.equal(c.prompts.length, 1);
 });
+
+test('onInject runs before the prompt, and only when a message arrived', async () => {
+  const c = fakeClient();
+  const order = [];
+  const prompt = c.session.prompt;
+  c.session.prompt = async (req) => { order.push('prompt'); return prompt(req); };
+  await deliverA2a(c, 'sid4', 'peer4', root, () => order.push('inject'));
+  assert.deepEqual(order, []);
+  writeMessage('peer4', { taskId: 't4', contextId: 'c', from: 'dave', text: 'x' });
+  await deliverA2a(c, 'sid4', 'peer4', root, () => order.push('inject'));
+  assert.deepEqual(order, ['inject', 'prompt']);
+});

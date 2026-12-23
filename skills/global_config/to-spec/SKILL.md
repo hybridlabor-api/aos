@@ -18,7 +18,7 @@ Default destination: a markdown file `production_artifacts/spec-<slug>.md`. Publ
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then save it (or, on request, publish it to the issue tracker with the `ready-for-agent` triage label from the `triage` skill, no further triage).
+3. Write the spec using the template below. Do not invent content the conversation did not settle: leave the section empty and flag it under Further Notes as open, then save it (or, on request, publish it to the issue tracker with the `ready-for-agent` triage label from the `triage` skill, no further triage).
 
 ## Plan review
 
@@ -77,9 +77,27 @@ A list of testing decisions that were made. Include:
 - Which modules will be tested
 - Prior art for the tests (i.e. similar types of tests in the codebase)
 
-## Out of Scope
+## Out of Scope (non-goals)
 
-A description of the things that are out of scope for this spec.
+Bulleted list of what this spec explicitly does NOT solve. Quote the user's own words where you have them rather than softening them. Naming non-goals stops scope creep during build and review.
+
+## Success Criteria
+
+Bulleted, each one measurable, with how it will be checked:
+
+- SC-1: <observable outcome> - <how it is measured or verified>
+
+Without a check, a criterion is a wish; reviewers and test writers need something they can fail.
+
+## Risks and Mitigations
+
+- <Risk> - <mitigation, or "accepted" with the reason>
+
+Only risks the conversation actually surfaced; do not pad the list.
+
+## Modules Touched
+
+The modules or areas the change will affect, named specifically. If you cannot name them, explore the repo first. A list that amounts to "everything" means the spec is too big: go back and split it.
 
 ## Further Notes
 

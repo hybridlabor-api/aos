@@ -351,6 +351,15 @@ Can't check all boxes? You skipped TDD. Start over.
 | Must mock everything | Code too coupled. Use dependency injection. |
 | Test setup huge | Extract helpers. Still complex? Simplify design. |
 
+## Delegated Builds: Tests Have One Owner
+
+When work is split between agents, the agent that writes the failing tests must not be the one that implements, and implementing workers may not edit test files.
+
+- **Why:** a worker that can change the test can turn red to green by weakening the assertion. If the tests pass and the test files are untouched, the contract is met by construction, so the reviewer does not have to read every diff.
+- **Test writer:** writes the tests from the acceptance criteria, adds stubs that throw "not implemented" so the failure is a clean red, and runs the suite to confirm each test fails for the right reason before any worker starts.
+- **Worker:** receives the test paths as read-only, makes them green, and reports done only when the suite passes and `git diff` shows no change under the test paths.
+- A test that is genuinely wrong goes back to the test writer; the worker never fixes it.
+
 ## Debugging Integration
 
 Bug found? Write failing test reproducing it. Follow TDD cycle. Test proves fix and prevents regression.

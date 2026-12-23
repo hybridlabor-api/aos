@@ -3,7 +3,7 @@
 // cross-platform harness synchronization, daemons and hooks across macOS and Windows.
 // Usage:
 //   aos doctor
-//   node bin/aos-doctor.mjs [--json] [--net] [--resources [--sample <seconds>]]
+//   node bin/aos-doctor.mjs [--json] [--net] [--resources [--sample <seconds>]] [--parity]
 
 import '../lib/cli-help-guard.mjs';
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
@@ -33,6 +33,7 @@ const pkg = (() => {
     return { version: 'unknown' };
   }
 })();
+import { agentParity as agentParityOf } from '../lib/agent-parity.mjs';
 const updateCheck = req('../lib/update-check.js');
 const { pluginSkills, pluginAgents, claudeConfigDir } = req('../lib/plugin-evidence.js');
 const { doctorPluginRow: pmDoctorRow } = req('../lib/plugin-migration.js');
@@ -45,6 +46,12 @@ const npmGlobalAos = req('../lib/npm-global-aos.js');
 const { findExecutable, getGitInstallInstruction, isElevated } = req('../lib/executable-probe.js');
 const noMcp = await import(new URL('../mcps/mcsc/packages/core/src/no-mcp.js', import.meta.url).href).catch(() => null);
 const HOME = os.homedir();
+// Installed copies live in ~/.agents/bin, where ../agents does not exist: fall back to the recorded package root.
+const parityRoot = () => {
+  const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  if (existsSync(path.join(here, 'agents'))) return here;
+  try { return JSON.parse(readFileSync(path.join(HOME, '.agents', 'lib', '.aos-package-root.json'), 'utf8')).packageRoot || here; } catch { return here; }
+};
 const JSON_OUT = process.argv.includes('--json');
 const NET = process.argv.includes('--net');
 const IS_MAC = process.platform === 'darwin';
@@ -59,6 +66,14 @@ if (process.argv.includes('--resources')) {
   const result = await runResources({ sampleSec, home: HOME });
   console.log(JSON_OUT ? JSON.stringify(result, null, 2) : format(result));
   process.exit(0);
+}
+
+// `aos doctor --parity [--json]`: read-only agent-name parity per harness plus stale AOS copies; exit 1 on any gap.
+if (process.argv.includes('--parity')) {
+  const { agentParity, formatParity, parityOk } = await import('../lib/agent-parity.mjs');
+  const result = agentParity({ home: HOME, root: parityRoot() });
+  console.log(JSON_OUT ? JSON.stringify(result, null, 2) : formatParity(result));
+  process.exit(parityOk(result) ? 0 : 1);
 }
 
 const h = (...p) => path.join(HOME, ...p);
@@ -306,10 +321,10 @@ function checkHarnesses() {
       `Run 'npx @hybridlabor-api/aos@latest' and select ${hr.name} to sync skills.`, (!exists && !viaPlugin) || unmanaged);
   }
 
-  // Skill library mode (lean = routers only, others on demand from ~/.aos/library).
-  const libMode = readJson(h('.aos', 'v5-settings.json'))?.skillLibrary === 'lean' ? 'lean' : 'full';
+  // Skill library mode; every mode but full keeps the rest on demand in ~/.aos/library.
+  const libMode = readJson(h('.aos', 'v5-settings.json'))?.skillLibrary || 'full';
   const installedCount = Math.max(0, ...harnesses.map((hr) => dirCount(hr.path)));
-  add('harnesses', 'Skill library', true, libMode === 'lean' ? `lean (${installedCount} routers installed; others on demand: aos store install <name>)` : `full (${installedCount} skills)`, "Change with 'aos skills lean|full'.");
+  add('harnesses', 'Skill library', true, libMode === 'full' ? `full (${installedCount} skills)` : `${libMode} (${installedCount} skills installed; others on demand: aos store install <name>)`, "Change with 'aos skills lean|smart|groups|full'.");
 
   // Codex reads ~/.codex/skills AND ~/.agents/skills; AOS writes only the latter, so same-named copies in the former double-list.
   const codexRoot = h('.codex', 'skills');
@@ -367,6 +382,9 @@ function checkHarnesses() {
     } catch {}
   }
 
+  const parity = agentParityOf({ home: HOME, root: parityRoot() });
+  if (parity.stale.length) add('harnesses', 'Stale agent copies', false, `${parity.stale.length} old AOS agent file(s) in harness dirs can shadow the current agents`, 'Run aos doctor --parity for the exact cleanup commands (nothing is deleted automatically).', true);
+
   const ov = req('../lib/opencode-verify.js');
   results.push(...ov.checkOpencode({ home: HOME }), ...ov.checkAcpAndGoCheck({ home: HOME }));
   checkOpencodeMcpNames();
@@ -376,8 +394,12 @@ function checkHarnesses() {
 // ---------------------------------------------------------------- 4. Hooks & Security Gates
 function checkHooks() {
   const claudeHooksDir = hc('hooks');
-  const gateOff = req('../lib/v5/profile.js').readSettings(HOME, () => {}).gate === 'off';
-  if (gateOff) add('hooks', 'go-gate: off (by setting)', true, 'go-gate, go-token and go-grant are not registered (graph-gate stays); turn on: aos, Settings, Go-gate', '');
+  const { readSettings, gateWanted } = req('../lib/v5/profile.js');
+  const st = readSettings(HOME, () => {});
+  const gateSkipped = (key) => !gateWanted(st, key);
+  const gateOff = gateSkipped('claudecode');
+  if (st.gate === 'off') add('hooks', 'go-gate: off (by setting)', true, 'go-gate, go-token and go-grant are not registered (graph-gate stays); turn on: aos, Settings, Go-gate', '');
+  else if (st.gateHarnesses) add('hooks', `go-gate: ${req('../lib/v5/gate-choice.js').describeGate(st)} (by setting)`, true, 'other harnesses run without it; change: aos, Settings, Go-gate', '');
   const EXPECTED_VERSION = { 'memb-inject.mjs': 9 };
   const versionOf = (text) => {
     const m = /^\/\/\s*aos-hook-version:\s*(\d+)/m.exec(text);
@@ -435,7 +457,7 @@ function checkHooks() {
   const agHooks = agHooksFile ? readJson(agHooksFile) : null;
   // New format: one named hook per concern at the top level; legacy: all handlers under "hooks".
   const AG_NAMED = ['aos-go-gate', 'aos-conventional-commits', 'aos-env-protection', 'aos-trail-relay', 'aos-graph-gate', 'aos-context', 'aos-a2a-inbox']
-    .filter((n) => !(gateOff && n === 'aos-go-gate'));
+    .filter((n) => !(gateSkipped('antigravity') && n === 'aos-go-gate'));
   const namedWired = AG_NAMED.filter((n) => agHooks && agHooks[n]);
   const legacyWired = JSON.stringify(agHooks?.hooks || {}).includes('memb-inject.mjs');
   const missingNamed = AG_NAMED.filter((n) => !(agHooks && agHooks[n]));
@@ -483,7 +505,7 @@ function checkHooks() {
       ? `Codex trust entries changed after the last AOS hook change (${rec.changedAt || 'time unknown'}): re-trusted after the last hook change`
       : 'trust state is not readable from here: if Codex shows "Hooks need review", run /hooks and trust the AOS go-gate hook (Codex enforces AOS rules through aos-gate.rules either way)', fix, true);
   }
-  if (existsSync(h('.codex')) && !gateOff) {
+  if (existsSync(h('.codex')) && !gateSkipped('codex')) {
     const rulesFile = h('.codex', 'rules', 'aos-gate.rules');
     let rulesText = '';
     try { rulesText = readFileSync(rulesFile, 'utf8'); } catch {}
@@ -1122,15 +1144,27 @@ function checkPlugins() {
     return pmDoctorRow(runCli('claude', ['plugin', 'list'], { timeout: 15000 }), PLUGIN_ID);
   })();
   if (pluginRow) add('plugins', 'Claude plugin via CLI', pluginRow.ok, pluginRow.detail, pluginRow.fix, true);
+  const installedPlugins = readJson(hc('plugins', 'installed_plugins.json'))?.plugins || {};
+  const control = 'bdb-aos-control@bdb-marketplace';
+  if (settings?.enabledPlugins?.[control] !== undefined || installedPlugins[control]) {
+    add('plugins', 'Retired control mod', false, `${control} is still registered (retired: it caused high CPU load)`, 'Run `aos update`: it uninstalls the control mod.', true);
+  }
   if (claudeBin) {
-    const MODS = ['fleet', 'sessions', 'alert', 'control'];
-    const enabled = MODS.filter((m) => settings?.enabledPlugins?.[`bdb-aos-${m}@bdb-marketplace`] === true);
-    const off = MODS.filter((m) => !enabled.includes(m));
+    const enabled = [], off = [], broken = [];
+    for (const m of ['fleet', 'sessions', 'alert']) {
+      const key = `bdb-aos-${m}@bdb-marketplace`;
+      const flag = settings?.enabledPlugins?.[key];
+      if (flag !== true) { off.push(`${m} (${flag === false ? 'disabled by the user' : 'not installed'})`); continue; }
+      enabled.push(m);
+      const e = (installedPlugins[key] || []).find((x) => x.scope === 'user') || installedPlugins[key]?.[0];
+      if (!e?.installPath || !existsSync(e.installPath)) broken.push({ m, why: `${m}: enabled but its files are missing` });
+      else if (updateCheck.isNewerVersion(e.version, pkg.version)) broken.push({ m, why: `${m}: ${e.version} is older than ${pkg.version}` });
+    }
     // runCli, not execFileSync: on Windows the claude.cmd shim cannot be spawned directly.
     const ver = /(\d+\.\d+\.\d+)/.exec(runCli(claudeBin, ['--version'], { timeout: 5000 }).stdout)?.[1] || null;
-    add('plugins', 'Claude Code mods', off.length === 0,
-      `enabled: ${enabled.join(', ') || 'none'}; not enabled: ${off.join(', ') || 'none'}; Claude Code in PATH is ${ver || 'of unknown version'}`,
-      `Mods need Claude Code >= 2.1.287 (the doctor checks the CLI in PATH). Run \`claude update\`, then \`aos package install ${off.join('|')}\`.`, true);
+    add('plugins', 'Claude Code mods', broken.length === 0,
+      [`enabled: ${enabled.join(', ') || 'none'}`, off.length ? `off: ${off.join(', ')}` : '', ...broken.map((x) => x.why), `Claude Code in PATH is ${ver || 'of unknown version'}`].filter(Boolean).join('; '),
+      `Run \`aos update\` (or \`aos package update ${broken.map((x) => x.m).join('|')}\`). Mods need Claude Code >= 2.1.287: \`claude update\`.`, true);
   }
   if (existsSync(h('.codex'))) {
     const dir = h('.codex', 'plugins', 'cache', 'bdb-aos', 'bdb-aos');

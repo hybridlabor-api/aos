@@ -105,7 +105,7 @@ test('update prints the Login Items hint when a com.bdb.* agent is installed but
         btmRun: (cmd, args) => { probed.push([cmd, ...args]); return { status: 1 }; },
     }));
     assert.strictEqual(code, 0);
-    assert.ok(probed.some(([c, a]) => c === 'launchctl' && a.includes('com.bdb.memB-webui')), 'launchctl print is the only command used');
+    assert.ok(probed.some(([c, ...a]) => c === 'launchctl' && a.join(' ').includes('com.bdb.memB-webui')), 'launchctl print is the only command used');
     assert.match(m.text(), /LaunchAgent com\.bdb\.memB-webui/);
     assert.match(m.text(), /System Settings > General > Login Items/);
 });

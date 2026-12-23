@@ -4,6 +4,7 @@
     "find-skill", "ask-tim", "aos-store", "aos-setup", "aos-update", "bdb-updater",
     "fabric", "plan-canvas", "agenttrail", "clear-context", "gogate", "advisor", "pb-code-video"
   ],
+  "defaultGroups": ["fabric", "playbooks"],
   "required": {
     "hooks": ["bdb-aos", "aos-a2a", "fabric-graph", "codebase-memory", "master-session"],
     "commands": [

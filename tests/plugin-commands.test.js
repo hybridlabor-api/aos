@@ -8,7 +8,7 @@ const { join } = require('node:path');
 const ROOT = join(__dirname, '..');
 const SCRIPT = join(ROOT, 'scripts', 'build-plugin-manifest.mjs');
 const EXPECTED = ['setup', 'init', 'doctor', 'store', 'mastersession', 'orchestrator', 'plan', 'brainstorm',
-  'startproject', 'graph', 'shipping', 'memb', 'playbooks', 'loop', 'hub'];
+  'startproject', 'graph', 'shipping', 'memb', 'playbooks', 'loop', 'hub', 'adhd'];
 const source = JSON.parse(readFileSync(join(ROOT, 'plugin-commands.json'), 'utf8'));
 
 const check = (file) => execFileSync('node', [SCRIPT, '--check'], {
@@ -41,6 +41,11 @@ test('both manifests list the generated command files', () => {
     assert.deepEqual(manifest.commands, EXPECTED.slice().sort().map((n) => `./commands/${n}.md`));
     for (const entry of manifest.commands) assert.ok(readFileSync(join(ROOT, entry), 'utf8').startsWith('---\n'));
   }
+});
+
+test('commands that duplicate a skill are hidden from the model', () => {
+  const hidden = EXPECTED.filter((n) => /^disable-model-invocation: true$/m.test(readFileSync(join(ROOT, 'plugins/bdb-aos/commands', `${n}.md`), 'utf8')));
+  assert.deepEqual(hidden.sort(), EXPECTED.filter((n) => !['doctor', 'hub', 'playbooks', 'startproject'].includes(n)).sort());
 });
 
 test('doctor never writes settings', () => {

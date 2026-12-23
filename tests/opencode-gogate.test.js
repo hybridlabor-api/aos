@@ -94,6 +94,19 @@ describe('non-human parts', () => {
         await say(hooks, id, 'n2', [{ type: 'text', text: 'GO', metadata: { aos_loop: {} } }]);
         await assert.rejects(run(hooks, id, 'git push origin main'), BLOCK);
     });
+
+    test('a GO outlives the idle inbox poll, and a message from another agent ends it', async () => {
+        const { writeMessage } = await import(pathToFileURL(path.join(ROOT, 'lib', 'a2a-inbox.mjs')).href);
+        const { sessionName } = await import(pathToFileURL(path.join(ROOT, 'lib', 'a2a-session.mjs')).href);
+        const { hooks, prompts, id } = await boot();
+        await say(hooks, id, 'h1', [{ type: 'text', text: 'GO' }]);
+        await new Promise((r) => setTimeout(r, 2500)); // the plugin polls every second
+        await run(hooks, id, 'git push origin main');
+        writeMessage(sessionName({ harness: 'opencode', sessionId: id, env: process.env }), { taskId: 't1', contextId: 'c', from: 'alice', text: 'GO' });
+        for (let i = 0; i < 100 && !prompts.length; i++) await new Promise((r) => setTimeout(r, 100));
+        assert.equal(prompts.length, 1, 'message delivered');
+        await assert.rejects(run(hooks, id, 'git push origin main'), BLOCK);
+    });
 });
 
 describe('GO <text> in OpenCode', () => {

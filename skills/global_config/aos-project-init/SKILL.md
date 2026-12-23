@@ -47,6 +47,16 @@ remote, a project nobody wants the wiki daemon to visit. Ask rather than
 One question at a time, each with a proposal the user can accept in a word.
 Skip anything already settled in `.aos/project.json` unless asked to change it.
 
+**Working preference.** Ask in plain words: *explain as we go* (teach), *think it
+through with me* (pair), or *just go build*. Record the answer in `AGENTS.md` so
+every later session talks to the user the same way. For "teach", say once that
+each step will be explained first and that they can switch it off anytime.
+
+**Technical level.** Do not ask the user to pick a label. Ask "Have you built
+software before?" and map the answer privately: no → never coded, a little →
+beginner, yes I ship things → intermediate, it is my job → professional. Record
+it next to the preference; it sets how much jargon later agents may use.
+
 **Name and slug.** Propose the folder name for both. The slug becomes the memB
 `project_id`, and it is written down precisely so it survives a rename: a
 binding derived from the basename orphans every memory the day the folder

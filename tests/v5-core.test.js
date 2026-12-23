@@ -165,6 +165,12 @@ test('update without a TTY (no ui.ask) asks nothing and stores nothing', { skip:
     assert.ok(!fs.existsSync(secretsPath(m.home)));
 });
 
+test('secrets: a dry run on a fresh machine stores neither a key nor a skip', async () => {
+    const home = mkHome();
+    for (const answer of ['', 'k1']) assert.deepStrictEqual(await secrets.need([PAT], { home, ask: async () => answer, dryRun: true }), { [PAT]: answer });
+    assert.ok(!fs.existsSync(secretsPath(home)));
+});
+
 test('blank PAT is remembered as skipped; reask asks again', async () => {
     const home = mkHome();
     let asked = 0;
@@ -494,7 +500,7 @@ test('A2: an installer that returns false makes Settings -> Install fail with âœ
         const host = { installOSRemoteGateway: async () => false, installOSAgentWorkspace: async () => false, installCreatorExtension: async () => false, installHardwarePcb: async () => false, installDevToolInstaller: async () => false, installDeja: async () => false, installTokenSaver: async () => false, maybeInstallCodenotch: async () => false };
         const p = pk.registry.find((x) => x.id === id);
         await assert.rejects(() => p.install({ host, home: m.home }), /reported a failure/, `${id} install`);
-        await assert.rejects(() => p.update({ host, home: m.home }), /reported a failure/, `${id} update`);
+        await assert.rejects(() => p.update({ host, home: m.home, dejaVersion: () => null }), /reported a failure/, `${id} update`);
     }
 });
 
@@ -748,7 +754,7 @@ test('R9: a throwing detect is shown in Status as "detect failed", not as not in
 test('R10: Update and Repair respect the Settings disabled list', async () => {
     const m = machine();
     fs.mkdirSync(path.join(m.home, '.aos'), { recursive: true });
-        fs.writeFileSync(path.join(m.home, '.aos', 'v5-settings.json'), JSON.stringify({ disabled: ['fleet', 'sessions', 'alert', 'control', 'fixable', 'gateway'] }));
+        fs.writeFileSync(path.join(m.home, '.aos', 'v5-settings.json'), JSON.stringify({ disabled: ['fleet', 'sessions', 'alert', 'fixable', 'gateway'] }));
     let repaired = 0;
     await withPackage({ id: 'fixable', name: 'Fixable', detect: () => ({ installed: true }), verify: () => ({ ok: false, detail: 'bad' }), repair: () => { repaired++; } }, async () => {
         await withPathAsync(fakeClaude(), async () => {
@@ -795,13 +801,13 @@ test('R13: token-saver detect honours CLAUDE_CONFIG_DIR', () => {
 });
 
 // ---- A1/A3: a fresh install adds the gateway, the hub service and the Claude Code mods ----
-const MOD_KEYS = { fleet: KEY, sessions: 'bdb-aos-sessions@bdb-marketplace', alert: 'bdb-aos-alert@bdb-marketplace', control: 'bdb-aos-control@bdb-marketplace' };
+const MOD_KEYS = { fleet: KEY, sessions: 'bdb-aos-sessions@bdb-marketplace', alert: 'bdb-aos-alert@bdb-marketplace' };
 const enabledOf = (home) => { try { return JSON.parse(fs.readFileSync(path.join(home, '.claude', 'settings.json'), 'utf8')).enabledPlugins || {}; } catch { return {}; } };
 // Swaps a real registry entry (same id) for a fake one and puts the real one back.
 const withFake = async (entry, fn) => { const real = pk.registry.find((e) => e.id === entry.id); pk.register(entry); try { return await fn(); } finally { pk.register(real); } };
 const fakeSvc = (id, name, calls, { ok = true } = {}) => ({ id, name, detect: () => ({ installed: false }), install: async () => { calls.push(id); return { ok: true }; }, verify: async () => ({ ok, detail: ok ? 'up' : 'down' }) });
 
-test('B3-A3: -y enables all four Claude Code mods; gateway and hub excluded are not touched', { skip: SKIP_WIN }, async () => {
+test('B3-A3: -y enables all three Claude Code mods; gateway and hub excluded are not touched', { skip: SKIP_WIN }, async () => {
     const m = machine();
     const failed = await withPathAsync(fakeClaude(), () => menu.installDefaults(m.host, m.opts(), new Set(['gateway', 'hub'])));
     assert.deepStrictEqual(failed, []);
@@ -813,11 +819,11 @@ test('B3-A3: -y enables all four Claude Code mods; gateway and hub excluded are 
 test('B3-A3: the interactive offer ticks all mods; an unticked one is saved as disabled and not enabled', { skip: SKIP_WIN }, async () => {
     const m = machine();
     const seen = [];
-    const ui = { multi: async (q, options, initial) => { seen.push(options.map((x) => x.value), initial); return ['fleet', 'alert', 'control']; } };
+    const ui = { multi: async (q, options, initial) => { seen.push(options.map((x) => x.value), initial); return ['fleet', 'alert']; } };
     await withPathAsync(fakeClaude(), () => menu.installDefaults(m.host, m.opts({ ui }), new Set(['gateway', 'hub'])));
-    assert.deepStrictEqual(seen, [['fleet', 'sessions', 'alert', 'control'], ['fleet', 'sessions', 'alert', 'control']]);
+    assert.deepStrictEqual(seen, [['fleet', 'sessions', 'alert'], ['fleet', 'sessions', 'alert']]);
     const on = enabledOf(m.home);
-    assert.deepStrictEqual([on[MOD_KEYS.fleet], on[MOD_KEYS.sessions], on[MOD_KEYS.alert], on[MOD_KEYS.control]], [true, undefined, true, true]);
+    assert.deepStrictEqual([on[MOD_KEYS.fleet], on[MOD_KEYS.sessions], on[MOD_KEYS.alert]], [true, undefined, true]);
     assert.ok(require('../lib/v5/profile').readSettings(m.home).disabled.includes('sessions'));
 });
 
@@ -831,7 +837,7 @@ test('B3-A3: without Claude Code nothing is offered or written; AOS_NO_FLEET and
     const prev = process.env.AOS_NO_FLEET;
     process.env.AOS_NO_FLEET = '1';
     try { await withPathAsync(fakeClaude(), () => menu.installDefaults(n.host, n.opts(), new Set(['gateway', 'hub', 'alert']))); } finally { if (prev === undefined) delete process.env.AOS_NO_FLEET; else process.env.AOS_NO_FLEET = prev; }
-    assert.deepStrictEqual(enabledOf(n.home), { [MOD_KEYS.sessions]: true, [MOD_KEYS.control]: true });
+    assert.deepStrictEqual(enabledOf(n.home), { [MOD_KEYS.sessions]: true });
 });
 
 test('B3-A1: a fresh install runs the gateway and hub steps; minimal and dry run do not', { skip: SKIP_WIN }, async () => {
@@ -854,7 +860,7 @@ test('B3-A1: a fresh install runs the gateway and hub steps; minimal and dry run
     const dry = machine();
     await withFake(fakeSvc('gateway', 'MCP gateway', none), () => menu.installDefaults(dry.host, dry.opts({ dryRun: true }), new Set()));
     assert.deepStrictEqual(none, []);
-    assert.match(dry.out.join(''), /DRY-RUN: would install gateway, hub, fleet, sessions, alert, control/);
+    assert.match(dry.out.join(''), /DRY-RUN: would install gateway, hub, fleet, sessions, alert\n/);
     assert.strictEqual(fs.existsSync(path.join(dry.home, '.aos', 'logs')), false);
 });
 
@@ -867,5 +873,17 @@ test('B3-A1: a gateway that does not answer fails only on darwin; elsewhere harn
     else {
         assert.deepStrictEqual(failed, []);
         assert.match(m.out.join(''), /harnesses left direct/);
+    }
+});
+
+test('the retired control mod is removed on a fresh install and on every update, also unattended', { skip: SKIP_WIN }, async () => {
+    const CONTROL = 'bdb-aos-control@bdb-marketplace';
+    const off = new Set(['gateway', 'hub', 'fleet', 'sessions', 'alert']);
+    for (const run of [(m) => menu.installDefaults(m.host, m.opts(), off), (m) => menu.update(m.host, m.opts({ npmView: current }))]) {
+        const m = machine();
+        putClaudeSettings(m.home, { enabledPlugins: { [CONTROL]: false } });
+        await withPathAsync(fakeClaude(), () => run(m));
+        assert.strictEqual(Object.hasOwn(enabledOf(m.home), CONTROL), false);
+        assert.match(m.out.join(''), /retired control mod uninstalled/);
     }
 });

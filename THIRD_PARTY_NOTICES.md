@@ -187,7 +187,7 @@ SOFTWARE.
 
 ## mikehasa/golive-skill
 
-- **Upstream:** <https://github.com/mikehasa/golive-skill> (commit `7a55f26adb35d54c8b248e6f95e60092bd9e0707`, v0.1.0-alpha.8)
+- **Upstream:** <https://github.com/mikehasa/golive-skill> (commit `1785d4d5988e3f34dc8cdbc5a3ccefd6ef3ff9cf`, v0.1.0-alpha.9)
 - **License:** MIT, Copyright (c) 2026 The golive authors. The bundled runtime includes yaml 2.9.1 (ISC, Copyright Eemeli Aro).
 
 Vendored as `skills/global_config/golive/` (SKILL.md, `references/`, `scripts/`, `release.json`, its own LICENSE and

@@ -66,30 +66,46 @@ test('Claude duplicate skills: a manifest-recorded loose copy of a plugin skill 
     assert.equal(run(setup(false))('Claude duplicate skills'), undefined);
 });
 
-function modsRow(settings, withClaude = true) {
+function modsRow(settings, { withClaude = true, installed = {}, row = 'Claude Code mods' } = {}) {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-docmods-'));
     try {
         if (settings) write(path.join(home, '.claude', 'settings.json'), JSON.stringify(settings));
+        const plugins = {};
+        for (const [m, version] of Object.entries(installed)) {
+            const installPath = path.join(home, '.claude', 'plugins', 'cache', m);
+            fs.mkdirSync(installPath, { recursive: true });
+            plugins[`bdb-aos-${m}@bdb-marketplace`] = [{ scope: 'user', version, installPath }];
+        }
+        write(path.join(home, '.claude', 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins }));
         const bin = path.join(home, 'bin');
         if (withClaude) { write(path.join(bin, 'claude'), '#!/bin/sh\necho "2.1.162 (Claude Code)"\n'); fs.chmodSync(path.join(bin, 'claude'), 0o755); }
         const env = { HOME: home, USERPROFILE: home, AOS_TEST_SANDBOX: 'container', PATH: `${bin}:/usr/bin:/bin` };
         const r = spawnSync(process.execPath, [DOCTOR, '--json'], { cwd: home, env, encoding: 'utf8' });
         assert.ok(r.stdout, `doctor crashed: ${r.stderr}`);
-        return JSON.parse(r.stdout).results.find((x) => x.name === 'Claude Code mods');
+        return JSON.parse(r.stdout).results.find((x) => x.name === row);
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 }
+const VERSION = require('../package.json').version;
+const enabledMods = (...ids) => ({ enabledPlugins: Object.fromEntries(ids.map((m) => [`bdb-aos-${m}@bdb-marketplace`, true])) });
 
-test('Claude Code mods row: warns with the fix when claude is installed and a mod is not enabled', () => {
-    const d = modsRow({ enabledPlugins: { 'bdb-aos-fleet@bdb-marketplace': true } });
-    assert.ok(!d.ok && d.warningOnly, JSON.stringify(d));
-    assert.match(d.detail, /enabled: fleet; not enabled: sessions, alert, control; Claude Code in PATH is 2\.1\.162/);
-    assert.match(d.fix, /claude update.*aos package install sessions\|alert\|control/);
+test('Claude Code mods row: off by choice or not installed is ok, absent without claude', () => {
+    const d = modsRow({ enabledPlugins: { 'bdb-aos-fleet@bdb-marketplace': true, 'bdb-aos-alert@bdb-marketplace': false } }, { installed: { fleet: VERSION } });
+    assert.ok(d.ok, JSON.stringify(d));
+    assert.match(d.detail, /enabled: fleet; off: sessions \(not installed\), alert \(disabled by the user\); Claude Code in PATH is 2\.1\.162/);
+    assert.equal(modsRow({}, { withClaude: false }), undefined);
 });
 
-test('Claude Code mods row: passes when all four are enabled, absent without claude', () => {
-    const all = Object.fromEntries(['fleet', 'sessions', 'alert', 'control'].map((m) => [`bdb-aos-${m}@bdb-marketplace`, true]));
-    assert.ok(modsRow({ enabledPlugins: all }).ok);
-    assert.equal(modsRow({}, false), undefined);
+test('Claude Code mods row: missing files or an old version warn with the fix command', () => {
+    const d = modsRow(enabledMods('fleet', 'sessions'), { installed: { fleet: '0.0.1' } });
+    assert.ok(!d.ok && d.warningOnly, JSON.stringify(d));
+    assert.match(d.detail, /fleet: 0\.0\.1 is older than .*sessions: enabled but its files are missing/);
+    assert.match(d.fix, /aos update.*aos package update fleet\|sessions/);
+});
+
+test('a leftover control mod entry warns and names aos update', () => {
+    const d = modsRow({ enabledPlugins: { 'bdb-aos-control@bdb-marketplace': false } }, { withClaude: false, row: 'Retired control mod' });
+    assert.ok(d && !d.ok && d.warningOnly, JSON.stringify(d));
+    assert.match(d.fix, /aos update/);
 });
 
 test('plugin check: opt-out is not a failure; Codex and agy are checked by their plugin dirs', () => {

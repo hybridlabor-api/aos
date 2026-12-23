@@ -15,7 +15,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const DEFAULT_PORT = 7799;
 const PORT_FILE = join(homedir(), '.aos', 'go-gate-port.json');
@@ -41,6 +41,31 @@ function normalizeCommand(cmd) {
 function matchesDenyPattern(command) {
   const norm = normalizeCommand(command);
   return DENY_PATTERNS.some((p) => p.test(norm));
+}
+
+// Cheap hint that a command may touch the gate itself; only then (or on a deny match) is go-gate.mjs loaded.
+const SELF_HINT = /gate|grant|\.aos/i;
+// Running go-grant records modes and grants; only the harness's prompt hook may do that.
+const GRANT_RUN = /(?:(?:^|[;&|({\n`])\s*|\b(?:node(?:js)?|bun)\s+(?:-\S+\s+)*)['"]?[^\s;&|'"]*go-grant(?:\.mjs)?(?![\w.-])(?!['"]?\s+--status)/i;
+
+// go-gate.mjs owns modes, profile and store rules. Codex and agy hook dirs do not carry it, hence the other places.
+// Absent or unloadable: the gate counts as on.
+async function loadGate() {
+  for (const url of [new URL('./go-gate.mjs', import.meta.url), ...['.claude/hooks', '.aos/bin'].map((d) => pathToFileURL(join(homedir(), d, 'go-gate.mjs')))]) {
+    try { return await import(url.href); } catch { /* next */ }
+  }
+  return null;
+}
+
+// null = nothing to guard (allow); { deny } = never; { off } = the gate is off for this call; {} = ask the daemon.
+async function judge(command, ctx) {
+  const guarded = matchesDenyPattern(command);
+  if (!guarded && !SELF_HINT.test(command.replace(/["'\\]/g, ''))) return null;
+  const gate = await loadGate();
+  const store = gate?.gateStoreReason?.(command) ?? (GRANT_RUN.test(command) ? 'go-grant records gate modes and grants; only the human\'s typed prompt may do that' : null);
+  if (store) return { deny: store };
+  if (!guarded && !gate?.neverGrantable?.(command)) return null;
+  return gate?.gateOff?.({ command, ...ctx }) ? { off: true } : {};
 }
 
 // Codex code mode: ported verbatim (minimal) from legacy go-gate.mjs codexExecCommands.
@@ -263,7 +288,7 @@ async function ensureDaemonRunning() {
 
   console.error('[go-gate-hook] Starting daemon...');
   try {
-    daemonProcess = spawn(process.execPath || 'node', [daemonPath], {
+    daemonProcess = spawn(process.execPath || 'node', [daemonPath, '--on-demand'], {
       detached: true,
       stdio: 'ignore',
       windowsHide: true,
@@ -389,12 +414,21 @@ async function runHook(input) {
     return allow();
   }
 
-  // Fast local pre-filter: no deny pattern, no daemon, no failure mode.
-  if (!matchesDenyPattern(command)) {
+  // Fast local pre-filter: nothing guarded, no daemon, no failure mode. Off is read from disk, before the daemon.
+  const ctx = {
+    sessionId: input?.session_id,
+    conversationId: isAgy ? input?.conversationId : undefined,
+    transcriptPath: input?.transcript_path || input?.transcriptPath,
+  };
+  const verdict = await judge(command, ctx);
+  if (!verdict || verdict.off) {
     return allow();
   }
+  if (verdict.deny) {
+    return deny(verdict.deny, command);
+  }
 
-  // Only deny-matching commands need the daemon; fail closed without it.
+  // Only guarded commands need the daemon; fail closed without it.
   if (!(await ensureDaemonRunning())) {
     return deny('gate daemon unreachable (tried the persisted port and a fresh start) — failing closed for a guarded command', command);
   }
@@ -406,7 +440,7 @@ async function runHook(input) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         command,
-        transcriptPath: input?.transcript_path || input?.transcriptPath,
+        ...ctx,
         cwd: process.cwd(),
       }),
       signal: AbortSignal.timeout(3000),
@@ -426,8 +460,12 @@ async function runHook(input) {
 // ──────────────────────────────────────────────────────────────
 // MODS COMPATIBILITY — Legacy API Support
 // ──────────────────────────────────────────────────────────────
-async function modsCheck(command, transcriptPath) {
-  if (!matchesDenyPattern(command || '')) {
+async function modsCheck(command, transcriptPath, sessionId) {
+  const verdict = await judge(command || '', { transcriptPath, sessionId });
+  if (verdict?.deny) {
+    return { blocked: true, reason: verdict.deny, patterns: DENY_PATTERNS.map(p => p.source), mode: 'simple', grants: [], tokens: [] };
+  }
+  if (!verdict || verdict.off) {
     return { blocked: false, reason: '', patterns: DENY_PATTERNS.map(p => p.source), mode: 'simple', grants: [], tokens: [] };
   }
   if (!(await ensureDaemonRunning())) {
@@ -437,7 +475,7 @@ async function modsCheck(command, transcriptPath) {
     const res = await fetch(`${daemonUrl()}/mods/check`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ command, transcriptPath }),
+      body: JSON.stringify({ command, transcriptPath, sessionId }),
       signal: AbortSignal.timeout(3000),
     });
     return await res.json();

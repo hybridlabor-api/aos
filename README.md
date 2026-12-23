@@ -13,7 +13,7 @@
 [![CI](https://github.com/hybridlabor-api/aos/actions/workflows/ci.yml/badge.svg)](https://github.com/hybridlabor-api/aos/actions)
 [![license](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D20-blue.svg)](package.json)
-[![skills](https://img.shields.io/badge/skills-262%20shipped-brightgreen.svg)](#skills)
+[![skills](https://img.shields.io/badge/skills-281%20shipped-brightgreen.svg)](#skills)
 [![MCPs](https://img.shields.io/badge/local%20MCPs-21-brightgreen.svg)](#mcp-servers)
 [![harnesses](https://img.shields.io/badge/harnesses-9%20supported-blueviolet.svg)](#supported-harnesses)
 [![SkillSpector](https://github.com/hybridlabor-api/aos/actions/workflows/skillspector.yml/badge.svg)](https://github.com/hybridlabor-api/aos/actions/workflows/skillspector.yml)
@@ -64,7 +64,7 @@ npx -y @hybridlabor-api/aos@latest
 <sub>Skills use the open <a href="https://agentskills.io">Agent Skills</a> format (<code>SKILL.md</code>). AOS installs them for <b>Claude Code, Google Antigravity, Codex CLI, OpenCode, Cursor, Windsurf, Roo Code / Cline, Aider and the AOS CLI</b>, so all of them behave the same way.</sub>
 
 <p align="center">
-  <img src="docs/assets/readme/architecture-hero.svg" alt="How AOS fits together: nine harnesses feed one kernel of 262 skills, 48 subagents, gate hooks and 21 MCP servers, which drives three pipelines, session-to-session messaging and local tools, with the GO gate in front of every release command" width="100%">
+  <img src="docs/assets/readme/architecture-hero.svg" alt="How AOS fits together: nine harnesses feed one kernel of 281 skills, 48 subagents, gate hooks and 21 MCP servers, which drives three pipelines, session-to-session messaging and local tools, with the GO gate in front of every release command" width="100%">
 </p>
 
 </div>
@@ -106,7 +106,7 @@ AOS knows 15 harness config targets (nine harnesses in the table below). It is o
 
 | | Harness default | With AOS |
 |---|---|---|
-| **Skills** | Each harness has its own skill folder and its own copies. | <!-- count:skills -->262<!-- /count --> skills in eight categories, written as `<name>/SKILL.md` into every harness you have. One source tree. |
+| **Skills** | Each harness has its own skill folder and its own copies. | <!-- count:skills -->281<!-- /count --> skills in eight categories, written as `<name>/SKILL.md` into every harness you have. One source tree. |
 | **Subagents** | Agent files written by hand, per harness, in that harness's format. | <!-- count:agents -->46<!-- /count --> subagents compiled into each harness's native agent format (Claude Code, Antigravity, Codex, OpenCode only; others use rules in AGENTS.md). |
 | **Release safety** | A rule in a prompt that the agent is asked to respect. | A `PreToolUse` hook (Claude Code, Antigravity, Codex, OpenCode) or rules in AGENTS.md (others) that blocks `git push`, `npm publish`, `npm version` and recursive `rm` until your own message is the literal word **GO**. |
 | **Multi-agent builds** | Agents that call agents, with the routing inside their prompts. | A dispatcher graph: nodes never invoke each other, state is durable, a repair loop has a no-progress guard, escalation goes to you. |
@@ -119,7 +119,7 @@ AOS knows 15 harness config targets (nine harnesses in the table below). It is o
 
 <table>
 <tr>
-<td width="33%" valign="top">🎯 <b>Skills</b><br/>262 shipped skills in eight categories, discoverable by every harness as <code>&lt;name&gt;/SKILL.md</code>.<br/>→ <a href="#skills-at-a-glance">Skills at a glance</a></td>
+<td width="33%" valign="top">🎯 <b>Skills</b><br/>281 shipped skills in eight categories, discoverable by every harness as <code>&lt;name&gt;/SKILL.md</code>.<br/>→ <a href="#skills-at-a-glance">Skills at a glance</a></td>
 <td width="33%" valign="top">👥 <b>Subagents</b><br/>48 subagents: Architect, TechLead, Reviewer, Godmodes and specialist reviewers.<br/>→ <a href="#the-dispatcher-graph">The dispatcher graph</a></td>
 <td width="33%" valign="top">🔌 <b>MCP servers</b><br/>21 servers for creative software, OS control, memory and cross-harness delegation.<br/>→ <a href="#mcp-servers">MCP servers</a></td>
 </tr>
@@ -275,7 +275,7 @@ Full catalogs (every skill, subagent, playbook and MCP server) are in the collap
 | **Self-improvement** | The AOS² loop (see “What AOS² means” above). Capture, status, enable and disable only. Evolve stays off until enabled. |
 | **Skill store** | A few router skills find the rest in the store. The session installs only what the task needs. See [Skill store](#skill-store). |
 | **MCP gateway** | Creator and show-control servers sit behind one entry with lazy loading. See [Creator and event tools](#creator-and-event-tools-behind-the-gateway). |
-| **go-gate** | Modes `hard`, `soft`, `off`, time-limited grants and `GO #<pr>`. See [Modes, grants and GO](#modes-grants-and-go). |
+| **go-gate** | Optional: the installer asks and starts at off. Turn it on for every harness or single ones, now or later: `aos`, Settings, Go-gate. Modes `hard`, `soft`, `off`, time-limited grants and `GO #<pr>`. See [Modes, grants and GO](#modes-grants-and-go). |
 | **Coordination** | Five patterns, each mapped to an AOS mode. See [Five ways to coordinate](#five-ways-to-coordinate). |
 | **Since 5.4.0** | `fabric-swarm` and `fabric-loop`. One hook process per Claude event instead of one per hook. Factory runs with the go-gate off and only hard blocks left; `aos-factory --unattended` runs it in a container. The `aos-fabric` CLI (`start`, `next`, `report`, `status`, `cancel`, `drive`) runs a fabric pipeline in any harness. `aos-gateway status` names the root cause of a server that never connected. The hub has a Router tab. `aos update` asks the update mode once. `aos-uninstall` lists everything it keeps. |
 | **Since 5.4.6** | The go-gate accepts prompts you type in the Claude Desktop code tab, so `gogate off` and `gogate soft` take effect there on macOS and Windows. Uninstall removes AOS plugin state, empty hook files and migration backups on Windows. `aos-map` finds endpoints and paths in a project, `aos project init` writes the project structure from one module, and `aos-evolve` gets `probe`. |
@@ -905,7 +905,7 @@ An unknown provider, or one unavailable on this platform, fails with the reason 
 
 ## Skill store
 
-The session starts with a small set of skills. Router skills know the rest. A router (`find-skill`, `ask-tim`) searches the store, which holds 300 store skills and 53 store subagents across the AOS, ECC and Scenario sources. This is the store count; the kernel ships 262 skills and 48 subagents. The session installs only what the task needs, then uses it at once.
+The session starts with a small set of skills. Router skills know the rest. A router (`find-skill`, `ask-tim`) searches the store, which holds 300 store skills and 53 store subagents across the AOS, ECC and Scenario sources. This is the store count; the kernel ships 281 skills and 48 subagents. The session installs only what the task needs, then uses it at once.
 
 - `aos store search <query>` (every word must match name, description or category)
 - `aos store install <name> [--project]`
@@ -1037,7 +1037,7 @@ The Claude marketplace `bdb-marketplace` offers four plugins: `bdb-aos` (skills 
 npx skills add hybridlabor-api/aos
 ```
 
-This discovers all <!-- count:skills -->262<!-- /count --> shipped skills and installs them into the universal `~/.agents/skills` directory (used by all harnesses and the AOS CLI).
+This discovers all <!-- count:skills -->281<!-- /count --> shipped skills and installs them into the universal `~/.agents/skills` directory (used by all harnesses and the AOS CLI).
 
 ---
 
@@ -1089,7 +1089,7 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 
 ### Skills by category
 
-**Categories.** <!-- count:skills -->262<!-- /count --> shipped skills, discoverable by every harness (the full generated catalog is in the next section). Eight categories, enforced by `npm run validate`:
+**Categories.** <!-- count:skills -->281<!-- /count --> shipped skills, discoverable by every harness (the full generated catalog is in the next section). Eight categories, enforced by `npm run validate`:
 
 - **bdb-core**: Core AOS infrastructure, pipelines, tools, and utilities: `fabric`, `fabric-graph`, `fabric-multigraph`, `fabric-teamwork`, `fabric-swarm`, `fabric-loop`, `agenttrail`, `plan-canvas`, `aos-a2a`, `aos-gateway`, `aos-store`, `master-session`, `codebase-memory`, and more.
 - **design-ui-ux**: Frontend, UI design, accessibility, tokens, motion, anti-slop: `senior-frontend`, `ui-ux-pro-max`, `tailwind-patterns`, `shadcn`, `wcag-audit-patterns`, and more.
@@ -1172,7 +1172,7 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 </details>
 
 <details>
-<summary><b>Skills (234)</b></summary>
+<summary><b>Skills (243)</b></summary>
 
 <details>
 <summary><b>library (85)</b></summary>
@@ -1268,10 +1268,11 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 </details>
 
 <details>
-<summary><b>engineering-method (56)</b></summary>
+<summary><b>engineering-method (60)</b></summary>
 
 | Skill | What it does |
 |---|---|
+| `adversarial-app-audit` | Adversarial audit of a web app: load, performance, server limits and abuse resistance, ranked owner report. |
 | `agent-tool-builder` | Tools are how AI agents interact with the world: schema to error handling. |
 | `agentic-harness-patterns` | Harness patterns for coding agents: memory, permissions, context engineering, delegation, skills, hooks, bootstrap. |
 | `archify` | Validated architecture, workflow, sequence, data-flow, and state diagrams as explorable standalone HTML with inline SVG. |
@@ -1282,8 +1283,10 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 | `ci-pipeline` | Set up a complete CI/CD pipeline for a project. |
 | `clean-code` | The principles of "Clean Code". |
 | `concise-planning` | Generate a clear, actionable, atomic checklist for a coding task. |
+| `debloat` | Shrink a repository to its core behavior with test-proven equivalence, using NVlabs/nanolize as the engine for token and cost reduction. |
 | `diagnosing-bugs` | Diagnosis loop for hard bugs and performance regressions. |
 | `dispatching-parallel-agents` | Use when facing 2+ independent tasks that can be worked on without shared state. |
+| `docs-vs-repo` | Read-only audit of documentation claims against git reality: default-branch HEAD, unmerged branches, stale plan or status rows, punch list. |
 | `domain-modeling` | Build and sharpen a project's domain model. |
 | `executing-plans` | Execute a written implementation plan in a separate session with review checkpoints. |
 | `factory` | Configure an autonomous software delivery factory. |
@@ -1303,6 +1306,7 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 | `grill-me` | A relentless interview to sharpen a plan or design. |
 | `grill-with-docs` | Like grill-me, and builds the project's domain model (glossary and ADRs) as it goes. |
 | `grilling` | Grill the user relentlessly about a plan, decision, or idea. |
+| `improve` | Audit a codebase with your strongest model and write self-contained implementation plans for cheaper agents to execute. |
 | `makefile-pro` | Generate, scaffold, validate and lint Makefiles and .mk files: .PHONY targets, build automation, common mistakes. |
 | `planning-with-files` | Use persistent markdown files as working memory on disk. |
 | `pr-recap` | Visual recap page for a PR or git range: changed-files tree, per-file notes, Verified vs Not verified table, risks. |
@@ -1332,7 +1336,7 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 </details>
 
 <details>
-<summary><b>bdb-core (52)</b></summary>
+<summary><b>bdb-core (54)</b></summary>
 
 | Skill | What it does |
 |---|---|
@@ -1341,6 +1345,7 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 | `agent-memory-mcp` | Hybrid memory system: persistent, searchable knowledge management for AI agents. |
 | `agent-pipeline` | Reference for the seven-node dispatcher graph that /fabric-graph runs. |
 | `agenttrail` | Live map of a multi-agent build in the browser: which plan component, which agent or harness, what is done, what is stuck. |
+| `ahoy` | Recap the visible session at handoff points (done / decided / open / next) and clear open decisions one at a time with a recommended default. |
 | `ao-orchestrator` | Multi-project orchestrator across repositories using the Agent Orchestrator (AO) daemon. |
 | `aos-a2a` | List, send to and reply to live harness peers (Claude Code, OpenCode, Codex, agy) over A2A on localhost. |
 | `aos-gateway` | Use the local MCP gateway and the per-app MCP picks. |
@@ -1350,6 +1355,7 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 | `aos-update` | Update the installed AOS: check for a new version, preview, run the update and verify. |
 | `ask-tim` | Ask which skill or flow fits your situation. |
 | `bdb-aos` | Entry point for the BDB Agent OS suite installed as a Claude Code plugin. |
+| `bdb-aos-a2a-on-demand` | On-demand A2A listener control for Claude Code. |
 | `bdb-deploy` | Build and deploy a project to a real server via rsync over SSH. |
 | `bdb-memb-mcp` | Model Context Protocol interface to the memB persistent agent memory layer. |
 | `bdb-updater` | Alias of `aos-update`. |
@@ -1392,7 +1398,36 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 </details>
 
 <details>
-<summary><b>design-ui-ux (19)</b></summary>
+<summary><b>media-eventtech (21)</b></summary>
+
+| Skill | What it does |
+|---|---|
+| `bdb-adobe-suite-mcp` | Automate Photoshop, Illustrator, Premiere Pro, and After Effects via ExtendScript and UXP bridges. |
+| `bdb-after-effects-mcp` | Compositions, layers, masks, keyframe animations, and ExtendScript in After Effects. |
+| `bdb-blender-mcp` | Build 3D assets, apply materials, inspect scenes, and script bpy in Blender. |
+| `bdb-davinci-mcp` | DaVinci Resolve timeline editing, media analysis, color grading, Fusion and Fairlight scripting. |
+| `bdb-eventagency-skill` | Event agency operations: client intake, scoping, vendors, crew, production planning, pre-show logistics, wrap. |
+| `bdb-grandma3-mcp` | Patch fixtures, execute console commands, and trigger macros on grandMA3. |
+| `bdb-resolume-mcp` | Trigger clips, clear layers, adjust speeds, and query composition status in Resolume Arena. |
+| `bdb-rhino-mcp` | Create and manipulate 3D models and run Grasshopper graphs in Rhino. |
+| `bdb-touchdesigner-mcp` | TOP/CHOP chains, operator scripting, parameter inspection, and node-network debugging in TouchDesigner. |
+| `bdb-unreal-mcp` | Control UE5 through a native C++ Automation Bridge plugin. |
+| `bdb-vectorworks-mcp` | Search and retrieve Vectorworks Python and VectorScript API documentation. |
+| `bdbmediastorm` | Brainstorm live event technology, show control, and real-time media systems. |
+| `bidibox-render` | Run AOS video jobs — TTS, rendering and media transforms — on Bidibox serverless GPU/CPU via MCP 2.0 (REST fallback) instead of Modal or RunPod. |
+| `brag` | Turn the current project website into a short, shareable launch video. |
+| `godmode-3d-creation` | 3D meshes, text-to-CAD, and scene reconstruction via TRELLIS, TripoSR, or Text-to-CAD engines. |
+| `godmode-eventtech` | Real-time performance and multimedia operator work: signal flows, OSC/DMX, MCP orchestration, hardware limits. |
+| `godmode-media-creation` | Assemble video timelines, sync beats, and create media via OpenMontage, Palmier Pro, or TouchDesigner. |
+| `mcp-manage` | Check capabilities and guide use of specialized MCP servers like Unreal, Rhino, DaVinci, or TouchDesigner. |
+| `spline-3d-integration` | Interactive 3D scenes from Spline.design in web projects. |
+| `threejs-skills` | Create 3D scenes, interactive experiences, and visual effects using Three.js. |
+| `video-to-skill` | Turn a tutorial or demo video into an installable AOS skill by reading its frames, transcript and on-screen text. |
+
+</details>
+
+<details>
+<summary><b>design-ui-ux (20)</b></summary>
 
 | Skill | What it does |
 |---|---|
@@ -1410,38 +1445,12 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 | `godmode-ui-ux` | Lead Frontend Designer and UI Engineer. |
 | `live-preview-canvas` | Local HTML mock with a built-in feedback layer for visual comments. |
 | `scroll-beat-kit` | Build scroll-driven pinned stories with four beats for scroll story, pinned scroll sections, beat or scroll-driven product story. |
+| `seed` | Entry router for token-driven UI work with StyleSeed as token provider. |
 | `senior-frontend` | React components, Next.js performance, accessibility, frontend code quality. |
 | `shadcn` | Add, customize, and troubleshoot shadcn/ui components. |
 | `tailwind-patterns` | Tailwind CSS v4, CSS-first configuration, container queries, design token architecture. |
 | `ui-ux-pro-max` | Comprehensive design guide for web and mobile applications. |
 | `ux-persuasion-engineer` | Behavioral UX: choice architecture, friction audits, commitment design, without coercion. |
-
-</details>
-
-<details>
-<summary><b>media-eventtech (19)</b></summary>
-
-| Skill | What it does |
-|---|---|
-| `bdb-adobe-suite-mcp` | Automate Photoshop, Illustrator, Premiere Pro, and After Effects via ExtendScript and UXP bridges. |
-| `bdb-after-effects-mcp` | Compositions, layers, masks, keyframe animations, and ExtendScript in After Effects. |
-| `bdb-blender-mcp` | Build 3D assets, apply materials, inspect scenes, and script bpy in Blender. |
-| `bdb-davinci-mcp` | DaVinci Resolve timeline editing, media analysis, color grading, Fusion and Fairlight scripting. |
-| `bdb-eventagency-skill` | Event agency operations: client intake, scoping, vendors, crew, production planning, pre-show logistics, wrap. |
-| `bdb-grandma3-mcp` | Patch fixtures, execute console commands, and trigger macros on grandMA3. |
-| `bdb-resolume-mcp` | Trigger clips, clear layers, adjust speeds, and query composition status in Resolume Arena. |
-| `bdb-rhino-mcp` | Create and manipulate 3D models and run Grasshopper graphs in Rhino. |
-| `bdb-touchdesigner-mcp` | TOP/CHOP chains, operator scripting, parameter inspection, and node-network debugging in TouchDesigner. |
-| `bdb-unreal-mcp` | Control UE5 through a native C++ Automation Bridge plugin. |
-| `bdb-vectorworks-mcp` | Search and retrieve Vectorworks Python and VectorScript API documentation. |
-| `bdbmediastorm` | Brainstorm live event technology, show control, and real-time media systems. |
-| `brag` | Turn the current project website into a short, shareable launch video. |
-| `godmode-3d-creation` | 3D meshes, text-to-CAD, and scene reconstruction via TRELLIS, TripoSR, or Text-to-CAD engines. |
-| `godmode-eventtech` | Real-time performance and multimedia operator work: signal flows, OSC/DMX, MCP orchestration, hardware limits. |
-| `godmode-media-creation` | Assemble video timelines, sync beats, and create media via OpenMontage, Palmier Pro, or TouchDesigner. |
-| `mcp-manage` | Check capabilities and guide use of specialized MCP servers like Unreal, Rhino, DaVinci, or TouchDesigner. |
-| `spline-3d-integration` | Interactive 3D scenes from Spline.design in web projects. |
-| `threejs-skills` | Create 3D scenes, interactive experiences, and visual effects using Three.js. |
 
 </details>
 
@@ -1577,10 +1586,11 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 </details>
 
 <details>
-<summary><b>Slash commands (15)</b></summary>
+<summary><b>Slash commands (16)</b></summary>
 
 | Command | What it does |
 |---|---|
+| `/adhd` | Short, direct answers: the result first, one next step, at most 5 bullets. |
 | `/brainstorm` | Brainstorm a topic with the matching skill: bdbrainstorm, bdbmediastorm, grill-me. |
 | `/doctor` | Check the machine and project, and print suggested permissions.allow entries without writing settings. |
 | `/graph` | Run the fabric-graph pipeline. |
@@ -1606,7 +1616,7 @@ Installed as optional modules by the installer; `aos doctor` verifies them and t
 
 ## Skills
 
-<!-- count:skills -->262<!-- /count --> skills, curated from open-source and proprietary collections, covering the full software development and creative pipeline. Every skill is a directory with a `SKILL.md` frontmatter declaring `name`, `description`, and one `category`: `bdb-core`, `design-ui-ux`, `engineering-method`, `engineering-hardware`, `media-eventtech`, `library`, `saas-ops`, `business-ops`.
+<!-- count:skills -->281<!-- /count --> skills, curated from open-source and proprietary collections, covering the full software development and creative pipeline. Every skill is a directory with a `SKILL.md` frontmatter declaring `name`, `description`, and one `category`: `bdb-core`, `design-ui-ux`, `engineering-method`, `engineering-hardware`, `media-eventtech`, `library`, `saas-ops`, `business-ops`.
 
 **Persona layer.** The **Godmode** skills are specialized personas that directly map to the build and ship nodes of the dispatcher graph.
 
