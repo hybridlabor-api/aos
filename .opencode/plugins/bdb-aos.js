@@ -365,9 +365,9 @@ export default async function bdbAosPlugin(input) {
             try { renameSync(claim, `${m.file}${e?.timedOut ? '.timeout' : '.failed'}`); } catch {}
           }
         }
-        sess(sessionID).prompt = '';
+        // Only a real peer message drops the cached GO; doing it on every tick lost a GO within a second.
         const a2aName = sess(sessionID).a2aName;
-        if (a2aName) { try { await deliverA2a(input.client, sessionID, a2aName, directory); } catch {} }
+        if (a2aName) { try { await deliverA2a(input.client, sessionID, a2aName, directory, () => { sess(sessionID).prompt = ''; }); } catch {} }
       }
     } catch {} finally { polling = false; }
   // ponytail: 1 s poll; fs.watch if latency matters. A wake turn is awaited, so it delays later messages until it ends.
