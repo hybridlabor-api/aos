@@ -215,3 +215,15 @@ test('new agents are not pipeline nodes: .agents/nodes.json is unchanged by them
         assert.ok(parsedByName.has(slug), `existing registry parity for ${slug}`);
     }
 });
+
+test('OpenCode agents keep the rules that have no field of their own', () => {
+    const [agent] = parseAgentsMd('x\n## Demo\n- **Role**: Does things.\n- Rule line stays.\n- **Primary Skills**:\n  - `one`\n- **Output Artifacts**: a file\n', []);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-oc-rules-'));
+    try {
+        compileOpenCodeAgents([agent], dir, null);
+        const text = fs.readFileSync(path.join(dir, 'demo.md'), 'utf8');
+        assert.match(text, /^- Rule line stays\.$/m);
+        assert.strictEqual(text.match(/Does things\./g).length, 2, 'role: description and body only');
+        assert.ok(!text.includes('  - `one`') && !text.includes('**Primary Skills**'), 'labelled lists are not repeated');
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

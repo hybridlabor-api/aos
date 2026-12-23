@@ -6116,8 +6116,11 @@ function compileOpenCodeAgents(agents, targetDir, pipelineConfig = null) {
         const slug = a.name.toLowerCase().replace(/_/g, '-');
         const resolved = resolveAgentConfig(slug, 'opencode', pipelineConfig);
         const model = resolved.model;
+        // Everything in the source block that has no field of its own (rules, lookup order); the labelled lists follow below.
+        const rules = a.systemPrompt.replace(/^.*\n?/, '').replace(/^- \*\*(?:Role|Primary Skills|MCP Servers|Output Artifacts?)\*\*:.*\n?(?:[ \t]+-.*\n?)*/gm, '').trim();
         const body = [
             a.role,
+            rules || null,
             a.skills.length ? `**Primary skills:** ${a.skills.join(', ')}` : null,
             a.mcpServers.length ? `**MCP servers used:** ${a.mcpServers.join(', ')}` : null,
             a.output ? `**Output artifact(s):** ${a.output}` : null,
