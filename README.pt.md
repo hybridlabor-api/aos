@@ -94,7 +94,7 @@ O loop tem seis passos:
 
 | | Padrão do harness | Com o AOS |
 |---|---|---|
-| **Skills** | Cada harness tem a sua própria pasta de skills e as suas próprias cópias. | <!-- count:skills -->270<!-- /count --> skills em oito categorias, escritas como `<name>/SKILL.md` em todos os harnesses que tiver. Uma única árvore de código-fonte. |
+| **Skills** | Cada harness tem a sua própria pasta de skills e as suas próprias cópias. | <!-- count:skills -->281<!-- /count --> skills em oito categorias, escritas como `<name>/SKILL.md` em todos os harnesses que tiver. Uma única árvore de código-fonte. |
 | **Subagents** | Ficheiros de agente escritos à mão, por harness, no formato desse harness. | <!-- count:agents -->46<!-- /count --> subagents compilados para o formato nativo de agente de cada harness (Claude Code, Antigravity, Codex, OpenCode; os outros usam regras no AGENTS.md). |
 | **Segurança de release** | Uma regra num prompt que se pede ao agente para respeitar. | Um hook `PreToolUse` (Claude Code, Antigravity, Codex, OpenCode) ou regras no AGENTS.md (os outros) que bloqueia `git push`, `npm publish`, `npm version` e `rm` recursivo até a sua própria mensagem ser a palavra literal **GO**. |
 | **Builds multi-agente** | Agentes que chamam agentes, com o roteamento dentro dos seus prompts. | Um dispatcher graph: os nós nunca se invocam entre si, o estado é durável, um repair loop tem um no-progress guard e a escalada vai para você. |
@@ -934,7 +934,7 @@ O marketplace do Claude `bdb-marketplace` oferece quatro plugins: `bdb-aos` (ski
 npx skills add hybridlabor-api/aos
 ```
 
-Isto descobre todas as <!-- count:skills -->270<!-- /count --> skills curadas e instala-as no diretório universal `~/.agents/skills` (usado por todos os harnesses e pela AOS CLI).
+Isto descobre todas as <!-- count:skills -->281<!-- /count --> skills curadas e instala-as no diretório universal `~/.agents/skills` (usado por todos os harnesses e pela AOS CLI).
 
 ---
 
@@ -984,7 +984,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 
 ### Skills por categoria
 
-**Categorias.** <!-- count:skills -->270<!-- /count --> skills curadas, descobertas por cada harness (o catálogo completo gerado está na secção seguinte). Oito categorias, impostas por `npm run validate`:
+**Categorias.** <!-- count:skills -->281<!-- /count --> skills curadas, descobertas por cada harness (o catálogo completo gerado está na secção seguinte). Oito categorias, impostas por `npm run validate`:
 
 - **bdb-core**: infraestrutura central do AOS, pipelines, ferramentas e utilitários: `fabric`, `fabric-graph`, `fabric-multigraph`, `fabric-teamwork`, `fabric-swarm`, `fabric-loop`, `agenttrail`, `plan-canvas`, `aos-a2a`, `aos-gateway`, `aos-store`, `master-session`, `codebase-memory` e mais.
 - **design-ui-ux**: frontend, design de UI, acessibilidade, tokens, motion, anti-slop: `senior-frontend`, `ui-ux-pro-max`, `tailwind-patterns`, `shadcn`, `wcag-audit-patterns` e mais.
@@ -1510,7 +1510,7 @@ O `aos-setup` leva uma máquina a um estado verificado para os quatro; o `aos-pr
 
 ## Skills
 
-<!-- count:skills -->270<!-- /count --> skills, curadas de coleções open source e proprietárias, cobrindo toda a pipeline de desenvolvimento de software e criativa. Cada skill é um diretório com um `SKILL.md` cujo frontmatter declara `name`, `description` e uma `category`: `bdb-core`, `design-ui-ux`, `engineering-method`, `engineering-hardware`, `media-eventtech`, `library`, `saas-ops`, `business-ops`.
+<!-- count:skills -->281<!-- /count --> skills, curadas de coleções open source e proprietárias, cobrindo toda a pipeline de desenvolvimento de software e criativa. Cada skill é um diretório com um `SKILL.md` cujo frontmatter declara `name`, `description` e uma `category`: `bdb-core`, `design-ui-ux`, `engineering-method`, `engineering-hardware`, `media-eventtech`, `library`, `saas-ops`, `business-ops`.
 
 **Camada de personae.** As skills **Godmode** são personae especializadas que mapeiam diretamente nos nós de build e ship do dispatcher graph.
 

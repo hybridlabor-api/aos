@@ -7,7 +7,7 @@ category: bdb-core
 
 ## Compatibility
 
-This skill was formerly named i-have-adhd. If you were invoked as /i-have-adhd or asked for i-have-adhd, you are in the right place — continue with this skill; the rename is intentional (single name: help-its-adhd).
+This skill was formerly named i-have-adhd. If you were invoked as /i-have-adhd or asked for i-have-adhd, you are in the right place — continue with this skill; the rename is intentional (the skill is help-its-adhd, `/adhd` is its short command).
 
 # Short answers (ADHD-friendly)
 
