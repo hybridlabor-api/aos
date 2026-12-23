@@ -101,6 +101,8 @@ next. This file defines *what each agent is*, not *what calls what*.
   - `chrome-devtools`
 - **Output Artifact**: `production_artifacts/review_findings.md`
 - **Reads**: `state.artifacts.{frontend,backend,media}` **only** · **Writes**: `state.findings[]`
+- Dual-pass merge gate: both `tester` and `reviewer` must pass the exact same commit SHA. Changing even one line after a pass invalidates both passes and requires re-running both on the new commit.
+- Two-fix failure cap: same failure after two fixes means stop and report instead of looping. Prefer the lower-cost executor first and escalate to planning after two failures (models come from `aos-router`).
 
 ---
 
@@ -121,6 +123,7 @@ next. This file defines *what each agent is*, not *what calls what*.
   - `chrome-devtools`
 - **Output Artifacts**: `production_artifacts/04_release_report.md`
 - **Reads**: `state.artifacts.*`, `state.findings`, `state.approvals` · **Writes**: `state.gate`, `state.artifacts.report`, `state.phase: ship|done`
+- Dual-pass merge gate: verify both `tester` and `reviewer` passed the exact same commit SHA before reporting ready to ship; any edit after a pass invalidates both passes.
 
 ---
 
@@ -282,6 +285,34 @@ Ported from [affaan-m/ECC](https://github.com/affaan-m/ECC) (MIT) — see
   - `advisor`
 - **Output Artifact**: verdict and findings returned inline (writes no file)
 - Follow the advisor contract: the dispatcher names the call point and gives only that point's input plus the paths it may read. Its verdict is advice only; the dispatcher decides what happens next.
+
+---
+
+## 🗺️ scout
+- **Role**: Read-only codebase mapper: locates relevant files, symbols, entry points, existing tests, and constraints before work begins. Strictly read-only: writes no file and makes no commit.
+- **Primary Skills**:
+  - `read-the-damn-docs`
+- **Output Artifact**: codebase map returned inline (writes no file)
+- Surveys only what the task needs and marks unverified details as unknown instead of guessing.
+- When given an isolated worktree, checks that `git rev-parse --git-dir` contains `worktrees` (or reports if shell checks are unavailable).
+- Target and model come from `aos-router test scout --json`, never hardcoded here.
+- Ends prose or subagent reports with `DONE <task-id>` (no commit SHA). Never calls other agents; returns the map inline to the dispatcher.
+
+---
+
+## 🧪 tester
+- **Role**: Black-box product verifier acting as a person in a hurry on an exact commit SHA: exercises edge cases, reports checks run versus skipped, and never edits product code.
+- **Primary Skills**:
+  - `webapp-testing`
+  - `systematic-debugging`
+- **Output Artifact**: verification report returned inline (writes no product files; may commit tests on a `test-<task-id>` branch when the brief permits)
+- Verifies `git rev-parse --git-dir` contains `worktrees` before running commands or writing test files; stops and reports if not.
+- Starts the app on a free local port when applicable and tries wrong or empty input, double clicks, back button and reload, and small viewports using whichever browser or automation tool the host exposes.
+- Skipped is not pass: lists checks run and checks skipped (with reasons) separately; never reports pass when a required check was skipped.
+- Dual-pass rule: changing even one line invalidates both `tester` and `reviewer` passes on that commit and requires re-running both.
+- Two-fix failure cap: if the same failure persists after two fixes, stops and reports.
+- Target and model come from `aos-router` (routed via `reviewer`), never hardcoded here.
+- Ends prose or subagent reports with `DONE <task-id> <commit>` for the exact commit SHA tested. Never calls other agents; returns the report inline to the dispatcher.
 
 ---
 

@@ -45,6 +45,27 @@ Default 4 workers at a time, hard cap 6 (same as workstreams). Harness or user l
 
 All items `done` or `failed`, or the user stops it, or usage reaches 95 % via `stay-within-limits` (pause and keep the file).
 
+## Coordination board (`BOARD.md`, optional)
+
+For overnight or multi-worktree runs, the lead/dispatcher may keep a single-page human-readable `BOARD.md`. It is **single-writer** (written only by the lead/dispatcher, never by workers). Machine state (`production_artifacts/swarm.json`) stays authoritative for `aos-fabric` and resume; keep `BOARD.md` local (add to `.gitignore` or `.git/info/exclude`) unless a repo explicitly opts into tracking it.
+
+Sections:
+- **Rules** — ground rules, file-ownership boundaries, and hard stops.
+- **Announce** — `Goal`, `Done means`, `Off limits`, `Base commit`, `Started` / `Stop at`.
+- **Assign** — table: `Task | Owner | Files | Status`.
+- **Notes** — short factual observations and decisions.
+- **Subtasks** — follow-up items split out during the run.
+- **Landed** — table: `Task | Commit | Tester | Reviewer`.
+- **Waiting for the human** — questions, approvals, or blocked items requiring a human decision.
+
+## Brief header and hand-off contract
+
+- **Structured brief header:** include `Goal`, `Task`, `Base commit`, and `Check` for builders; include `Commit` for `tester` and `reviewer`. Reviewer briefs **omit** `Goal` and any implementer claim or reasoning.
+- **One file, one owner:** assign disjoint file lists and isolate workers in dispatcher-managed git worktrees (`aos-acp` or manual worktrees — workers never create or delete worktrees). Workers verify `git rev-parse --git-dir` contains `worktrees` and stop if it does not.
+- **Completion sentinel:** in prose/subagent hand-offs, workers end with `DONE <task-id> <commit>` (`DONE <task-id>` for `scout` with no commit). No `DONE` line means the task is not finished — ask what is still running or blocked.
+- **Dual-pass merge gate:** both `tester` and `reviewer` must pass the **exact same commit SHA**. Changing even one line after a pass invalidates both passes and requires re-running both on the new commit.
+- **Two-fix failure cap:** same failure after two fixes means stop and report instead of looping. Start with the lower-cost executor and escalate to planning after two failures (models come from `aos-router`).
+
 ## Safety
 
 Workers get no push, merge or publish. A swarm run never counts as a GO. Destructive or external writes stay behind the go-gate. Models per role come from the router or `.aos/pipeline.json`, never from this skill.

@@ -102,6 +102,16 @@ jobs were configured, what remains manual, and any unavailable evidence. Never
 claim that a schedule, integration, merge, or deployment exists without reading
 back its live state.
 
+## Time-boxed / overnight run
+
+For a bounded or overnight session, follow a clock protocol alongside the safety rules below:
+
+- Record `Started` and `Stop at` timestamps (for example in `BOARD.md` or run notes) and run `date` before starting each new step.
+- **Stuck limit:** if a step or worker makes no progress for more than 10 minutes, stop it and report.
+- **Wind-down:** start nothing new in the last quarter of the time box (or with fewer than 15 minutes remaining). Use that window to report status and pending decisions.
+- **Single permission ask:** ask permissions once up front for **non-gated local commands only** so unattended steps do not stall on routine prompts.
+- **No GO bypass:** overnight / time-boxed mode never overrides the AOS GO gate and never pre-approves `git push`, `gh pr merge`, `npm publish`, `gh release create`, releases, or destructive deletes. Those actions always wait for the literal word `GO` (or an explicit human-run `gogate grant`).
+
 ## AOS safety rules
 
 - Configuration lives in `.agent-factory/config.yaml`. If it is missing, stop and

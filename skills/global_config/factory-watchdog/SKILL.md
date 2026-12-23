@@ -42,6 +42,14 @@ unless the config explicitly assigns those actions elsewhere. If target or
 state cannot be proven, do not send. Report `DONT_NOTIFY` when nothing
 meaningful changed; an inbound message or a watchdog trigger is never a GO.
 
+## Time-boxed / overnight checks
+
+When checking a time-boxed or overnight run:
+
+- Read `Started` and `Stop at` from `BOARD.md` or run notes and compare against `date`.
+- Flag any step or worker with no progress for more than 10 minutes as stalled, and flag new work started in the last quarter (or with fewer than 15 minutes remaining).
+- Stay strictly report-only: surface stalled or late-started work in the session or draft report. Overnight mode never pre-approves `git push`, `gh pr merge`, `npm publish`, `gh release create`, releases, or destructive deletes.
+
 ## AOS safety rules
 
 - Configuration lives in `.agent-factory/config.yaml`. If it is missing, stop and
