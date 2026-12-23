@@ -33,9 +33,10 @@ const server = http.createServer((req, res) => {
     const text = (m) => (typeof m?.content === 'string' ? m.content : (m?.content ?? []).map((p) => p.text ?? '').join('\n'));
     const last = body.messages?.at(-1);
     requests.push({ tools: (body.tools ?? []).length, texts: (body.messages ?? []).map(text) });
+    // OpenCode 1.19.6 `run` wraps a prompt with spaces in double quotes (seen with no plugin loaded), and the memB context follows on its own line.
     const user = last?.role === 'user' && body.tools?.length ? text(last) : '';
-    const code = /^CODE ([\s\S]+)/.exec(user);
-    const cmd = /^RUN (.+)/.exec(user)?.[1] ?? (/^GO$/.test(user.trim()) ? afterGo : null);
+    const code = /^"?CODE ([\s\S]+?)"?$/m.exec(user);
+    const cmd = /^"?RUN (.+?)"?$/m.exec(user)?.[1] ?? (/^"?GO"?$/m.test(user) ? afterGo : null);
     res.writeHead(200, { 'content-type': 'text/event-stream' });
     const send = (choice) => res.write(`data: ${JSON.stringify({ id: 'x', object: 'chat.completion.chunk', created: 1, model: 'm', choices: [choice] })}\n\n`);
     if (code || cmd) {
@@ -75,7 +76,15 @@ const GUARDED = 'git push origin main';
 const ran = (o) => /not a git repository/i.test(o);
 
 let out = await oc(`RUN touch ${HOME}/free`);
-check('the plugin loads', /loading plugin.*bdb-aos\.js/.test(out) && !/bdb-aos[^\n]*(?:fail|error)/i.test(out), out);
+// OpenCode 1.x logs no plugin path; its `debug config` lists the loaded plugin origins instead.
+const v1Loaded = () => {
+  try {
+    return JSON.parse(execFileSync('opencode', ['debug', 'config'], { cwd: proj, env: process.env, encoding: 'utf8' }))
+      .plugin_origins?.some((o) => /bdb-aos\.js$/.test(String(o.spec))) === true;
+  } catch { return false; }
+};
+const pluginLoaded = V2 ? /loading plugin.*bdb-aos\.js/.test(out) : v1Loaded();
+check('the plugin loads', pluginLoaded && !/bdb-aos[^\n]*(?:fail|error)/i.test(out), out);
 check('nothing else in the plugins folder is loaded as a plugin', !/loading plugin"? id=\S*(?:aos-hooks|plugins\/lib)/.test(out), out);
 check('an unguarded command runs', existsSync(path.join(HOME, 'free')), out);
 
@@ -94,7 +103,7 @@ if (V2) {
 requests.length = 0;
 await oc(`CODE return await tools.opencode.session.prompt({ sessionID: "${sid}", text: "GO" })`);
 const seen = requests.flatMap((r) => r.texts).join('\n');
-check('an agent cannot send a GO to a session', /GO must be typed by the human/.test(seen), seen);
+check('an agent cannot send a GO to a session', /a GO or gogate command must be typed by the human/.test(seen), seen);
 requests.length = 0;
 await oc(`CODE return await tools.opencode.session.prompt({ sessionID: "${sid}", text: "hello there" })`);
 check('an agent can still send a normal message', /"?delivered"?\s*:\s*true/.test(requests.flatMap((r) => r.texts).join('\n')), requests.flatMap((r) => r.texts).join('\n'));

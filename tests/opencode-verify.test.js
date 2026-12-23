@@ -109,6 +109,13 @@ describe('opencode-verify', () => {
         assert.equal(r['OpenCode MCP set'], undefined);
     });
 
+    test('CLI view: OpenCode 2 prints config documents, not the 1.x maps, so it is not a failure', () => {
+        installFiles();
+        const r = check(JSON.stringify([{ type: 'document', path: path.join(home, '.config/opencode/opencode.json'), info: {} }]));
+        assert.equal(r['OpenCode CLI view'].ok, true);
+        assert.match(r['OpenCode CLI view'].detail, /config documents only/);
+    });
+
     test('opencode not on PATH still runs the file checks', () => {
         installFiles();
         const r = byName(checkOpencode({ home, env: { PATH: '' }, run: run(null) }));
