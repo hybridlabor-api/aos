@@ -20,6 +20,7 @@ import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { setupV2 } from './lib/opencode-v2.js';
 // A2A libs: checkout layout (../../lib), else ~/.agents/lib. Missing libs make A2A a no-op, never a load failure.
 const a2aLib = async (f) => {
   const local = new URL(`../../lib/${f}`, import.meta.url);
@@ -259,7 +260,7 @@ async function trailAutostart(toolInput, directory, client) {
   } catch {}
 }
 
-export default async function bdbAosPlugin(input) {
+async function bdbAosPlugin(input) {
   const directory = input.directory || process.cwd();
   setOpencodeServer(input.serverUrl);
   const argvPort = process.argv.findIndex((a) => a === '--port'); // opencode serve/web/tui --port N
@@ -621,3 +622,6 @@ export default async function bdbAosPlugin(input) {
     },
   };
 }
+
+// One file for both generations: OpenCode 1.18.29+ calls server(), OpenCode 2 calls setup().
+export default { id: 'bdb-aos', server: bdbAosPlugin, setup: (ctx) => setupV2(ctx, bdbAosPlugin, { isGo: (text) => gateOn && !!parseGoText(text)?.ok }) };

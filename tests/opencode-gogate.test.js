@@ -54,7 +54,7 @@ async function boot({ parents = {} } = {}) {
         },
     };
     const mod = await import(`file://${PLUGIN}?t=${Date.now()}${Math.random()}`);
-    const hooks = await mod.default({ directory: home, client });
+    const hooks = await mod.default.server({ directory: home, client });
     return { hooks, prompts, id: `ocs${++seq}` };
 }
 const say = (hooks, id, mid, parts) => hooks['chat.message']({ sessionID: id, messageID: mid }, { parts });
