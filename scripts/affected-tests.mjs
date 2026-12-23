@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prints the test files a diff affects: changed test files that still exist,
-// plus every test that names the basename of a changed file (any change, deletions too).
+// plus tests named after a changed file (lib/x.js -> tests/x.test.js, tests/x-*.test.js).
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { parse, resolve } from 'node:path';
@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 
 const TEST_FILE = /^tests\/.+\.test\.[cm]?[jt]s$/;
 
-// Stem, not basename: CJS tests often require('../lib/x') without the extension.
 export function selectTests({ changed, exists, mentions }) {
   const out = new Set();
   for (const file of changed) {
@@ -29,13 +28,9 @@ function changedFiles(base, head, cwd) {
   return git(['diff', '--no-renames', '--name-only', '-z', `${base}...${head}`], cwd).split('\0').filter(Boolean);
 }
 
-function mentionsOf(name, cwd) {
-  try {
-    return git(['grep', '-l', '-F', '-w', '-e', name, '--', 'tests'], cwd).split('\n').filter(Boolean);
-  } catch (e) {
-    if (e.status === 1) return []; // git grep exits 1 when nothing matches
-    throw e;
-  }
+// By file name only: a content search picks almost the whole suite for installer.js.
+export function testsNamed(name, files) {
+  return files.filter((f) => TEST_FILE.test(f) && ['.', '-'].some((sep) => f.slice('tests/'.length).startsWith(name + sep)));
 }
 
 function parseArgs(argv) {
@@ -52,10 +47,11 @@ function parseArgs(argv) {
 function main(argv) {
   const { base, head } = parseArgs(argv);
   const cwd = process.cwd();
+  const tests = git(['ls-files', '--', 'tests'], cwd).split('\n').filter(Boolean);
   const selected = selectTests({
     changed: changedFiles(base, head, cwd),
     exists: (file) => existsSync(resolve(cwd, file)),
-    mentions: (name) => mentionsOf(name, cwd),
+    mentions: (name) => testsNamed(name, tests),
   });
   process.stdout.write(selected.map((f) => `${f}\n`).join(''));
 }

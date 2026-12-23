@@ -53,6 +53,7 @@ jobs:
 
       - name: Run affected tests
         working-directory: src
+        shell: bash
         run: |
           set -euo pipefail
           node scripts/affected-tests.mjs --base origin/main --head HEAD > affected-tests.txt

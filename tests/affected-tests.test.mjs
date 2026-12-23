@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selectTests } from '../scripts/affected-tests.mjs';
+import { selectTests, testsNamed } from '../scripts/affected-tests.mjs';
 
 const select = ({ changed, existing = [], mentionMap = {} }) =>
   selectTests({
@@ -17,7 +17,7 @@ test('a changed test file is selected only while it exists', () => {
   assert.deepEqual(out, ['tests/a.test.mjs']);
 });
 
-test('a changed source file selects the tests that name its basename', () => {
+test('a changed source file selects the tests named after its basename', () => {
   const out = select({
     changed: ['scripts/fabric-engine.mjs'],
     mentionMap: { 'fabric-engine': ['tests/fabric-engine.test.mjs', 'tests/other.test.js'] },
@@ -46,7 +46,12 @@ test('no changes select nothing', () => {
   assert.deepEqual(select({ changed: [] }), []);
 });
 
-test('the lookup key is the file stem, so extension-less requires match', () => {
+test('a test file is matched by name, not by substring', () => {
+  const files = ['tests/x.test.js', 'tests/x-y.test.mjs', 'tests/xy.test.js', 'tests/x.helpers.mjs'];
+  assert.deepEqual(testsNamed('x', files), ['tests/x.test.js', 'tests/x-y.test.mjs']);
+});
+
+test('the lookup key is the file stem', () => {
   const asked = [];
   selectTests({
     changed: ['lib/tar-extract-args.js'],
