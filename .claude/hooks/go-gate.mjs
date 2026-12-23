@@ -2384,7 +2384,7 @@ export const isGuardedCommand = (command) => {
 // and runs. The real protection is the transcript verification in effectiveGate:
 // a forged store entry without a matching human entry is ignored.
 // ---------------------------------------------------------------------------
-const STORE_REF = /\.aos[/,\s+]+(?:\.[/]+)*(?:gate|go)(?![\w.-])|\.aos\/+[^\s/]*[$*?[{]/i;
+const STORE_REF = /\.aos[/,\s+]+(?:\.[/]+)*(?:(?:gate|go)(?![\w.-])|v5-settings\.json)|\.aos\/+[^\s/]*[$*?[{]/i;
 // Read-only heads: a store path given to one of these is a read or a mere mention, never a write.
 const STORE_READ = /^(?:cat|ls|grep|egrep|fgrep|head|tail|wc|stat|cd|type|get-content|gc)(?=\s|$)/i;
 const STORE_NULL_REDIR = /(?:\d?>>?|&>)\s*(?:\/dev\/null|&\d)/g;
@@ -2409,14 +2409,14 @@ export function gateStoreReason(command) {
   const touched = (t) => {
     // `cd <anything>/.aos` followed by a relative gate/ or go/ path (`cd ~/.aos && rm gate/x`).
     const cd = /\bcd\s+\S*\.aos\/*\s*(?:&&|;|\|\||\n)([\s\S]*)$/i.exec(t);
-    return STORE_REF.test(t) || (!!cd && /(?:^|[\s>])(?:gate|go)(?:\/|\s*$)/.test(cd[1]));
+    return STORE_REF.test(t) || (!!cd && /(?:^|[\s>])(?:(?:gate|go)(?:\/|\s*$)|v5-settings\.json)/.test(cd[1]));
   };
   if (slashed !== command && !touched(norm) && !touched(slashed.replace(/["']/g, "").replace(/\/(?:\.?\/)+/g, "/"))) return null;
   // Judge write targets, not the argument text (audit P1-11): quoted search patterns of
   // grep/echo/... and print-only heredoc bodies that merely mention the store are stripped
   // by commandView before the path is looked at again. Interpreter code (node -e, python
   // heredocs) is kept fail-closed: a store path inside it blocks whatever the surrounding text is.
-  const why = "Blocked by go-gate: the GO/grant store (~/.aos/gate, ~/.aos/go) is written only by the AOS hooks. Grants come from the human typing `gogate grant ...`; read-only cat/ls/grep/head/tail/wc/stat with plain options, and a redirect to /dev/null, are allowed.";
+  const why = "Blocked by go-gate: the GO/grant store (~/.aos/gate, ~/.aos/go) and the gate setting (~/.aos/v5-settings.json) are written only by AOS itself. Grants come from the human typing `gogate grant ...`; read-only cat/ls/grep/head/tail/wc/stat with plain options, and a redirect to /dev/null, are allowed.";
   if (!touched(norm)) { if (touched(slashed.replace(/["']/g, "").replace(/\/(?:\.?\/)+/g, "/"))) return gateStoreReason(slashed); return null; }
   const view = commandView(command, true);
   let judged = view.text;
@@ -2663,7 +2663,7 @@ export const slug = (s) => s.trim().toLowerCase().replace(/[^a-z0-9._-]+/g, "-")
 // typed. Always: turnOrigin absent or "human", not meta/sidechain/compact
 // summary/tool result/skill injection, no scheduler/wakeup/cron/loop keys.
 // suggestion_accepted (model-written text, one keypress) and sdk never count, except a
-// Claude Desktop prompt (entrypoint claude-desktop, origin and turnOrigin human).
+// desktop app prompt (entrypoint claude-desktop or t3-code, origin and turnOrigin human).
 //
 // isStrictHumanEntry (required to SET a mode or grant): additionally needs
 // positive evidence, origin.kind "human" or promptSource "typed". The asymmetry
@@ -2681,9 +2681,9 @@ const hasSchedulerMark = (o, depth = 0) => {
   return Object.entries(o).some(([k, v]) => SCHEDULED_KEYS.has(k) || (depth > 0 && typeof v === "string" && SCHEDULED_VALUE.test(v)) ||
     ((k === "origin" || depth > 0) && hasSchedulerMark(v, depth + 1)));
 };
-// Claude Desktop (Code tab) records every typed prompt as promptSource "sdk"; only its own
-// entrypoint plus a human origin and turn counts, so headless SDK runs stay excluded.
-const isDesktopTyped = (e) => e.promptSource === "sdk" && e.entrypoint === "claude-desktop" && e.origin?.kind === "human" && e.turnOrigin === "human";
+// Desktop apps (Claude Desktop, T3 Code and its fork B3 Code) drive Claude Code through the SDK, so a typed prompt is
+// promptSource "sdk"; only their entrypoints plus a human origin and turn count, so headless SDK runs stay excluded.
+const isDesktopTyped = (e) => e.promptSource === "sdk" && ["claude-desktop", "t3-code"].includes(e.entrypoint) && e.origin?.kind === "human" && e.turnOrigin === "human";
 // A prompt typed while Claude is still working is recorded as an attachment entry
 // (attachment.type "queued_command", commandMode "prompt") carrying its own human origin.
 export function queuedPrompt(e) {
@@ -2707,6 +2707,35 @@ export function isHumanEntry(e) {
 }
 export const isStrictHumanEntry = (e) =>
   isHumanEntry(e) && e.type === "user" && (e.origin?.kind === "human" || (e.origin === undefined && e.promptSource === "typed"));
+
+// Apps that set no origin at all (stock T3 Code) still record who sent each message in their own database. Read-only;
+// every doubt (no database, other schema, newer message, agent, schedule or guest sender) means: not confirmed.
+const APP_DBS = [".t3", ".b3"].map((d) => [d, "userdata", "statev2.sqlite"]);
+const APP_MAX_AGE_MS = 3_600_000; // a queued prompt can wait for the running turn
+export function appConfirmsHuman(e, text) {
+  const q = e?.type === "attachment" ? e.attachment : null;
+  if (!e || e.entrypoint !== "t3-code" || typeof e.sessionId !== "string" || (q ?? e).origin !== undefined) return false;
+  if (e.isSidechain === true || e.isMeta === true || e.isCompactSummary === true || e.sourceToolUseID || e.toolUseResult !== undefined || hasSchedulerMark(e)) return false;
+  if (!q && (e.type !== "user" || e.promptSource !== "sdk" || ![undefined, "sdk"].includes(e.turnOrigin))) return false;
+  const at = Date.parse(q?.timestamp ?? e.timestamp);
+  if (!Number.isFinite(at)) return false;
+  for (const parts of APP_DBS) {
+    const file = join(homedir(), ...parts);
+    if (!sqliteSafe(file)) continue;
+    let db = null;
+    try {
+      db = new (createRequire(import.meta.url)("node:sqlite").DatabaseSync)(file, { readOnly: true });
+      const row = db.prepare(`SELECT payload_json AS p FROM orchestration_v2_projection_messages WHERE role = 'user' AND created_at <= ? AND thread_id IN
+        (SELECT thread_id FROM orchestration_v2_projection_provider_threads WHERE json_extract(payload_json, '$.nativeThreadRef.nativeId') = ?)
+        ORDER BY created_at DESC, message_id DESC LIMIT 1`).get(new Date(at).toISOString(), e.sessionId);
+      if (!row) continue;
+      const m = JSON.parse(row.p);
+      return m.createdBy === "user" && ["web", "mobile"].includes(m.creationSource) && !m.senderThreadId && !m.scheduledTaskId && !m.context?.guest
+        && typeof m.text === "string" && m.text.trim() === text && at - Date.parse(m.createdAt) <= APP_MAX_AGE_MS;
+    } catch { /* unreadable: not confirmed */ } finally { try { db?.close(); } catch { /* already closed */ } }
+  }
+  return false;
+}
 
 // OpenCode parts: synthetic = model-only, ignored = display-only, aos_bus / aos_loop
 // (any loop|aos_ metadata key) = plugin-injected. None of them is a human turn.
@@ -3613,11 +3642,13 @@ function localClickGrants(key, now, { opencode, hardTs, revokeTs }) {
   return out;
 }
 
+// An app can hand over a typed GO without any human evidence (no origin, and its own message store could not confirm it): say so, a second GO cannot help.
+export const GO_UNPROVEN = 'Your last message is "GO", but this app stores it without proof that a human typed it, so the gate cannot accept it and another GO here will not help. The human can run the command in their own terminal, or lift the gate there for a short time: aos-gate profile off --for 15m';
 export function lastUserMessageIsGo(transcriptPath) {
   const last = lastUserText(transcriptPath);
   if (last.error) return { ok: false, reason: last.error };
   if (last.text === null) return { ok: false, reason: "no user message found in transcript" };
-  if (!last.human) return { ok: false, reason: "last user message is not human-typed (loop, peer, task notification, SDK or system)" };
+  if (!last.human) return { ok: false, reason: parseGoText(last.text).ok ? GO_UNPROVEN : "last user message is not human-typed (loop, peer, task notification, SDK or system)" };
   return parseGoText(last.text);
 }
 
@@ -3648,7 +3679,7 @@ export function lastUserText(transcriptPath) {
       const q = queuedPrompt(entry);
       if (q) {
         if (!q.text) continue;
-        return { text: q.text, uuid: q.uuid, human: q.human };
+        return { text: q.text, uuid: q.uuid, human: q.human || (parseGoText(q.text).ok && appConfirmsHuman(entry, q.text)) };
       }
 
       // 3. Claude Code transcript entry format
@@ -3662,7 +3693,7 @@ export function lastUserText(transcriptPath) {
         // lenient legacy rule (no origin, no promptSource) stays only for transcripts
         // where no entry has origin at all.
         const strictNeeded = entry.origin !== undefined || anyOrigin(transcriptPath);
-        return { text, uuid: entry.uuid ?? null, human: strictNeeded ? isStrictHumanEntry(entry) : isHumanEntry(entry) };
+        return { text, uuid: entry.uuid ?? null, human: (strictNeeded ? isStrictHumanEntry(entry) : isHumanEntry(entry)) || (parseGoText(text).ok && appConfirmsHuman(entry, text)) };
       }
     }
   } catch (e) {
@@ -3906,6 +3937,31 @@ export function codexExecCommands(src) {
     if (!found) opaque = true;
   }
   return { cmds, opaque };
+}
+
+// "Is the gate off for this call", for go-gate-hook.mjs and go-gate-daemon.mjs: profile off, or this session's verified
+// `gogate off` (same readers as main()). Hard blocks, the gate store and widening commands are never off; any doubt is on.
+// The human's choice in the installer or Settings: off, or on only in the named harnesses. Workers and stale sessions read it here.
+const GATE_KEY = { claude: "claudecode", codex: "codex", agy: "antigravity", opencode: "opencode" };
+function gateChosenOff(harness) {
+  try {
+    const st = JSON.parse(readFileSync(join(homedir(), ".aos", "v5-settings.json"), "utf8").replace(/^\uFEFF/, ""));
+    return st.gate === "off" || (!!GATE_KEY[harness] && Array.isArray(st.gateHarnesses) && st.gateHarnesses.length > 0 && !st.gateHarnesses.includes(GATE_KEY[harness]));
+  } catch { return false; }
+}
+export function gateOff({ command, sessionId, conversationId, transcriptPath, harness } = {}) {
+  try {
+    if (commandTooLong(command) || hardBlockReason(command) || gateStoreReason(command) || neverGrantable(command)) return false;
+    if (profileFor().profile === "off" || gateChosenOff(harness)) return true;
+    const agy = typeof conversationId === "string" && !!conversationId;
+    const id = agy ? conversationId : sessionId;
+    if (typeof id !== "string" || !id || typeof transcriptPath !== "string" || !transcriptPath) return false;
+    const key = sessionKey(id);
+    const eff = effectiveGate(key, agy ? { source: transcriptPath, cmds: agyGogateCommands(transcriptPath, key), transcriptOnly: true } : { source: transcriptPath, cmds: claudeGogateCommands(transcriptPath) });
+    if (eff.mode !== "off") return false;
+    gateLog(key, `off: allowed ${JSON.stringify(command.slice(0, 200))}`);
+    return true;
+  } catch { return false; }
 }
 
 // Shared by the Claude hook and the OpenCode plugin. Callers run it after hard blocks, the store check, cooldown and the length cap.

@@ -16,7 +16,8 @@ process.on('exit', () => { for (const h of homes) fs.rmSync(h, { recursive: true
 const HOME = mk();
 // Harnesses are detected by their binaries on PATH; CI has none, so put stubs first on PATH.
 const FAKE_BIN = mk();
-for (const b of ['agy', 'claude', 'codex', 'opencode']) fs.writeFileSync(path.join(FAKE_BIN, b), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+// launchctl/systemctl too: services are keyed by user, not HOME, so a test must never reach the real ones.
+for (const b of ['agy', 'claude', 'codex', 'opencode', 'launchctl', 'systemctl']) fs.writeFileSync(path.join(FAKE_BIN, b), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
 process.env.PATH = `${FAKE_BIN}${path.delimiter}${process.env.PATH}`;
 process.env.HOME = HOME;
 for (const d of ['.claude', '.gemini/config', '.codex', '.config/opencode']) fs.mkdirSync(path.join(HOME, d), { recursive: true });
@@ -65,10 +66,14 @@ test('smart: top N from a fixture transcript dir, old and router and unknown nam
   const old = new Date(Date.now() - 90 * 86400000).toISOString();
   const skill = (n, ts = now) => JSON.stringify({ timestamp: ts, message: { content: [{ type: 'tool_use', name: 'Skill', input: { skill: n } }] } });
   const cmd = (n) => JSON.stringify({ timestamp: now, message: { content: `<command-name>/${n}</command-name>` } });
-  fs.writeFileSync(path.join(dir, 's.jsonl'), [
-    ...Array(5).fill(skill('tdd')), ...Array(3).fill(skill('debugger')), skill('systematic-debugging'), cmd('systematic-debugging'),
-    ...Array(9).fill(skill('fabric')), ...Array(9).fill(skill('not-a-real-skill')), ...Array(9).fill(skill('python-pro', old)), skill('bdb-aos:brainstorm'), 'not json "Skill"',
-  ].join('\n'));
+  // one use per session and skill: tdd in 3 sessions, debugger in 2, systematic-debugging in 1
+  const sessions = [
+    [...Array(5).fill(skill('tdd')), skill('debugger'), skill('systematic-debugging'), cmd('systematic-debugging'),
+      skill('fabric'), skill('not-a-real-skill'), skill('python-pro', old), skill('bdb-aos:brainstorm'), 'not json "Skill"'],
+    [skill('tdd'), skill('debugger')],
+    [skill('tdd')],
+  ];
+  sessions.forEach((lines, i) => fs.writeFileSync(path.join(dir, `s${i}.jsonl`), lines.join('\n')));
   const top = lean.topPicks(h, ROOT, 2);
   assert.deepStrictEqual(top, ['tdd', 'debugger']);
   assert.deepStrictEqual(lean.topPicks(h, ROOT, 25).slice(0, 3), ['tdd', 'debugger', 'systematic-debugging']);
@@ -84,7 +89,8 @@ test('smart: top N from a fixture transcript dir, old and router and unknown nam
 test('smart: no usage data falls back to routers plus groups', () => {
   const h = mk();
   assert.deepStrictEqual(lean.topPicks(h, ROOT), []);
-  assert.deepStrictEqual(lean.excluded('smart', ROOT, { groups: [], picks: [] }), lean.excluded('lean', ROOT));
+  const bare = lean.excluded('smart', ROOT, { groups: [], picks: [] });
+  assert.ok(!bare.includes('pb-bug-fix') && !bare.includes('fabric-graph') && bare.includes('tdd'), 'default groups stay');
   const withGroup = lean.excluded('smart', ROOT, { groups: ['fabric'], picks: [] });
   assert.ok(withGroup.length < lean.excluded('lean', ROOT).length);
 });
@@ -127,7 +133,7 @@ test('optimize prompt: hint only without a TTY, asked once with one', async () =
   assert.strictEqual(await optimize.optimizeOnce({ home: h2, ui, tty: true, write: () => {} }), null);
 });
 
-test('seedFresh: fresh installs become lean, existing installs stay full', () => {
+test('seedFresh: fresh installs become lean, existing ones smart, stored choices stay', () => {
   const fresh = mk();
   assert.strictEqual(lean.seedFresh(fresh, { dryRun: true }), 'lean');
   assert.strictEqual(profile.readSettings(fresh, () => {}).skillLibrary, undefined, 'dry-run writes nothing');
@@ -136,7 +142,20 @@ test('seedFresh: fresh installs become lean, existing installs stay full', () =>
   const old = mk();
   fs.mkdirSync(path.join(old, '.agents'), { recursive: true });
   fs.writeFileSync(path.join(old, '.agents', '.bdb-manifest.json'), '{"version":"1.0.0"}');
+  assert.strictEqual(lean.seedFresh(old, { dryRun: true }), 'smart');
+  assert.strictEqual(profile.readSettings(old, () => {}).skillLibrary, undefined);
+  assert.strictEqual(fs.existsSync(path.join(old, '.aos')), false, 'dry-run writes no usage cache');
+  assert.strictEqual(lean.seedFresh(old), 'smart');
+  const st = profile.readSettings(old, () => {});
+  assert.deepStrictEqual([st.skillLibrary, st.skillGroups, st.skillPicks || []], ['smart', ['fabric', 'playbooks'], []]);
+  profile.writeSettings(old, { skillLibrary: 'full' });
   assert.strictEqual(lean.seedFresh(old), 'full');
+  lean.refreshPicks(old, ROOT);
+  assert.strictEqual(profile.readSettings(old, () => {}).skillLibrary, 'full');
+  // `aos update` path
+  profile.writeSettings(old, {});
+  lean.refreshPicks(old, ROOT);
+  assert.strictEqual(profile.readSettings(old, () => {}).skillLibrary, 'smart');
 });
 
 test('lean end to end: fresh lean install, full->lean retire, store install, lean->full, dry-run', () => {

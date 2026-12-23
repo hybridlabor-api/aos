@@ -134,7 +134,10 @@ export const register: Register = registerHook => {
     await loadOverview($)
     if (!timerOn) {
       timerOn = true
-      $.clock.every(10_000, () => void loadOverview($).catch(() => undefined))
+      // each refresh spawns node, so it stops while the pane is closed
+      $.clock.every(10_000, () => void $.ui.panes()
+        .then(ps => (ps.some(p => p.id === PANE && p.isPlaced) ? loadOverview($) : undefined))
+        .catch(() => undefined))
     }
     await $.ui.open({ id: PANE, title: 'AOS sessions' })
     return { text: 'aos-sessions pane opened.' }

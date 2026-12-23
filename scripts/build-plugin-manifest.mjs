@@ -120,7 +120,8 @@ if (commandErrors.length > 0) {
 const commandNames = Object.keys(commandDefs).sort();
 const commandFiles = Object.fromEntries(commandNames.map((name) => [
   `${name}.md`,
-  `---\ndescription: ${JSON.stringify(commandDefs[name].description)}\n---\n\n${commandDefs[name].bodies.claude.trim()}\n`,
+  // humanOnly: the command duplicates a skill, so keep it out of the model's skill list.
+  `---\ndescription: ${JSON.stringify(commandDefs[name].description)}\n${commandDefs[name].humanOnly ? 'disable-model-invocation: true\n' : ''}---\n\n${commandDefs[name].bodies.claude.trim()}\n`,
 ]));
 const commands = commandNames.map((name) => `./commands/${name}.md`);
 const opencodeBody = (def) =>

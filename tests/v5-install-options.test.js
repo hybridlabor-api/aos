@@ -246,7 +246,7 @@ test('S3: uninstall moves the saved options aside and keeps foreign keys', () =>
 });
 
 test('S6: update and repair skip what the profile excludes, like disabled ids', async () => {
-    assert.deepStrictEqual([...p.excludedIds({ profile: 'minimal', disabled: ['synapse'] })].sort(), ['alert', 'codenotch', 'control', 'deja', 'fleet', 'gateway', 'hub', 'memb', 'openwiki', 'sessions', 'synapse', 'token-saver']);
+    assert.deepStrictEqual([...p.excludedIds({ profile: 'minimal', disabled: ['synapse'] })].sort(), ['alert', 'codenotch', 'deja', 'fleet', 'gateway', 'hub', 'memb', 'openwiki', 'sessions', 'synapse', 'token-saver']);
     assert.deepStrictEqual([...p.excludedIds(null)], ['token-saver']); // the standard profile leaves the opt-in Token Saver out
     assert.deepStrictEqual([...p.excludedIds({ profile: 'constructor' })], ['token-saver']);
 

@@ -6,6 +6,8 @@ import { homedir } from 'node:os';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAX_BYTES, aosInstalledExact, fetchSkillFiles, readAosFiles, fileTargets, findItem, installPlan, installWithBackup, appendInstallLog, loadSources, localAgents, localSkills, planSkillFiles, planSummary, rankSearch, rollbackInstall, targetsFor as sharedTargetsFor, validateFiles } from '../lib/store-shared.mjs';
+import skillUsage from '../lib/skill-usage.js';
+import coreSkills from '../lib/core-skills.js';
 import { installPack, removePack, packOverview, knownPack, packSkillNames } from '../lib/store-packs.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -213,6 +215,7 @@ function usage() {
   console.log('  aos store remove --pack <name> [--project] [--dry-run]');
   console.log('  aos store packs                                          list packs');
   console.log('  aos store rollback <name> [--project]');
+  console.log('  aos store usage                                          skill use per harness, last 30 days');
   console.log('  aos store ui [--port=N] [--no-open]');
 }
 
@@ -233,6 +236,10 @@ async function main() {
     if (!positional.slice(1).join(' ').trim()) throw new Error('Search requires a query.');
     const items = rankSearch(allItems(option('--type') || '', { includeLocal: true }), positional.slice(1).join(' '));
     printItems(items);
+    return;
+  }
+  if (command === 'usage') {
+    console.log(skillUsage.usageTable(homedir(), new Set(coreSkills.shippedSkills(ROOT))));
     return;
   }
   if (command === 'ui') {

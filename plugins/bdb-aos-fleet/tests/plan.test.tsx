@@ -70,6 +70,7 @@ const planMocks = (on: any, nowMs: { n: number }, files: Record<string, string>,
   on('session.start', () => ({ cwd: '/x' }))
   on('session.id', () => ({ value: 'sid' }))
   on('session.cwd', () => ({ value: '/x' }))
+  on('session.surfaces', () => ({ value: ['terminal'] }))
   on('session.repo', () => ({ value: null }))
   on('session.usage', () => ({ value: { context: { window: 0 } } as never }))
   on('clock.now', () => ({ value: (nowMs.n += 60_000) }))

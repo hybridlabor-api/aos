@@ -56,7 +56,7 @@ aos <command> --help
 
 | Command | Usage | What it does |
 |---|---|---|
-| `store` | `aos store [list\|search\|install\|remove\|packs\|rollback\|ui] ...` | Browse and install skills (same as aos-store). |
+| `store` | `aos store [list\|search\|install\|remove\|packs\|rollback\|usage\|ui] ...` | Browse and install skills (same as aos-store). |
 | `hub` | `aos hub [start\|stop\|restart\|status\|open] [--port N] [--tab ID] [--no-open]` | Open or control the AOS Hub (same as aos-hub). |
 | `services` | `aos services status [--json] \| start <id> \| stop <id> --confirm <id> \| restart <id> --confirm <id>` | Status or control of the local services. |
 | `restart` | `aos restart <id> [--confirm <id>]` | Restart one local service (typed confirm on a terminal). |
@@ -410,6 +410,7 @@ aos store install --pack <name> [--project] [--dry-run]
 aos store remove --pack <name> [--project] [--dry-run]
 aos store packs
 aos store rollback <name> [--project]
+aos store usage
 aos store ui [--port=N] [--no-open]
 ```
 
@@ -421,6 +422,7 @@ aos store ui [--port=N] [--no-open]
 | `remove` | `aos store remove --pack <name> [--project] [--dry-run]` | Remove a pack (packs only). |
 | `packs` | `aos store packs` | List packs. |
 | `rollback` | `aos store rollback <name> [--project]` | Restore an item from its .aos-bak-* backups. |
+| `usage` | `aos store usage` | Show how often each skill was used per harness in the last 30 days. |
 | `ui` | `aos store ui [--port=N] [--no-open]` | Start the local store UI. |
 
 | Option | What it does |
