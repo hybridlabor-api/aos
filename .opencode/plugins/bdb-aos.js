@@ -30,8 +30,9 @@ const { ensureSidecar = () => ({ skipped: 'lib' }), sessionName = () => null, en
 // Decision logic lives in the shared hooks: installed copy next to this file
 // (plugins/aos-hooks), else the repo's .claude/hooks. existsSync, not try/catch,
 // so a broken installed hook fails loudly instead of silently falling back.
-const HOOKS = existsSync(new URL('./aos-hooks/go-gate.mjs', import.meta.url)) ? './aos-hooks/' : '../../.claude/hooks/';
-const hook = (f) => import(new URL(HOOKS + f, import.meta.url).href).catch(() => ({})); // a missing hook (gate off) fails open
+const HOOKS = existsSync(new URL('./aos-hooks/aos-bus.mjs', import.meta.url)) ? './aos-hooks/' : '../../.claude/hooks/';
+// aos-bus.mjs, not go-gate.mjs, picks the dir: a removed gate file must not send the plugin to a repo path that does not exist.
+const hook = (f) => import(new URL(HOOKS + f, import.meta.url).href);
 // `opencode run "..."` is scriptable by an agent, so it never sets gogate modes or grants
 const OPENCODE_RUN = process.argv.slice(1, 4).includes('run');
 // Profile flag written by the installer (--no-hooks / minimal profile = contextHooks false). Fails open to true.
@@ -42,8 +43,16 @@ let memory = true;
 let gateOn = true; // flag gate:false (Settings: go-gate off) skips the go-gate checks below; commit/env checks and the graph-gate nudge stay
 try { const flag = JSON.parse(readFileSync(new URL('./aos-hooks/aos-profile.json', import.meta.url), 'utf8')); if (flag?.contextHooks === false) contextHooks = false; if (flag?.memory === false) memory = false; if (flag?.gate === false) gateOn = false; } catch {}
 const noContext = { buildMemoryBlock: async () => '', rulesText: () => '', buildHint: async () => '' };
-const [gate, { issueGoToken }, { checkConventionalCommit }, { envFileReason, targetsOf }, { buildMemoryBlock }, bus, { applyGogate }, { rulesText }, { buildHint }] =
-  await Promise.all(['go-gate.mjs', 'go-token.mjs', 'conventional-commits.mjs', 'env-file-protection.mjs', 'memb-inject.mjs', 'aos-bus.mjs', 'go-grant.mjs', 'rules-inject.mjs', 'aos-session-hint.mjs'].map((f) => ((!contextHooks && (f === 'memb-inject.mjs' || f === 'rules-inject.mjs' || f === 'aos-session-hint.mjs')) || (!memory && f === 'memb-inject.mjs') ? noContext : hook(f))));
+// Gate off (flag gate:false) must not need the gate file: modules that import go-gate.mjs fall back to no-ops when it is
+// missing or stale, so memB, rules, A2A, trail and the .env check keep working. Gate on stays loud: a broken gate is never skipped.
+const noop = () => {};
+const gateStub = { GUARDED_PATTERNS: [], tokenGrantsGo: () => ({ ok: false }), isHumanPart: () => false, parseGoText: () => null, goAllows: () => false, isGuardedCommand: () => false, gateStoreReason: () => null, effectiveGate: () => ({ mode: 'off', rejected: [], grants: [] }), opencodeGogateCommands: () => [], grantsCover: () => false, sessionKey: (k) => k, gateLog: noop, hardBlockReason: () => null, setGateContext: noop, setOpencodeServer: noop, readBlockTs: () => 0, markBlock: noop, analyzeDeletes: () => ({}), COOLDOWN_MESSAGE: '', commandTooLong: () => false, TOO_LONG_MESSAGE: '' };
+const busStub = { registerSession: ({ name }) => name, unregisterSession: noop, touchSession: noop, busPaths: () => ({}), readInbox: () => [], STALE_MS: 0 };
+const fallbacks = { 'go-gate.mjs': gateStub, 'go-token.mjs': { issueGoToken: noop }, 'aos-bus.mjs': busStub, 'go-grant.mjs': { applyGogate: () => null } };
+const load = (f) => (gateOn ? hook(f) : hook(f).catch(() => fallbacks[f] || {}));
+const [gateMod, { issueGoToken }, { checkConventionalCommit }, { envFileReason, targetsOf }, { buildMemoryBlock }, bus, { applyGogate }, { rulesText }, { buildHint }] =
+  await Promise.all(['go-gate.mjs', 'go-token.mjs', 'conventional-commits.mjs', 'env-file-protection.mjs', 'memb-inject.mjs', 'aos-bus.mjs', 'go-grant.mjs', 'rules-inject.mjs', 'aos-session-hint.mjs'].map((f) => ((!contextHooks && (f === 'memb-inject.mjs' || f === 'rules-inject.mjs' || f === 'aos-session-hint.mjs')) || (!memory && f === 'memb-inject.mjs') ? noContext : load(f))));
+const gate = gateOn ? gateMod : { ...gateStub, ...gateMod }; // a stale gate lacking newer exports (setOpencodeServer) gets no-ops
 const { GUARDED_PATTERNS, tokenGrantsGo, isHumanPart, parseGoText, goAllows, isGuardedCommand, gateStoreReason, effectiveGate, opencodeGogateCommands, grantsCover, sessionKey, gateLog, hardBlockReason, setGateContext, setOpencodeServer, readBlockTs, markBlock, analyzeDeletes, COOLDOWN_MESSAGE, commandTooLong, TOO_LONG_MESSAGE } = gate;
 
 // ---------------------------------------------------------------------------
