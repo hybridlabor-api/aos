@@ -18,7 +18,7 @@ const NAMES = PRESETS.map((p) => p.name).join(', ');
 
 const USAGE = `aos-gogate: read-only go-gate helper
 Usage:
-  aos-gogate status [--session <id>]   status of one session, or of all without --session
+  aos-gogate status [--session <id>] [--json]   status of one session, or of all without --session
   aos-gogate preset <name>             the exact text to type (${NAMES})
   aos-gogate presets                   all presets
 Type a preset's text yourself as the whole message; this tool never records anything.`;
@@ -34,20 +34,78 @@ const grantCandidates = () => [
   path.join(os.homedir(), '.gemini', 'antigravity-cli', 'hooks'),
 ].map((d) => path.join(d, 'go-grant.mjs'));
 
+function errorOutput(json, message, code) {
+  if (json) console.log(JSON.stringify({ ok: false, error: message }));
+  else console.error(message);
+  return code;
+}
+
+function parseStatus(text) {
+  const noState = 'AOS go-gate: no session state; every session runs in soft mode with no grants (behaves like hard).';
+  if (text.trim() === noState) return { ok: true, sessions: [], message: noState };
+
+  const sessions = [];
+  for (const block of text.trim().split(/\n\s*\n/)) {
+    const lines = block.split(/\r?\n/);
+    const header = lines.shift()?.match(/^AOS go-gate, session (.+): mode ([A-Za-z0-9_-]+)$/);
+    if (!header) throw new Error('Unrecognized go-gate status output');
+    const session = { session: header[1], mode: header[2], grants: [], ignored: [] };
+    for (const line of lines) {
+      const value = line.trim();
+      if (!value || value === 'no active grants') continue;
+      const grant = value.match(/^grant (\S+) until (\S+) \((\d+) min left(; session = this session id, max 24h, survives --resume)?\)$/);
+      if (grant) {
+        session.grants.push({
+          scope: grant[1],
+          until: grant[2],
+          minutesLeft: Number(grant[3]),
+          sessionBound: Boolean(grant[4]),
+        });
+        continue;
+      }
+      if (value.startsWith('ignored: ')) {
+        session.ignored.push(value.slice('ignored: '.length));
+        continue;
+      }
+      throw new Error('Unrecognized go-gate status output');
+    }
+    sessions.push(session);
+  }
+  if (!sessions.length) throw new Error('Go-gate returned empty status output');
+  return { ok: true, sessions };
+}
+
 function status(argv) {
+  const json = argv.includes('--json');
   const candidates = grantCandidates();
   const grant = candidates.find((p) => existsSync(p));
   if (!grant) {
-    console.error(`aos-gogate: go-gate is not installed (looked for go-grant.mjs in: ${candidates.map((p) => path.dirname(p)).join(', ')})`);
-    return 2;
+    const message = json
+      ? 'aos-gogate: go-gate is not installed'
+      : `aos-gogate: go-gate is not installed (looked for go-grant.mjs in: ${candidates.map((p) => path.dirname(p)).join(', ')})`;
+    return errorOutput(json, message, 2);
   }
   const i = argv.indexOf('--session');
   const id = i === -1 ? null : argv[i + 1];
   if (i !== -1 && (!id || id.startsWith('-'))) {
-    console.error('aos-gogate: --session needs a session id');
-    return 1;
+    return errorOutput(json, 'aos-gogate: --session needs a session id', 1);
   }
   const session = id ? ['--session', id] : [];
+  if (json) {
+    const r = spawnSync(process.execPath, [grant, '--status', ...session], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      encoding: 'utf8',
+      windowsHide: true,
+    });
+    if (r.error) return errorOutput(true, 'aos-gogate: failed to run go-grant', 1);
+    if (r.status !== 0) return errorOutput(true, `aos-gogate: go-grant exited with status ${r.status ?? 'unknown'}`, r.status ?? 1);
+    try {
+      console.log(JSON.stringify(parseStatus(r.stdout || '')));
+      return 0;
+    } catch (error) {
+      return errorOutput(true, `aos-gogate: ${error.message}`, 1);
+    }
+  }
   const r = spawnSync(process.execPath, [grant, '--status', ...session], { stdio: 'inherit', windowsHide: true });
   if (r.error) console.error(`aos-gogate: ${r.error.message}`);
   return r.status ?? 1;
