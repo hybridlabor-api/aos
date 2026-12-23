@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.2.1] - 2026-12-23
+
+### Bug Fixes
+
+* **go-gate:** add /check timings, tail read with origin cache, and bounded hook timeouts ([67fa984](https://git.awsbdb.rcentry.pro/tim/aos/commit/67fa9846e75997439a172a958e183e614e7faf6f))
+
 ## [6.2.0] - 2026-12-23
 
 ### Features
