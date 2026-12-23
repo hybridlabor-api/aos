@@ -353,9 +353,9 @@ function describe(p) {
   }
 
   const regLines = ur.reverseRegistrations({ home: HOME, dryRun: true, runner: pm.defaultCliRunner });
-  const cxLines = cp.uninstallCodexPlugin({ home: HOME, dryRun: true }).lines;
+  const cxLines = [undefined, 'bdb-aos-design'].flatMap((plugin) => cp.uninstallCodexPlugin({ home: HOME, dryRun: true, plugin }).lines);
   const agyLines = [];
-  agyPlugin.uninstall({ home: HOME, dryRun: true, log: { step: (m) => agyLines.push(m), warn: (m) => agyLines.push(m) } });
+  for (const design of [false, true]) agyPlugin.uninstall({ home: HOME, dryRun: true, design, log: { step: (m) => agyLines.push(m), warn: (m) => agyLines.push(m) } });
   if (regLines.length || cxLines.length || agyLines.length) {
     console.log('\nRegistrations that point at AOS scripts:');
     for (const l of [...regLines, ...cxLines, ...agyLines]) console.log(`    ${l}`);
@@ -758,7 +758,7 @@ async function execute(p) {
     console.log(`  Codenotch: ${r === 'remove' ? 'removed' : r === 'keep' ? 'kept, not the recorded build' : r === 'error' ? 'uninstaller failed, left in place' : 'already gone'}`);
   });
 
-  attempt('agy plugin', () => agyPlugin.uninstall({ home: HOME, dryRun: DRY }));
+  for (const design of [false, true]) attempt('agy plugin', () => agyPlugin.uninstall({ home: HOME, dryRun: DRY, design }));
 
   if (noMcp) attempt('agy worker home', () => {
     const wh = noMcp.removeAgyWorkerHome({ home: HOME, dryRun: DRY });
@@ -808,7 +808,8 @@ async function execute(p) {
     if (r.changed) console.log(`  bdb-aos plugin registration removed from settings.json${reg.replaced ? ` (external marketplace ${reg.replaced.key} restored)` : ''}`);
   });
 
-  attempt('Codex plugin', () => { for (const l of cp.uninstallCodexPlugin({ home: HOME }).lines) console.log(`  ${l}`); });
+  // Design first: the main plugin's removal may drop the marketplace both come from.
+  for (const plugin of ['bdb-aos-design', undefined]) attempt('Codex plugin', () => { for (const l of cp.uninstallCodexPlugin({ home: HOME, plugin }).lines) console.log(`  ${l}`); });
 
   // Only the BDB hook entries leave settings.json; everything else in it is
   // the user's and must survive an uninstall exactly as it survives an install.
