@@ -19,7 +19,7 @@ which hands the request to the `design-router` skill. Install it next to `bdb-ao
 - Claude Code: `claude plugin install bdb-aos-design@bdb-marketplace`
 - Codex: `codex plugin marketplace add hybridlabor-api/aos`, then `codex plugin add bdb-aos-design@bdb-aos` ([`plugins/bdb-aos-design-codex/`](../plugins/bdb-aos-design-codex/.codex-plugin/plugin.json); its skills are the same generated copies, written by `npm run build:design-plugin`, mirroring `bdb-aos-codex`)
 - OpenCode: `/design` ships as [`.opencode/commands/design.md`](../.opencode/commands/design.md)
-- agy: `agy plugin install <aos>/plugins/bdb-aos-design` — a local directory whose root `plugin.json` is the agy manifest. The AOS installer installs it from the checkout (`runDesign` in `lib/agy-plugin-install.js`). The npm package does not ship `plugins/bdb-aos-design` (3.5 MB unpacked), so an npm install warns for this step and the manual route is a git checkout
+- agy: `agy plugin install <aos>/plugins/bdb-aos-design` — a local directory whose root `plugin.json` is the agy manifest. The AOS installer installs it from the checkout (`runDesign` in `lib/agy-plugin-install.js`). The npm package ships it and its Codex twin `plugins/bdb-aos-design-codex`.
 
 **Installer choice:** `aos --design-plugin` or `aos --no-design-plugin`, stored as `designPlugin` in `~/.aos/v5-settings.json`. An interactive run asks once (default no). Without a flag or a stored answer nothing is installed. An update refreshes the design plugin only when it was chosen or is already installed, and a plugin the user disabled stays disabled. A failed step prints a warning with the manual command at the end of the run.
 

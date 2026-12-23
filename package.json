@@ -83,6 +83,8 @@
     ".cursor/",
     ".github/copilot-instructions.md",
     "plugins/bdb-aos-codex/",
+    "plugins/bdb-aos-design/",
+    "plugins/bdb-aos-design-codex/",
     ".opencode/",
     "docs/",
     "docker/",
