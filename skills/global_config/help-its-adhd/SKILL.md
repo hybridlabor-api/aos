@@ -1,7 +1,7 @@
 ---
 name: help-its-adhd
 description: >-
-  Short, direct answers for users who say they have ADHD, ask for short answers, tl;dr, too long, or feel overwhelmed. Use when brevity or one step at a time helps.
+  Short, direct answers for users who say they have ADHD, ask for short answers, tl;dr, too long, or feel overwhelmed. Use when brevity or one step at a time helps. Shortcut: /adhd.
 category: bdb-core
 ---
 
