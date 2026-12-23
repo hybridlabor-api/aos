@@ -131,7 +131,7 @@ const hasSchedulerMark = (o, depth = 0) => {
   return Object.entries(o).some(([k, v]) => SCHEDULED_KEYS.has(k) || (depth > 0 && typeof v === "string" && SCHEDULED_VALUE.test(v)) ||
     ((k === "origin" || depth > 0) && hasSchedulerMark(v, depth + 1)));
 };
-const isDesktopTyped = (e) => e.promptSource === "sdk" && e.entrypoint === "claude-desktop" && e.origin?.kind === "human" && e.turnOrigin === "human";
+const isDesktopTyped = (e) => e.promptSource === "sdk" && ["claude-desktop", "t3-code"].includes(e.entrypoint) && e.origin?.kind === "human" && e.turnOrigin === "human";
 
 // A prompt typed while Claude is still working is recorded as an attachment
 // entry (attachment.type "queued_command", commandMode "prompt") carrying
@@ -172,7 +172,7 @@ function anyOrigin(lines) {
 }
 
 // 'go', 'unproven' (reads GO, but nothing proves a human typed it) or 'none'.
-const goState = (text, human) => (text.trim().toLowerCase() !== 'go' ? 'none' : human ? 'go' : 'unproven');
+const goState = (text, human, entry) => (text.trim().toLowerCase() !== 'go' ? 'none' : human || gate?.appConfirmsHuman?.(entry, text.trim()) ? 'go' : 'unproven');
 
 function lastGo(transcriptPath) {
   const lines = getTranscriptLines(transcriptPath);
@@ -194,7 +194,7 @@ function lastGo(transcriptPath) {
       const q = queuedPrompt(msg);
       if (q) {
         if (!q.text) continue;
-        return goState(q.text, q.human);
+        return goState(q.text, q.human, msg);
       }
       // 3. Claude shape, incl. role:"user" / entry.content variants (legacy case 3).
       if (msg.type === 'user' || msg.role === 'user') {
@@ -207,7 +207,7 @@ function lastGo(transcriptPath) {
         // for transcripts with no origin anywhere.
         const strictNeeded = msg.origin !== undefined || anyOrigin(lines);
         const human = strictNeeded ? isStrictHumanEntry(msg) : isHumanEntry(msg);
-        return goState(text, human);
+        return goState(text, human, msg);
       }
     } catch { /* ignore malformed */ }
   }
@@ -368,6 +368,10 @@ async function findFreePort(start = 7799, max = 7899) {
   throw new Error('No free port in range 7799-7899');
 }
 
+const answers = async (port) => {
+  try { return (await (await fetch(`http://${HOST}:${port}/health`, { signal: AbortSignal.timeout(5000) })).json()).status === 'ok'; } catch { return false; }
+};
+
 async function determinePort() {
   // 1. Check CLI arg (--port=XXXX)
   const portArg = process.argv.find(a => a.startsWith('--port='));
@@ -388,7 +392,11 @@ async function determinePort() {
         server.listen(persisted, '127.0.0.1');
       });
       return persisted;
-    } catch { /* port taken, find new */ }
+    } catch {
+      // Started by a hook because the running daemon was slow, not dead (busy machine): leave it the port and go,
+      // otherwise every slow moment adds a process. A service keeps going, its manager would restart it for ever.
+      if (process.argv.includes('--on-demand') && await answers(persisted)) process.exit(0);
+    }
   }
 
   // 3. Find free port in range

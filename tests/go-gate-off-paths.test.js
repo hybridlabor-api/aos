@@ -155,6 +155,8 @@ describe('with the daemon', () => {
         assert.match(msg, /without proof that a human typed it/);
         assert.match(msg, /aos-gate profile off --for 15m/);
         assert.ok(!msg.includes('echo x'), 'a long command is not repeated in full');
+        add({ ...sdk, origin: { kind: 'human' }, turnOrigin: 'human' });
+        allowed('git push origin main'); // the app says a human typed it (B3 Code)
         add({ ...sdk, message: { role: 'user', content: 'go on please' } });
         const plain = blocked('git push origin main');
         assert.match(plain, /requires a fresh, literal "GO"/);
@@ -168,6 +170,12 @@ describe('with the daemon', () => {
         assert.equal((await post('/mods/check', body)).blocked, false);
         assert.equal((await post('/check', { ...body, sessionId: 's2' })).allow, false);
         assert.equal((await post('/check', { ...body, command: 'aos-gate grant publish' })).allow, false);
+    });
+    test('a hook-started daemon leaves when the running one still answers', async () => {
+        const second = spawn(process.execPath, [path.join(HOOKS, 'go-gate-daemon.mjs'), '--on-demand'], { env: env(), stdio: 'ignore' });
+        const code = await new Promise((r) => { const k = setTimeout(() => { second.kill(); r('still running'); }, 15000); second.once('exit', (c) => { clearTimeout(k); r(c); }); });
+        assert.equal(code, 0);
+        assert.equal(JSON.parse(fs.readFileSync(path.join(home, '.aos', 'go-gate-port.json'), 'utf8')).port, port);
     });
     test('/check honours profile off and still refuses store writes', async () => {
         profileOff();

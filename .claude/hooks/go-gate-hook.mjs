@@ -288,7 +288,7 @@ async function ensureDaemonRunning() {
 
   console.error('[go-gate-hook] Starting daemon...');
   try {
-    daemonProcess = spawn(process.execPath || 'node', [daemonPath], {
+    daemonProcess = spawn(process.execPath || 'node', [daemonPath, '--on-demand'], {
       detached: true,
       stdio: 'ignore',
       windowsHide: true,
