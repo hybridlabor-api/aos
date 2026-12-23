@@ -47,6 +47,10 @@ jobs:
           find . -name "*.json" -not -path "*/node_modules/*" -not -path "*/vendor/*" -not -name "tsconfig*.json" -not -path "*/.vscode/*" -not -name "tauri.conf.json" -not -name "launchSettings.json" -not -name "paint_elements.json" -print0 \
             | xargs -0 node -e 'let bad = 0; for (const f of process.argv.slice(1)) { try { JSON.parse(require("node:fs").readFileSync(f, "utf8").replace(/^\uFEFF/, "")) } catch (e) { console.error(f + ": " + e.message); bad++ } } process.exit(bad ? 1 : 0)'
 
+      - name: Install dependencies
+        working-directory: src
+        run: npm ci --ignore-scripts
+
       - name: Run affected tests
         working-directory: src
         run: |
