@@ -2985,15 +2985,17 @@ export function claudeGogateCommands(transcriptPath) {
       const e = parseEntry(line);
       const q = queuedPrompt(e);
       if (q) {
-        if (!q.human) continue;
         const parsed = parseGogate(q.text);
+        if (!q.human && !(parsed?.form === "plain" && appConfirmsHuman(e, q.text))) continue;
         if (parsed && !parsed.error) out.push({ id: q.uuid, ts: q.ts, hash: textHash(q.text), parsed, strict: true });
         continue;
       }
-      if (!e || e.type !== "user" || !isHumanEntry(e)) continue;
+      if (!e || e.type !== "user") continue;
       const text = extractClaudeText(e.message?.content ?? e.content).trim();
       const parsed = parseGogate(text);
-      if (parsed && !parsed.error) out.push({ id: e.uuid ?? null, ts: Date.parse(e.timestamp), hash: textHash(text), parsed, strict: isStrictHumanEntry(e) });
+      if (!parsed || parsed.error) continue;
+      const app = parsed.form === "plain" && !isHumanEntry(e) && appConfirmsHuman(e, text);
+      if (app || isHumanEntry(e)) out.push({ id: e.uuid ?? null, ts: Date.parse(e.timestamp), hash: textHash(text), parsed, strict: app || isStrictHumanEntry(e) });
     }
   } catch (e) { if (e.code === "SCANLIMIT") throw e; return []; } // safeMain denies on a throw
   return out;

@@ -98,3 +98,15 @@ test('unreadable database or unknown schema: blocked', { skip }, () => {
     new sqlite.DatabaseSync(path.join(d, 'statev2.sqlite')).close();
     assert.equal(isGo(entry()), false);
 });
+
+test('gogate off typed in the app counts with the same proof, direct and queued, never without it', { skip }, () => {
+    const off = 'gogate off';
+    const direct = entry({ message: { role: 'user', content: off } }), waiting = queued({ prompt: off });
+    const cmds = (e) => { fs.writeFileSync(t, JSON.stringify(e) + '\n'); return gate.claudeGogateCommands(t).map((c) => [c.parsed.cmd, c.strict]); };
+    for (const e of [direct, waiting]) assert.deepEqual(cmds(e), [], 'no database');
+    store([{ text: off }]);
+    for (const e of [direct, waiting]) assert.deepEqual(cmds(e), [['off', true]]);
+    fs.rmSync(path.join(home, '.t3'), { recursive: true, force: true });
+    store([{ text: off, createdBy: 'agent', creationSource: 'mcp' }]);
+    for (const e of [direct, waiting]) assert.deepEqual(cmds(e), [], 'sent by an agent');
+});
