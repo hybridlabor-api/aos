@@ -78,3 +78,48 @@ test('aos-store usage prints the table', () => {
   assert.match(r.stdout, /skill\s+total\s+claude\s+codex\s+opencode\s+agy/);
   assert.match(r.stdout, /pb-ship\s+2\s+1\s+0\s+0\s+1/);
 });
+
+// OpenCode 2 replaces the `part` table. Its tool blocks are not read yet, so these tests pin the skip.
+const tmpHome = (name) => {
+  const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), `aos-usage-${name}-`)));
+  process.on('exit', () => fs.rmSync(home, { recursive: true, force: true }));
+  return home;
+};
+const openDb = (home) => {
+  const file = path.join(home, '.local/share/opencode/opencode.db');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  return { file, db: new sqlite.DatabaseSync(file) };
+};
+
+test('OpenCode 2 migration: cached 1.x counts survive, 2.x rows are not read', { skip: !sqlite }, () => {
+  const home = tmpHome('migrated');
+  const { file, db } = openDb(home);
+  db.exec('CREATE TABLE part (id text PRIMARY KEY, session_id text, time_created integer, data text)');
+  db.prepare('INSERT INTO part VALUES (?, ?, ?, ?)').run('1', 'o1', Date.now(), JSON.stringify({ type: 'tool', tool: 'skill', state: { status: 'completed', input: { name: 'debugger' } } }));
+  db.close();
+  assert.deepStrictEqual(count(usage.usageRows(home)), ['opencode:debugger']);
+
+  const migrated = new sqlite.DatabaseSync(file);
+  migrated.exec('DROP TABLE part');
+  migrated.exec('CREATE TABLE session_v2 (id text PRIMARY KEY, parent_id text)');
+  migrated.exec('CREATE TABLE session_message (id text PRIMARY KEY, session_id text, type text, seq integer, time_created integer, time_updated integer, data text)');
+  migrated.prepare('INSERT INTO session_message VALUES (?, ?, ?, ?, ?, ?, ?)').run('m1', 'o2', 'assistant', 1, Date.now(), Date.now(),
+    JSON.stringify({ content: [{ type: 'tool', name: 'skill', input: { name: 'tdd' }, state: { status: 'completed' } }] }));
+  migrated.close();
+
+  assert.deepStrictEqual(count(usage.usageRows(home)), ['opencode:debugger']);
+  const cached = JSON.parse(fs.readFileSync(path.join(home, '.aos', 'skill-usage.json'), 'utf8'));
+  assert.deepStrictEqual(cached.opencode.uses.map((u) => u[1]), ['debugger']);
+});
+
+test('OpenCode 2 db with no 1.x history: no rows, no throw, unreadable db too', { skip: !sqlite }, () => {
+  const home = tmpHome('oc2only');
+  const { db } = openDb(home);
+  db.exec('CREATE TABLE session_v2 (id text PRIMARY KEY, parent_id text)');
+  db.exec('CREATE TABLE session_message (id text PRIMARY KEY, session_id text, type text, seq integer, time_created integer, time_updated integer, data text)');
+  db.close();
+  assert.deepStrictEqual(count(usage.usageRows(home)), []);
+
+  fs.writeFileSync(path.join(home, '.local/share/opencode/opencode.db'), 'not a sqlite file');
+  assert.deepStrictEqual(count(usage.usageRows(home)), []);
+});
