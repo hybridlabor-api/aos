@@ -21,12 +21,15 @@ A long session fills the context window. `/clear` empties it, so everything that
 
 1. **Collect ground truth first.** Run read-only commands and write only what they return, dated:
    - In each worktree you worked in: `git branch --show-current`, `git status -sb`, `git log --oneline -15`; once per repo: `git worktree list`.
+   - Once per repo: `git fetch origin`, then the default branch (`git symbolic-ref --short refs/remotes/origin/HEAD`), `git rev-list --left-right --count <branch>...origin/<default>` for the current branch, and `git branch -a --no-merged origin/<default>`. Local `main` alone can be behind or ahead of the remote.
    - Last validate/test result: run `npm run validate` (or `npm test`) if `package.json` has it; record exit code and last summary line. None found: write `none found`.
    - `gh pr list --state open` (if gh exists), `npm view <pkg> dist-tags --prefer-online` per released package, `pgrep -fl` for background workers, the running services you care about, disk space after a heavy run.
    - Anything you cannot verify goes under "Unverified" in section 4.
 2. **Classify every claimed open item** (from plan, notes or chat):
-   - `DONE`: a commit in `git log` matches it (`git log --oneline --grep=<term>` for older work), or the file or function exists and `grep` finds it. Record the SHA, path or grep line as evidence.
-   - `OPEN`: no matching commit, and the file or grep check shows it is missing.
+   - Search **all** refs, not the current branch: `git log --all --oneline --grep=<term>`. A log of the current branch alone calls work finished on another branch OPEN.
+   - `DONE`: a matching commit is reachable from `origin/<default>` (check `git branch -a --contains <sha>`), or the file or function exists there and `grep` finds it. Record the SHA, path or grep line as evidence.
+   - `DONE, NOT MERGED`: a matching commit exists, but only on a branch from `git branch -a --no-merged origin/<default>`. Record the SHA and the branch. This is its own state: never OPEN (the work exists) and never plain DONE (the default branch lacks it). List it in section 4 with the merge or release step it still needs.
+   - `OPEN`: no matching commit on any ref, and the file or grep check shows it is missing.
    - `UNKNOWN`: the checks cannot decide. Never turn UNKNOWN into DONE or OPEN by guessing.
    - Never classify from the plan's wording, a "next" line or a checkbox.
 3. **Draft the handoff** to `~/.aos/briefs/handoff-<harness>-<project-slug>-<YYYY-MM-DD-HHMM>.md` (slug from `.aos/project.json`, else the repository name of `git remote get-url origin`, else the folder name; a worktree must use the repository name, so every worktree finds the same pointer). Use exactly these sections, each short and concrete, with absolute paths and command lines a stranger can run:
@@ -42,9 +45,10 @@ A long session fills the context window. `/clear` empties it, so everything that
    Never write secrets, tokens, key values or file contents that may hold them. Name the file and variable where a secret lives, never the value. Do not paste whole logs.
 4. **Checklist before writing.** Compare the draft against the step 1 output and fix it until every line passes:
    - [ ] Branch and worktree paths match `git branch --show-current` and `git worktree list`.
-   - [ ] Every SHA in the draft appears in `git log --oneline -15` or in a `git log` search.
+   - [ ] Every SHA in the draft appears in `git log --oneline -15` or in a `git log --all` search.
    - [ ] Every DONE item has its evidence next to it; nothing is in section 3 without a commit, file or grep line.
-   - [ ] No DONE item is under Open, and no OPEN item is under Verified done.
+   - [ ] No DONE item is under Open, and no OPEN item is under Verified done. `DONE, NOT MERGED` items are under section 4 with their branch, never in section 3.
+   - [ ] When a release or version is mentioned, the published version (`npm view`) was re-checked this session, not copied from a plan.
    - [ ] Every fact has a source tag and date; no plan or chat fact contradicts the repo.
    - [ ] The validate/test line matches step 1.
 5. **Write the handoff** file from the checked draft.
