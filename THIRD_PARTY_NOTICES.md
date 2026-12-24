@@ -1012,3 +1012,38 @@ Implemented 2026-12-16; all screened with NVIDIA SkillSpector beforehand.
   checklist). The upstream 39 MB skill corpus and its scripts were not
   vendored or copied. All three were SkillSpector-screened (static pass)
   before use; see `scan-results.md` in the integration artifacts.
+
+## Butter-Creatives/wrap-anything
+
+- **Upstream:** <https://github.com/Butter-Creatives/wrap-anything>
+- **Pinned commit:** 27480153e841393d169950477009d77a64a96970
+- **License:** MIT (`SPDX-License-Identifier: MIT`)
+- **Copyright:** Copyright (c) 2026 Butter
+
+Vendored as `skills/global_config/wrap-anything/`: `SKILL.md`, `assets/template/index.html`, `assets/template/timeline.js`, `references/ease.js`, `references/2024/*`, `references/2025/*`, and `references/2026/{year-card,ripple-background,stat-counter,ranked-list}.html`.
+
+**Changes made:** frontmatter added (`category`, `source`); brand references removed; the third-party sales link and the scraping instructions removed; SRI added to the CDN script tags. Album artwork, the Stretchy Wrapped templates and the example renders are not included.
+
+Full licence text:
+
+MIT License
+
+Copyright (c) 2026 Butter
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
