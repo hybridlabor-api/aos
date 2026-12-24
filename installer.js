@@ -6251,6 +6251,7 @@ const READ_ONLY_AGENT_SLUGS = new Set([
     'reviewer-1',
     'reviewer-2',
     'advisor',
+    'scout',
     'security-reviewer',
     'database-reviewer',
     'silent-failure-hunter',
