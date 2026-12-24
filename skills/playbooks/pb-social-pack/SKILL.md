@@ -51,5 +51,6 @@ Run log: `production_artifacts/pb-social-pack-<date>.md` in the start directory,
 Rules
 - Anything other than the literal GO (case-insensitive) is not a GO; a GO covers only that one step, one time.
 - A failed check stops the run: write the failure into the run log and report. No silent retries.
+- Before the step 6 GO, check each post against its platform's text limit and media rules (for example the YouTube title length in the upload reference); a violation stops the run, and the agent never trims a post silently.
 - GO is by contract in every harness. The go-gate hook is only a backstop on Claude Code, OpenCode and agy (Codex: unverified; Cursor, Kimi: none). A missing hook is never permission to proceed.
 - Write one run-log line per step as it completes (`N. done|skipped|failed — artifact — check result`) and `WAITING FOR GO: <step>` at each gate.

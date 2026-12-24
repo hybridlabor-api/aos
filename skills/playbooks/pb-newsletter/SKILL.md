@@ -38,4 +38,5 @@ Run log: `run-log.md` in the save folder, never committed
 Rules
 - Anything other than the literal GO (case-insensitive) is not a GO; a GO covers only that one step, one time.
 - A failed check stops the run: write the failure into the run log and report. No silent retries.
+- Before the step 4 GO, the recipients must be opted in and the body must carry an unsubscribe link; if either is missing, stop with "consent or unsubscribe missing" and send nothing.
 - Write one run-log line per step as it completes (`N. done|skipped|failed — artifact — check result`) and `WAITING FOR GO: <step>` at each gate.
