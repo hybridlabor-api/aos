@@ -11,7 +11,7 @@ const ROOT = join(fileURLToPath(import.meta.url), '..', '..');
 import { tickWatches, addWatch, readWatches, removeWatch } from '../lib/hub/inbox.mjs';
 
 test('inbox watch persistence and add/remove', () => {
-    const watch = addWatch(HOME, { upstream: 'test', readTool: 'read', cursorField: 'ts' });
+    const watch = addWatch(HOME, { upstream: 'test_mcp', readTool: 'read', cursorField: 'ts' });
     assert.ok(watch.id, 'Watch gets an ID');
     let watches = readWatches(HOME);
     assert.equal(watches.length, 1);
