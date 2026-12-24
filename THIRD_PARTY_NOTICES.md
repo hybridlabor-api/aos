@@ -1087,6 +1087,19 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+## openslop/nightshift and pavelhov/social-media-skills (6.3)
+
+Both are MIT; the full license text ships as `LICENSE` in each skill folder.
+
+- **openslop/nightshift** (Copyright (c) 2026 Nightshift contributors, <https://github.com/openslop/nightshift>,
+  commit `c9b4e51d`): the 16 job files in `skills/global_config/nightshift/references/jobs/`, edited so that a job ends
+  with a local branch and a report. `_common.md` and `SKILL.md` are rewritten. Runner scripts, console and settings
+  that turn off permission prompts are not included.
+- **pavelhov/social-media-skills** (Copyright (c) 2026 Frank Heijdenrijk,
+  <https://github.com/pavelhov/social-media-skills>, commit `1680b37b`): 106 of 107 skills as guides and 19 tool guides
+  in `skills/media-eventtech/social-media/references/`. The named scheduler is replaced by "the publishing tool", its
+  API pages, the `scheduling-and-queue` skill and the evals are left out. `SKILL.md` is new.
+
 ## Ideas adapted without copied text
 
 - **openslop/nightshift** (MIT, <https://github.com/openslop/nightshift>): one small job per unattended run and

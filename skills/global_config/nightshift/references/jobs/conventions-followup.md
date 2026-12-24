@@ -1,0 +1,71 @@
+# Job: conventions-followup
+
+The `conventions` job leaves a list called `Flagged, not fixed`. This job works that list. Behavior changes are allowed here. They must be small, deliberate, tested, and named in the report.
+
+## Inputs, in order
+
+1. The `Flagged, not fixed` sections of recent sweep PRs, newest first: `gh pr list --repo $REPO_SLUG --state all --search "nightly conventions sweep in:title" --limit 10 --json number,body`.
+2. `OWNER`'s comments on recent follow-up PRs, and which of them were closed without merging. Drop a flag the owner turned down there or in `lessons.md`.
+3. Open PRs. Drop a flag one of them already fixes.
+
+Check every flag against today's code before you touch it. Drop the ones the code no longer has.
+
+## What to take
+
+Pick one theme, not a grab bag. About 3 to 6 flags. About 15 files at most. A reviewer must hold the whole PR in their head.
+
+Order:
+
+1. Likely live bugs: a button that does nothing, a tooltip that cannot open, an error that gets swallowed on a real path.
+2. Tighten a type so a check is no longer needed, then delete the check.
+3. Design token fixes. Read the repo's design doc first.
+4. Duplication last.
+
+Skip a flag tonight, and say why in the report, if:
+
+- The fix would conflict with an open PR (check the files and lines it touches).
+- The fix needs a new dependency, a new layer, a cache or memo shim, or a comment to explain itself.
+- The right answer depends on product intent you cannot read from code, docs, or tests. Ask the owner in the report. Do not guess.
+- It is only a rename or a re-sort with no real gain. Skip it.
+
+## How to fix
+
+- The fix is whatever the repo's rule files say the right shape is, not the exact words in the flag.
+- If a check exists only because a type allows a value that never really happens, tighten the type and delete the check. Look at every place that uses it.
+- Branch on one clear `kind` field, not on a word buried inside the data.
+- Defaults and opinions belong in the layer that owns them, not in low-level helpers. Move the tests with them.
+- Code that catches an error, logs it, and carries on should let the error through instead, unless `OWNER` said the carry-on was on purpose.
+- Update tests that pinned the old behavior. Add one that pins the new. Never delete a failing test to go green.
+- Do not force a type to be quiet when you could fix the type.
+
+## Steps
+
+1. Read the sweep PRs, `OWNER`'s comments, and the open PRs.
+2. Choose the batch. Write it down, with skip reasons, before you edit.
+3. Fix. Run `$CHECKS`.
+4. Commit: `refactor: nightly conventions follow-up <YYYY-MM-DD>, <theme>`. Write the report with the body below.
+5. If nothing qualifies, report no change.
+
+## report
+
+```
+Nightly conventions follow-up. Theme: <theme>.
+
+## Behavior changes
+- `<file>`: <before> to <after>. Why: <rule>. Tests: <which>.
+
+## Contract changes
+- <type or field made required, union variant added, guard deleted, references updated (count)>
+
+## Flags resolved
+- <id>: ...
+
+## Skipped tonight
+- <flag>: blocked by PR #N | rejected: <why> | needs product call: <the question>
+
+## Checks
+<what ran, all pass>
+
+## Merge-conflict guard
+<guard output>
+```

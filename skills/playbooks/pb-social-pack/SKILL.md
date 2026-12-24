@@ -21,7 +21,7 @@ est_time: 30-60 min
 ---
 
 # Release social pack
-Part of pb-content-studio (step f: social pack).
+Part of pb-content-studio (step f: social pack). For the craft of one post, hook or platform, open the matching guide in the `social-media` skill.
 What you get: posts per platform and clip cut-downs from your release recap, every claim traceable to a fact, handed off for publishing after your GO.
 
 ## Inputs
