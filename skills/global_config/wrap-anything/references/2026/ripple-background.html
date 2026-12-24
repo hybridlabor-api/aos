@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped Ripple Background (2026)</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js" integrity="sha384-rcP1CPdkMPs3RfZNrF0DgxdaFM1t5rcIw5CmGbe+Y/2EVHpXRuKoaRqnjQfkg8/a" crossorigin="anonymous"></script>
+<style>body { margin: 0; padding: 16px; background: #222; color: #eee; font: 14px sans-serif; }</style>
+</head>
+<body>
+<script>
+/**
+ * Wrapped Ripple Background (2026)
+ * Ripple Background: blurred 3D "petal" shapes drifting in two groups (top and bottom), mapped through a 5-stop color palette with grain.
+ *
+ * Edit CONFIG below to change the text, colors, fonts and timing.
+ */
+const totalFrames = 420 // clip length in frames (60fps)
+const BACKGROUND = '#141218' // preview background behind the component
+
+const FPS = 60
+// '#rrggbb' -> [r, g, b] in 0..1 (for shader uniforms)
+function rgb01(hex) {
+  const c = color(hex)
+  return [red(c) / 255, green(c) / 255, blue(c) / 255]
+}
+// Draw a component's framebuffer centered on the canvas
+function blit(fbo, w, h) {
+  push()
+  imageMode(CENTER)
+  noTint()
+  image(fbo, 0, 0, w, h)
+  pop()
+}
+
+const RIPPLE_PALETTES = {
+  // [shadow, outer, middle, inner, core]
+  'Thermal': ['#121014', '#e0263c', '#36c45a', '#47d0ff', '#e8f6ff'],
+  'Violet lime': ['#131118', '#4a2fe6', '#a7a4ff', '#a9cf3a', '#f4f9c8'],
+  'Ember': ['#150e11', '#8a1f35', '#f07a6a', '#ffc58a', '#fff4dc'],
+  'Ocean': ['#0b1117', '#1a3fa8', '#2fb0d8', '#8ff0d8', '#f0fffb'],
+  'Candy': ['#140f18', '#ff4fa3', '#ffb84f', '#7ef0c0', '#ffffff']
+}
+
+const CONFIG = {
+  width: 360,
+  height: 640,
+  palette: 'Violet lime', // a key of RIPPLE_PALETTES, or 'Custom' to use customColors
+  customColors: ['#121014', '#e0263c', '#36c45a', '#47d0ff', '#e8f6ff'], // shadow, outer, middle, inner, core
+  seed: 0, // changes the shapes' layout (0-1000)
+  speed: 100, // % animation speed
+  secondGroup: true, // also fill the bottom half with a second group
+  blur: 24,
+  exposure: 170, // brightness of the shapes (%)
+  clearMiddle: 30, // keeps a calm band through the middle of the frame (0-80)
+  colorWarp: 35, // wobble of the color bands (0-100)
+  grain: 40 // 0-100
+}
+
+// Read by the shaders/drawing below; set right before drawing.
+let rippleActive = CONFIG
+let rippleFboB
+let rippleMapFx
+let rippleT = 0
+
+const rippleRand = (k) => { const v = Math.sin((rippleActive.seed + 1) * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
+
+function rippleStop(i) {
+  const hexes = rippleActive.palette === 'Custom'
+    ? rippleActive.customColors
+    : RIPPLE_PALETTES[rippleActive.palette] || RIPPLE_PALETTES['Thermal']
+  return rgb01(hexes[i])
+}
+
+function rippleDrawGroup(g, t, W, H) {
+  const sr = rippleRand
+  const b0 = g * 40
+  push()
+  const gx = (sr(b0 + 1) - 0.5) * W * 0.8
+  const gy = (g === 0 ? -1 : 1) * H * (0.38 + sr(b0 + 2) * 0.2)
+  translate(gx, gy, 0)
+  rotateX((sr(b0 + 3) - 0.5) * PI * 0.6)
+  rotateY((sr(b0 + 4) - 0.5) * PI * 0.6)
+  const dir = sr(b0 + 6) > 0.5 ? 1 : -1
+  rotateZ(sr(b0 + 5) * TWO_PI + t * dir * (0.06 + sr(b0 + 7) * 0.3))
+  const n = 3 + Math.floor(sr(b0 + 8) * 4.99)
+  const inner = (0.04 + sr(b0 + 9) * 0.4) * H * 0.5
+  const baseL = (0.8 + sr(b0 + 11) * 1.1) * H * 0.5
+  const baseT = (0.012 + Math.pow(sr(b0 + 12), 1.5) * 0.2) * H * 0.5
+  for (let b = 0; b < n; b++) {
+    const L = baseL * (0.6 + 0.8 * sr(b0 + 10 + b))
+    const th = baseT * (0.6 + 0.8 * sr(b0 + 20 + b))
+    push()
+    rotateZ(TWO_PI * b / n + (sr(b0 + 30 + b) - 0.5) * 0.6)
+    translate(inner + L / 2, 0, 0)
+    rotateX((sr(b0 + 35 + b) - 0.5) * 0.8)
+    scale(L / 2, th, th * 0.7)
+    sphere(1, 32, 20)
+    pop()
+  }
+  pop()
+}
+
+function rippleBuildShader() {
+  rippleMapFx = buildFilterShader(() => {
+    const k0 = uniformVec3(() => rippleStop(0))
+    const k1 = uniformVec3(() => rippleStop(1))
+    const k2 = uniformVec3(() => rippleStop(2))
+    const k3 = uniformVec3(() => rippleStop(3))
+    const k4 = uniformVec3(() => rippleStop(4))
+    const expo = uniformFloat(() => rippleActive.exposure / 100)
+    const clr = uniformFloat(() => rippleActive.clearMiddle / 100)
+    const gamt = uniformFloat(() => rippleActive.grain / 100)
+    const texB = uniformTexture(() => rippleFboB)
+    const two = uniformFloat(() => rippleActive.secondGroup ? 1 : 0)
+    const tw = uniformFloat(() => rippleT)
+    const wamt = uniformFloat(() => rippleActive.colorWarp / 100)
+    filterColor.begin()
+    const uv = filterColor.texCoord
+    const wx = sin(uv.y * 9.0 + tw * 0.7) + 0.5 * sin(uv.y * 21.0 - tw * 1.1 + uv.x * 6.0)
+    const wy = sin(uv.x * 8.0 - tw * 0.6) + 0.5 * sin(uv.x * 19.0 + tw * 0.9 + uv.y * 7.0)
+    const wuv = uv + [wx, wy] * (wamt * 0.018)
+    const sA = getTexture(filterColor.canvasContent, wuv)
+    const sB = getTexture(texB, wuv)
+    const topM = 1.0 - smoothstep(0.38, 0.56, uv.y)
+    const botM = smoothstep(0.44, 0.62, uv.y)
+    const s = [max(sA.r * topM, sB.r * botM * two), 0.0, 0.0]
+    const mid = smoothstep(clr * 0.3, clr * 0.5 + 0.18, abs(uv.y - 0.5))
+    const L = clamp(s.r * expo * mix(1.0, mid, step(0.001, clr)), 0.0, 1.0) * 4.0
+    let col = mix(k0, k1, clamp(L, 0.0, 1.0))
+    col = mix(col, k2, clamp(L - 1.0, 0.0, 1.0))
+    col = mix(col, k3, clamp(L - 2.0, 0.0, 1.0))
+    col = mix(col, k4, clamp(L - 3.0, 0.0, 1.0))
+    const gpx = floor(uv * filterColor.canvasSize)
+    const gn = fract(sin(dot(gpx, [12.9898, 78.233])) * 43758.5453) - 0.5
+    col = col + gn * gamt * 0.2
+    filterColor.set([col, 1.0])
+    filterColor.end()
+  })
+}
+
+async function createRippleBackground() {
+  const cfg = CONFIG
+  const W = cfg.width, H = cfg.height
+  // The shapes render at low resolution since they're blurred anyway.
+  const fboA = createFramebuffer({ width: W, height: H, density: 0.4 })
+  const fboB = createFramebuffer({ width: W, height: H, density: 0.4 })
+  const out = createFramebuffer({ width: W, height: H })
+  if (!rippleMapFx) rippleBuildShader()
+
+  function paintGroup(target, g, t) {
+    target.draw(() => {
+      background(0)
+      noStroke()
+      ambientLight(40)
+      const la = rippleRand(90 + g * 7) * TWO_PI
+      directionalLight(255, 255, 255, Math.cos(la) * 0.7, Math.sin(la) * 0.7, -0.6)
+      directionalLight(90, 90, 90, -Math.cos(la) * 0.5, 0.3, -0.8)
+      fill(255)
+      rippleDrawGroup(g, t, W, H)
+      if (cfg.blur > 0) filter(BLUR, cfg.blur)
+    })
+  }
+
+  function draw(frame) {
+    rippleActive = cfg
+    rippleFboB = fboB
+    const t = frame / FPS * cfg.speed / 100
+    rippleT = t
+    paintGroup(fboA, 0, t)
+    if (cfg.secondGroup) paintGroup(fboB, 1, t)
+    out.draw(() => {
+      noLights()
+      clear()
+      push()
+      imageMode(CENTER)
+      image(fboA, 0, 0, W, H)
+      pop()
+      filter(rippleMapFx)
+    })
+    return out
+  }
+
+  return { w: W, h: H, draw }
+}
+
+let comp
+
+async function setup() {
+  createCanvas(360, 640, WEBGL)
+  pixelDensity(3)
+  comp = await createRippleBackground()
+}
+
+function draw() {
+  background(BACKGROUND)
+  const frame = (frameCount - 1) % totalFrames // 0..totalFrames-1
+  blit(comp.draw(frame), comp.w, comp.h)
+}
+</script>
+</body>
+</html>

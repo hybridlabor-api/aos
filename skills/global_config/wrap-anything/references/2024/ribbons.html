@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped Ribbons (2024)</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js" integrity="sha384-rcP1CPdkMPs3RfZNrF0DgxdaFM1t5rcIw5CmGbe+Y/2EVHpXRuKoaRqnjQfkg8/a" crossorigin="anonymous"></script>
+<style>body { margin: 0; padding: 16px; background: #222; color: #eee; font: 14px sans-serif; }</style>
+</head>
+<body>
+<script>
+/**
+ * Wrapped Ribbons (2024)
+ * Vertical bezier ribbons whose colors flow through a 4-color palette via
+ * noise, with a drifting starfield and occasional white "ball" that rides a
+ * ribbon. Ribbons draw on/off at the start/end.
+ *
+ * Techniques worth lifting: bezierPoint() ribbons as QUAD_STRIP with
+ * per-vertex fill from a noise-sampled palette (lerpPalette), staggered
+ * per-strip draw-on, point() starfield.
+ *
+ * Easing functions are inlined (only those used).
+ */
+
+const totalFrames = 300 // clip length in frames (60fps)
+
+const Ease = {
+  easeInOutQuart: (t) => t < 0.5 ? 8 * t * t * t * t : 1 - 8 * --t * t * t * t,
+}
+
+// Tweakable constants
+const colors = ['#ff1717', '#fab1b1', '#075f41', '#7ff56f'] // Gradient colors 1-4
+const strips = 26 // Stripes
+const stars = true // Show stars
+const bgColor = '#000' // Background
+
+let centerX
+let centerY
+
+let starLocs = []
+
+function setup() {
+  createCanvas(360, 640, WEBGL)
+  pixelDensity(3)
+
+  for (let i = 0; i < 200; i++) {
+    starLocs.push({ x: random(width), y: random(height * 1.2), r: random(3) + 1 })
+  }
+}
+
+function makeControls(startX) {
+  const p0 = { x: startX, y: -height/2 }
+  const p1 = { x: -startX / 20, y: -height*0.5 }
+  const p2 = { x: -startX / 20, y: height*0.5 }
+  const p3 = { x: startX, y: height/2 }
+  return [p0, p1, p2, p3]
+}
+
+function lerpPalette(cs, amt) {
+  const a = floor(amt)
+  const b = ceil(amt)
+  const mix = amt - a
+  return lerpColor(cs[a%cs.length], cs[b%cs.length], mix)
+};
+
+function drawStrip(startX, endX, cs, time, stripNum, progress) {
+  const leftControls = makeControls(startX)
+  const rightControls = makeControls(endX)
+
+  const numPoints = ceil(height/20)
+
+  noiseDetail(2, 0.2)
+  const iOff = map(noise(time * 0.0009, startX * 0.01), 0, 1, 0.05, -0.05)
+  let tMin = 0
+  let tMax = 1
+  if (progress < 1) {
+    const off = noise(stripNum * 20) * 0.5
+    const p = Ease.easeInOutQuart(map(progress, off, off + 0.5, 0, 1, true))
+    const dir = noise(stripNum*10) > 0.2 ? 1 : -1
+    if (dir === 1) {
+      tMin = 1 - p
+    } else {
+      tMax = p
+    }
+  }
+
+  noStroke()
+  beginShape(QUAD_STRIP)
+  for (let i = 0; i <= numPoints; i++) {
+    const t = map(i/numPoints, 0, 1, tMin, tMax)
+    fill(
+      lerpPalette(cs, map(noise(1000 + time*0.0007 + sin(stripNum) * 0.1, 1000 + startX*0.006, i*0.018), 0.15, 0.6, 0, cs.length, true))
+    )
+    for (const controls of [leftControls, rightControls]) {
+      const x = bezierPoint(...controls.map(p => p.x), t)
+      const y = bezierPoint(...controls.map(p => p.y), t)
+      vertex(x, y)
+    }
+  }
+  endShape()
+}
+
+function drawStars(t, alpha) {
+  stroke(255, 80 * pow(alpha, 0.5))
+  push()
+  scale(1, -1)
+  translate(-width/2, -height * 0.6)
+  for (const { x, y, r } of starLocs) {
+    strokeWeight(r)
+    point(x, (y + t * 0.005) % height * 1.2)
+  }
+  pop()
+}
+
+function draw() {
+  push()
+  background(bgColor)
+
+  const cs = [
+    color(0,0),
+    color(0,0),
+    color(colors[0]),
+    color(colors[1]),
+    color(colors[1]),
+    color(colors[2]),
+    color(colors[2]),
+    color(colors[3]),
+    color(colors[0]),
+    color(colors[1]),
+    color(colors[1]),
+    color(colors[2]),
+    color(colors[2]),
+    color(colors[3]),
+    color(0,0),
+    color(0,0),
+  ]
+
+  const t = millis()
+  const totalTime = totalFrames * (1000 / 60)
+  const transitionTime = 3000
+
+  const entranceProgress = map(t, 0, transitionTime, 0, 1, true)
+  const exitProgress = map(t, totalTime - transitionTime, totalTime, 1, 0, true)
+  const appearProgress = entranceProgress * exitProgress
+
+  stars && drawStars(t, appearProgress)
+
+  for (let i = 0; i < strips; i++) {
+    const startX = map(i, 0, strips, -width*0.4, width*0.4)
+    const endX = map(i+1, 0, strips, -width*0.4, width*0.4)
+    const expand = map(sin(startX * 0.1), -1, 1, 0, width*0.08)
+    fill(colors[i%colors.length])
+    drawStrip(startX-expand, endX+expand, cs, t, i, appearProgress)
+  }
+
+  const ballTime = 800
+  const ballProgress = (t % ballTime) / ballTime
+  const ballN = floor(t / ballTime)
+  if (noise(ballN*30) > 0.2 && ballN > 1 && ballN < floor(totalFrames*1000/60/ballTime)) {
+    const ballX = map(sin(ballN*Math.E), -1, 1, -width/3, width/3)
+    const ctrls = makeControls(ballX)
+    const x = bezierPoint(...ctrls.map(p => p.x), ballProgress)
+    const y = bezierPoint(...ctrls.map(p => p.y), ballProgress)
+    const ballR = (1-sin(ballProgress * PI)) * 10 + 5
+    noStroke()
+    fill(255, 255 * appearProgress)
+    circle(x, y, ballR)
+  }
+  pop()
+}
+</script>
+</body>
+</html>
