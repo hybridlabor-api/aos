@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped Diamond (2024)</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js" integrity="sha384-rcP1CPdkMPs3RfZNrF0DgxdaFM1t5rcIw5CmGbe+Y/2EVHpXRuKoaRqnjQfkg8/a" crossorigin="anonymous"></script>
+<style>body { margin: 0; padding: 16px; background: #222; color: #eee; font: 14px sans-serif; }</style>
+</head>
+<body>
+<script>
+/**
+ * Wrapped Diamond (2024)
+ * Rows of gradient bars that slide out from the center line into a diamond
+ * silhouette, with an inner gradient continuously scrolling; exits by
+ * sliding away. Direction can be horizontal or vertical.
+ *
+ * Techniques worth lifting: mirrored rows via scale(side, 1), per-row
+ * distance-from-center easing, rotate(PI/2) + swapped w/h for a vertical
+ * variant, a 3-stop QUAD_STRIP gradient bar.
+ *
+ * Easing functions are inlined (only those used).
+ */
+
+const totalFrames = 300 // clip length in frames (60fps)
+
+const Ease = {
+  easeInOutQuart: (t) => t < 0.5 ? 8 * t * t * t * t : 1 - 8 * --t * t * t * t,
+}
+
+// Tweakable constants
+const bgColor = '#fce371' // Inner background
+const fgColor = '#000000' // Gradient outer
+const accentColor = '#61bcf9' // Gradient inner
+const midColor = '#0101f8' // Gradient middle
+const outerBg = '#000000' // Outer background
+const repeats = 32 // Lines
+const direction = 'h' // 'h' or 'v'
+
+function setup() {
+  createCanvas(360, 640, WEBGL)
+  pixelDensity(3)
+}
+function drawRect(w, h) {
+  noStroke()
+  beginShape(QUAD_STRIP)
+  fill(accentColor)
+  vertex(0, -h/2)
+  vertex(0, h/2)
+  fill(midColor)
+  vertex(w/2, -h/2)
+  vertex(w/2, h/2)
+  fill(fgColor)
+  vertex(w, -h/2)
+  vertex(w, h/2)
+  endShape()
+}
+function draw() {
+  push()
+  background(outerBg)
+  let w = width
+  let h = height
+  if (direction !== 'h') {
+    [w, h] = [h, w];
+    rotate(PI/2);
+  }
+  const t = millis()
+  const totalTime = totalFrames * (1000 / 60)
+  const transitionTime = 1500
+  const entranceProgress = map(t, 0, transitionTime, 0, 1, true)
+  const exitProgress = map(t, totalTime - transitionTime, totalTime, 0, 1, true)
+  for (const { start, end, pauseAt, bg } of [
+    { start: 0.2, end: 1, pauseAt: 1, bg: bgColor },
+    ...(entranceProgress === 1 ? [] : [{ start: 0, end: 1, pauseAt: 1 }]),
+  ]) {
+    const leftProgress = Ease.easeInOutQuart(map(entranceProgress, start, end, 0, 1, true))
+    const rightProgress = Ease.easeInOutQuart(exitProgress)
+
+    const rh = h/repeats
+
+    for (const side of [-1, 1]) {
+      push()
+      scale(side, 1)
+      for (let i = 0; i < repeats; i++) {
+        push()
+        const fromCenter = abs(i - (repeats-1)/2)/((repeats-1)/2)
+        const targetX = pow(
+          (1 - fromCenter),
+          map(leftProgress, 0, 1, 2, 1)
+        ) * max(w, h)/2
+        const exitOffset = rightProgress * map(fromCenter, 0, 1, w, w/2)
+        const x = targetX * leftProgress * pauseAt + exitOffset
+        translate(
+          x,
+          map(i, 0, repeats-1, (-h + rh)/2, (h - rh)/2, true)
+        )
+        const innerOffset = w/2 * (((millis() - transitionTime) * 0.00015 + 1) % 1)
+        drawRect(innerOffset * leftProgress, rh)
+        push()
+        translate(innerOffset * leftProgress, 0)
+        drawRect(w/2 * leftProgress, rh)
+        pop()
+        if (bg) {
+          noStroke()
+          fill(bg)
+          beginShape(QUAD_STRIP)
+          vertex(0, -rh/2)
+          vertex(0, rh/2)
+          vertex(-x + exitOffset, -rh/2)
+          vertex(-x + exitOffset, rh/2)
+          endShape()
+        }
+        pop()
+      }
+      pop()
+    }
+  }
+  pop()
+}
+</script>
+</body>
+</html>

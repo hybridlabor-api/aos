@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped Checkers (2025)</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js" integrity="sha384-rcP1CPdkMPs3RfZNrF0DgxdaFM1t5rcIw5CmGbe+Y/2EVHpXRuKoaRqnjQfkg8/a" crossorigin="anonymous"></script>
+<style>body { margin: 0; padding: 16px; background: #222; color: #eee; font: 14px sans-serif; }</style>
+</head>
+<body>
+<script>
+/**
+ * Wrapped Checkers (2025)
+ * A scrolling checkerboard band (half the frame height) drawn in a fragment
+ * shader. Cells light up with the accent color in a travelling wave.
+ *
+ * Techniques worth lifting: buildMaterialShader() with pixelInputs, per-cell
+ * binning in a shader, time uniform driving a highlight wave.
+ */
+const totalFrames = 300 // clip length in frames (60fps)
+
+// Authored at 240x427; scaled up to fill the 360x640 canvas
+const SCALE = 1.5
+const W = 360 / SCALE
+const H = 640 / SCALE
+
+// Tweakable constants
+const c1 = '#EED' // Background
+const c2 = '#000' // Foreground
+const c3 = '#99F' // Accent
+
+let checkers
+
+function checkersBuilder() {
+  const size = uniformVec2()
+  const t = uniformFloat(() => millis())
+  pixelInputs.begin()
+  const coord = pixelInputs.texCoord + [t / 3000, 0]
+  let s = 1
+  if (mod(floor(coord.y * 3), 2) == 1) {
+    s *= -1
+  }
+  if (mod(floor(coord.x * size.x / 15), 2) == 1) {
+    s *= -1
+  }
+  let localX = fract(coord.x * size.x / 15)
+  const bin = (val, bins) => floor(val * bins) / bins
+  let xBin = bin(coord.x, 15)
+  let yBin = bin(coord.y, 3)
+  let off = xBin + yBin * 0.2
+  let highlightProgress = max(0, sin(t / 2000 * TWO_PI + PI + off))
+  let c = color(c1)
+  if (s == -1) {
+    if (localX < highlightProgress) {
+      c = color(c3)
+    } else {
+      c = color(c2)
+    }
+  }
+  pixelInputs.color = c
+  pixelInputs.end()
+}
+
+async function setup() {
+  createCanvas(360, 640, WEBGL)
+  pixelDensity(3)
+  checkers = buildMaterialShader(checkersBuilder)
+}
+
+function draw() {
+  push()
+  scale(SCALE)
+  background(c1)
+  noStroke()
+
+  push()
+  shader(checkers)
+  checkers.setUniform('size', [W, H * 0.5])
+  plane(W, H * 0.5)
+  pop()
+  pop()
+}
+</script>
+</body>
+</html>

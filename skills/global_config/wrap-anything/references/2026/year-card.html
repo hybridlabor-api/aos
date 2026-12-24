@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped Year Card (2026)</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js" integrity="sha384-rcP1CPdkMPs3RfZNrF0DgxdaFM1t5rcIw5CmGbe+Y/2EVHpXRuKoaRqnjQfkg8/a" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/p5.woff2@0.0.3/lib/p5.woff2.js" integrity="sha384-OamS09GLaEl3L/xvILGCRO/pW4w7TcScdSKIb9hopuFK7LPRIO/SxUTEBLiOJi+p" crossorigin="anonymous"></script>
+<style>body { margin: 0; padding: 16px; background: #222; color: #eee; font: 14px sans-serif; }</style>
+</head>
+<body>
+<script>
+/**
+ * Wrapped Year Card (2026)
+ * Year Card: glowing concentric rings with either the big gradient year or a spinning globe in the middle.
+ *
+ * Edit CONFIG below to change the text, colors, fonts and timing.
+ */
+const totalFrames = 240 // clip length in frames (60fps)
+const BACKGROUND = '#141218' // preview background behind the component
+
+const FPS = 60
+const clamp01 = (x) => Math.min(1, Math.max(0, x))
+const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3)
+const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2) }
+// '#rrggbb' -> [r, g, b] in 0..1 (for shader uniforms)
+function rgb01(hex) {
+  const c = color(hex)
+  return [red(c) / 255, green(c) / 255, blue(c) / 255]
+}
+// Fonts are { family, weight, italic } and load from Google Fonts
+function loadFontSpec({ family, weight = 400, italic = false }) {
+  const axis = italic ? `:ital,wght@1,${weight}` : `:wght@${weight}`
+  return loadFont(`https://fonts.googleapis.com/css2?family=${family.replace(/ /g, '+')}${axis}&display=swap`)
+}
+// Draw a component's framebuffer centered on the canvas
+function blit(fbo, w, h) {
+  push()
+  imageMode(CENTER)
+  noTint()
+  image(fbo, 0, 0, w, h)
+  pop()
+}
+
+const CONFIG = {
+  width: 360,
+  height: 640,
+  center: 'Year text', // 'Year text' | 'Globe'
+  yearText: '2026',
+  yearFont: { family: 'Barlow Semi Condensed', weight: 800, italic: true },
+  speed: 100, // % animation speed
+
+  yearSize: 30, // % of width
+  letterSpacing: -6, // % of font size
+  extraSlant: 0, // degrees
+  gradientStart: '#f6c84a',
+  gradientMiddle: '#8fb83a',
+  gradientEnd: '#5d4cf2',
+
+  ringCount: 4.5,
+  clearCenter: 17, // size of the empty middle (%)
+  background: '#141218',
+  ringOuter: '#4a2fe6',
+  ringMiddle: '#a7a4ff',
+  ringCore: '#a9cf3a',
+
+  globeSize: 21, // % of height
+  land: '#a6e35a',
+  ocean: '#1b1440',
+  rim: '#8d84ff',
+
+  grain: 40 // 0-100
+}
+
+// Read by the shaders below; set right before drawing.
+let yearActive = CONFIG
+let yearIntro = 0
+let yearMotion = 0
+let yearRingFx, yearGradFx
+
+function yearBuildShaders() {
+  yearRingFx = buildFilterShader(() => {
+    const tm = uniformFloat(() => yearMotion)
+    const intro = uniformFloat(() => easeOutCubic(clamp01(yearIntro / 1.2)))
+    const fq = uniformFloat(() => yearActive.ringCount)
+    const inr = uniformFloat(() => yearActive.clearCenter / 100)
+    const asp = uniformFloat(() => yearActive.width / yearActive.height)
+    const gw = uniformFloat(() => yearActive.center === 'Globe' ? Math.max(0, easeOutBack(clamp01((yearIntro - 0.15) / 0.9))) : 0)
+    const gR = uniformFloat(() => yearActive.globeSize / 100)
+    const c0 = uniformVec3(() => rgb01(yearActive.background))
+    const c1 = uniformVec3(() => rgb01(yearActive.ringOuter))
+    const c2 = uniformVec3(() => rgb01(yearActive.ringMiddle))
+    const c3 = uniformVec3(() => rgb01(yearActive.ringCore))
+    const gl = uniformVec3(() => rgb01(yearActive.land))
+    const go = uniformVec3(() => rgb01(yearActive.ocean))
+    const gr = uniformVec3(() => rgb01(yearActive.rim))
+    const gamt = uniformFloat(() => yearActive.grain / 100)
+    filterColor.begin()
+    const uv = filterColor.texCoord
+    const px = (uv.x - 0.5) * asp
+    const py = uv.y - 0.5
+    const r0 = max(inr, 0.05)
+    const sp = (0.5 - r0) / fq
+    const ex = px / 1.35
+    const s = sqrt(ex * ex + py * py)
+    const cyc = (s - r0) / sp
+    const rings = 0.5 + 0.5 * cos((cyc - tm * 0.35) * 6.2831)
+    const w = 0.045 + max(s - r0, 0.0) * 0.95
+    const cres = exp(-pow(px / w, 2.0) * 1.4)
+    const rIn = r0 * (1.4 - 0.4 * intro)
+    const rmask = smoothstep(rIn - 0.03, rIn + 0.02, s)
+    const sharp = mix(0.3, 1.2, intro)
+    const v = clamp(pow(rings, sharp) * cres * rmask * intro, 0.0, 1.0) * 3.0
+    let col = mix(c0, c1, clamp(v, 0.0, 1.0))
+    col = mix(col, c2, clamp(v - 1.0, 0.0, 1.0))
+    col = mix(col, c3, clamp(v - 2.0, 0.0, 1.0))
+    const R = max(gR * gw, 0.0001)
+    const r = sqrt(px * px + py * py)
+    const inside = smoothstep(R, R - 0.004, r) * step(0.001, gw)
+    const nx = px / R
+    const ny = py / R
+    const nz = sqrt(max(1.0 - nx * nx - ny * ny, 0.0))
+    const a = tm * 0.35
+    const rx = nx * cos(a) + nz * sin(a)
+    const rz = nz * cos(a) - nx * sin(a)
+    const n = 0.5 + 0.2 * sin(rx * 3.1 + ny * 1.7 + 1.3) + 0.14 * sin(rz * 4.3 - ny * 2.9 + 0.7) + 0.1 * sin((rx + rz) * 7.1 + ny * 5.3) + 0.07 * sin(rx * 11.3 - rz * 6.1 + ny * 9.7 + 2.1) + 0.05 * sin(rz * 15.7 + ny * 13.1 - rx * 4.3) + 0.035 * sin((rx - rz) * 23.0 + ny * 19.0 + 0.9) + 0.025 * sin(rx * 31.0 + ny * 27.0 - rz * 17.0) + 0.018 * sin(rz * 43.0 - ny * 37.0 + rx * 21.0)
+    const land = smoothstep(0.48, 0.505, n)
+    const landCol = mix(gr, gl, smoothstep(0.52, 0.6, n))
+    let g = mix(go, landCol, land) * (0.35 + 0.65 * nz)
+    g = g + gr * pow(1.0 - nz, 3.0) * 0.9
+    const halo = smoothstep(R * 1.35, R, r) * (1.0 - inside) * 0.45 * step(0.001, gw)
+    col = col + gr * halo
+    col = mix(col, g, inside)
+    const gpx = floor(uv * filterColor.canvasSize)
+    const gn = fract(sin(dot(gpx, [12.9898, 78.233])) * 43758.5453) - 0.5
+    col = col + gn * gamt * 0.2
+    filterColor.set([col, 1.0])
+    filterColor.end()
+  })
+
+  yearGradFx = buildFilterShader(() => {
+    const a1 = uniformVec3(() => rgb01(yearActive.gradientStart))
+    const a2 = uniformVec3(() => rgb01(yearActive.gradientMiddle))
+    const a3 = uniformVec3(() => rgb01(yearActive.gradientEnd))
+    const gamt = uniformFloat(() => yearActive.grain / 100)
+    const sw = uniformFloat(() => Math.sin(yearMotion * 1.3) * 0.18)
+    filterColor.begin()
+    const src = getTexture(filterColor.canvasContent, filterColor.texCoord)
+    const x = clamp((filterColor.texCoord.x - 0.3) / 0.4, 0.0, 1.0)
+    const y = filterColor.texCoord.y
+    const gt = clamp(x * 0.75 + (y - 0.45) * 2.2 + 0.1 + sw, 0.0, 1.0) * 2.0
+    let col = mix(a1, a2, clamp(gt, 0.0, 1.0))
+    col = mix(col, a3, clamp(gt - 1.0, 0.0, 1.0))
+    const gpx = floor(filterColor.texCoord * filterColor.canvasSize)
+    const gn = fract(sin(dot(gpx, [12.9898, 78.233])) * 43758.5453) - 0.5
+    col = col + gn * gamt * 0.3
+    filterColor.set([col * src.a, src.a])
+    filterColor.end()
+  })
+}
+
+async function createYearCard() {
+  const cfg = CONFIG
+  const W = cfg.width, H = cfg.height
+  const yearFont = cfg.center === 'Year text' ? await loadFontSpec(cfg.yearFont) : null
+  const out = createFramebuffer({ width: W, height: H })
+  const txtFbo = createFramebuffer({ width: W, height: H })
+  const glowFbo = createFramebuffer({ width: W, height: H })
+  if (!yearRingFx) yearBuildShaders()
+
+  function drawTracked(str, sz) {
+    const tr = sz * cfg.letterSpacing / 100
+    const chars = [...str]
+    const ws = chars.map((ch) => fontWidth(ch))
+    const total = ws.reduce((a, b) => a + b, 0) + tr * Math.max(0, ws.length - 1)
+    let x = -total / 2
+    textAlign(LEFT, CENTER)
+    chars.forEach((ch, i) => { text(ch, x, 0); x += ws[i] + tr })
+  }
+
+  function paintYear(target, e, sz, blurAmt, gradient) {
+    target.draw(() => {
+      clear()
+      push()
+      noStroke()
+      fill(255)
+      textFont(yearFont)
+      textSize(sz)
+      scale(1.25 - 0.25 * e)
+      shearX(-radians(cfg.extraSlant))
+      drawTracked(cfg.yearText, sz)
+      pop()
+      if (gradient) {
+        filter(yearGradFx)
+        if (blurAmt > 0.5) filter(BLUR, blurAmt)
+      } else {
+        filter(BLUR, 10 + blurAmt)
+      }
+    })
+  }
+
+  function draw(frame) {
+    yearActive = cfg
+    yearIntro = frame / FPS
+    yearMotion = frame / FPS * cfg.speed / 100
+    const e = easeOutCubic(clamp01((yearIntro - 0.15) / 1.1))
+    const sz = W * cfg.yearSize / 100
+    const blurAmt = (1 - e) * 16
+    const showYear = cfg.center === 'Year text'
+    if (showYear) {
+      paintYear(txtFbo, e, sz, blurAmt, true)
+      paintYear(glowFbo, e, sz, blurAmt, false)
+    }
+    out.draw(() => {
+      clear()
+      filter(yearRingFx)
+      if (!showYear) return
+      push()
+      imageMode(CENTER)
+      blendMode(ADD)
+      const gc = color(cfg.gradientEnd)
+      tint(red(gc), green(gc), blue(gc), 230 * e)
+      image(glowFbo, 0, 0, W, H)
+      blendMode(BLEND)
+      tint(255, 255 * Math.min(1, e * 1.6))
+      image(txtFbo, 0, 0, W, H)
+      pop()
+    })
+    return out
+  }
+
+  return { w: W, h: H, draw }
+}
+
+let comp
+
+async function setup() {
+  createCanvas(360, 640, WEBGL)
+  pixelDensity(3)
+  comp = await createYearCard()
+}
+
+function draw() {
+  background(BACKGROUND)
+  const frame = (frameCount - 1) % totalFrames // 0..totalFrames-1
+  blit(comp.draw(frame), comp.w, comp.h)
+}
+</script>
+</body>
+</html>

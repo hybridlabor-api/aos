@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped Rectangles (2024)</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js" integrity="sha384-rcP1CPdkMPs3RfZNrF0DgxdaFM1t5rcIw5CmGbe+Y/2EVHpXRuKoaRqnjQfkg8/a" crossorigin="anonymous"></script>
+<style>body { margin: 0; padding: 16px; background: #222; color: #eee; font: 14px sans-serif; }</style>
+</head>
+<body>
+<script>
+/**
+ * Wrapped Rectangles (2024)
+ * Stack of nested, gradient-filled rectangles that scale/rotate in around an
+ * off-center anchor, spin slowly, then collapse out toward the anchor.
+ *
+ * Techniques worth lifting: beginShape(QUAD_STRIP) with per-vertex fill() for
+ * a 3-stop gradient, staggered per-layer easing, entrance * exit progress.
+ *
+ * Easing functions are inlined (only those used).
+ */
+const totalFrames = 300 // clip length in frames (60fps)
+
+const Ease = {
+  easeInOutSine: (t) => -(cos(PI * t) - 1) / 2,
+  easeInOutCubic: (t) => t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1,
+  easeInOutQuart: (t) => t < 0.5 ? 8 * t * t * t * t : 1 - 8 * --t * t * t * t,
+}
+
+// Tweakable constants
+const bgColor = '#000000' // Background
+const fgColor = '#eb4034' // Color
+const accentColor = '#f582e5' // Highlight
+const centerX = 89.6 // Horizontal center, 0-100
+const centerY = 20.6 // Vertical center, 0-100
+const repeats = 17 // Layers
+
+function setup() {
+  createCanvas(360, 640, WEBGL)
+  pixelDensity(3)
+}
+
+function drawRect() {
+  noStroke()
+  beginShape(QUAD_STRIP)
+  fill(accentColor)
+  vertex(-width/2, -height/2)
+  vertex(-width/2, height/2)
+  fill(fgColor)
+  vertex(0.3*width/2, -height/2)
+  vertex(0.3*width/2, height/2)
+  fill(fgColor)
+  vertex(width/2, -height/2)
+  fill(bgColor)
+  vertex(width/2, height/2)
+  endShape()
+}
+
+function draw() {
+  push()
+  background(bgColor)
+
+  const t = millis()
+  const totalTime = totalFrames * (1000 / 60)
+  const transitionTime = 2000
+
+  const entranceProgress = map(t, 0, transitionTime, 0, 1, true)
+  const exitProgress = map(t, totalTime - transitionTime, totalTime, 1, 0, true)
+  const sizeProgress = Ease.easeInOutQuart(entranceProgress * exitProgress)
+  const introSizeProgress = Ease.easeInOutQuart(entranceProgress)
+
+  const targetX = (centerX/100 - 0.5) * width
+  const targetY = (centerY/100 - 0.5) * height
+
+  for (let i = 0; i < repeats; i++) {
+    const targetSize = pow(map(i, 0, repeats-1, 1, 0, true), 2)
+    const size = targetSize * sizeProgress
+    const rotationSpeed = map(i, 0, repeats-1, 0, 0.0005, true)
+    const rotationIntroProgress = Ease.easeInOutCubic(
+      map(entranceProgress, i/repeats/2, i/repeats/2+0.5, 0, 1, true)
+    )
+    const rotationOutroProgress = Ease.easeInOutCubic(
+      map(exitProgress, i/repeats/2, i/repeats/2+0.5, 0, 1, true)
+    )
+    const offsetProgress = lerp(
+      map(targetSize*targetSize, 0, 1, 1, 0, true) * pow(introSizeProgress, 2),
+      1,
+      Ease.easeInOutSine(1 - exitProgress)
+    )
+    push()
+    translate(offsetProgress * targetX, offsetProgress * targetY)
+    scale(size)
+    rotate(t * rotationSpeed + TWO_PI * (rotationIntroProgress + 1 - rotationOutroProgress))
+    drawRect()
+    pop()
+  }
+  pop()
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped Flip (2025)</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js" integrity="sha384-rcP1CPdkMPs3RfZNrF0DgxdaFM1t5rcIw5CmGbe+Y/2EVHpXRuKoaRqnjQfkg8/a" crossorigin="anonymous"></script>
+<style>body { margin: 0; padding: 16px; background: #222; color: #eee; font: 14px sans-serif; }</style>
+</head>
+<body>
+<script>
+/**
+ * Wrapped Flip (2025)
+ * A staggered grid of coins that flip over in a wave (accent color on the
+ * faces, foreground on the rim), with a wobbling line drawn on and off over
+ * the top.
+ *
+ * Techniques worth lifting: ortho() + 3D primitives, per-face coloring in a
+ * shader by passing the object-space normal to the pixel stage (sharedVec3),
+ * staggered per-instance timing, the same noise line as Intro/Concentric.
+ */
+const totalFrames = 300 // clip length in frames (60fps)
+
+// Authored at 240x427; scaled up to fill the 360x640 canvas
+const SCALE = 1.5
+const W = 360 / SCALE
+const H = 640 / SCALE
+
+// Tweakable constants
+const c1 = '#EED' // Background
+const c2 = '#000' // Foreground
+const c3 = '#F50' // Accent
+
+let coin
+
+function coinBuilder() {
+  let normal = sharedVec3()
+
+  objectInputs.begin()
+  normal = objectInputs.normal
+  objectInputs.end()
+
+  pixelInputs.begin()
+  let c = color(c2)
+  if (normal.y == 1) {
+    c = color(c3)
+  }
+  pixelInputs.color = c
+  pixelInputs.end()
+}
+
+async function setup() {
+  createCanvas(360, 640, WEBGL)
+  pixelDensity(3)
+  coin = buildMaterialShader(coinBuilder)
+}
+
+function easeInOutQuart(t) {
+  return t < 0.5
+    ? (t * 2) ** 4 * 0.5
+    : (1 - Math.abs(((t * 2) - 2) ** 3)) * 0.5 + 0.5;
+}
+
+function coins(w, h) {
+  push()
+  shader(coin)
+  noStroke()
+  let u = 0
+  for (let x = -w / 2; x <= w/2; x += 70) {
+    const progress = map((frameCount + u * 5) % 240, 0, 240, 0, 1, true)
+    const flip = easeInOutQuart(map(progress, 0, 0.35, 0, 1, true)) *
+      easeInOutQuart(map(progress, 0.5, 0.85, 1, 0, true))
+    for (let y = -h / 2 + (u % 2 === 1 ? 25 : 0); y <= h/2; y += 70) {
+      push()
+      translate(x, y)
+      rotateX(PI/2 + flip * PI)
+      cylinder(20, 20)
+      pop()
+    }
+    u++
+  }
+  pop()
+}
+
+function draw() {
+  push()
+  scale(SCALE)
+  background(c1)
+  ortho()
+  noStroke()
+
+  push()
+  translate(W/6, H/4)
+  coins(W*0.7, H/2)
+  pop()
+
+  let toT = map(frameCount, 0, 90, 0, 1, true)
+  let fromT = map(frameCount, totalFrames-90, totalFrames, 0, 1, true)
+  const time = floor(frameCount / 6)*0.05
+  const pos = (t) => {
+    const angle = t * TWO_PI * 2 + PI/3
+    const r = 0.8 * W * map(noise(t*5, time), 0, 1, 0.5, 1)
+    return {
+      x: r * cos(angle) + map(t, 0.5, 1, 0, 0.5, true) * W,
+      y: 0.2 * r * sin(angle) + map(t, 0.3, 0.8, 0.2, 0.5, true) * H,
+    }
+  }
+  const pts = max(1, ceil((toT - fromT) * 200))
+  noFill()
+  stroke(c2)
+  strokeWeight(2)
+  beginShape()
+  for (let i = 0; i <= pts; i++) {
+    const { x, y } = pos(lerp(fromT, toT, i/pts))
+    vertex(x, y)
+  }
+  endShape()
+  pop()
+}
+</script>
+</body>
+</html>
