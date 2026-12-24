@@ -43,7 +43,7 @@ let contextHooks = true;
 let memory = true;
 let gateOn = true; // flag gate:false (Settings: go-gate off) skips the go-gate checks below; commit/env checks and the graph-gate nudge stay
 try { const flag = JSON.parse(readFileSync(new URL('./aos-hooks/aos-profile.json', import.meta.url), 'utf8')); if (flag?.contextHooks === false) contextHooks = false; if (flag?.memory === false) memory = false; if (flag?.gate === false) gateOn = false; } catch {}
-const noContext = { buildMemoryBlock: async () => '', rulesText: () => '', buildHint: async () => '' };
+const noContext = { buildMemoryBlock: async () => '', rulesText: () => '', planReminder: () => '', buildHint: async () => '' };
 // Gate off (flag gate:false) must not need the gate file: modules that import go-gate.mjs fall back to no-ops when it is
 // missing or stale, so memB, rules, A2A, trail and the .env check keep working. Gate on stays loud: a broken gate is never skipped.
 const noop = () => {};
@@ -51,7 +51,7 @@ const gateStub = { GUARDED_PATTERNS: [], tokenGrantsGo: () => ({ ok: false }), i
 const busStub = { registerSession: ({ name }) => name, unregisterSession: noop, touchSession: noop, busPaths: () => ({}), readInbox: () => [], STALE_MS: 0 };
 const fallbacks = { 'go-gate.mjs': gateStub, 'go-token.mjs': { issueGoToken: noop }, 'aos-bus.mjs': busStub, 'go-grant.mjs': { applyGogate: () => null } };
 const load = (f) => (gateOn ? hook(f) : hook(f).catch(() => fallbacks[f] || {}));
-const [gateMod, { issueGoToken }, { checkConventionalCommit }, { envFileReason, targetsOf }, { buildMemoryBlock }, bus, { applyGogate }, { rulesText }, { buildHint }] =
+const [gateMod, { issueGoToken }, { checkConventionalCommit }, { envFileReason, targetsOf }, { buildMemoryBlock }, bus, { applyGogate }, { rulesText, planReminder }, { buildHint }] =
   await Promise.all(['go-gate.mjs', 'go-token.mjs', 'conventional-commits.mjs', 'env-file-protection.mjs', 'memb-inject.mjs', 'aos-bus.mjs', 'go-grant.mjs', 'rules-inject.mjs', 'aos-session-hint.mjs'].map((f) => ((!contextHooks && (f === 'memb-inject.mjs' || f === 'rules-inject.mjs' || f === 'aos-session-hint.mjs')) || (!memory && f === 'memb-inject.mjs') ? noContext : load(f))));
 const gate = gateOn ? gateMod : { ...gateStub, ...gateMod }; // a stale gate lacking newer exports (setOpencodeServer) gets no-ops
 const { GUARDED_PATTERNS, tokenGrantsGo, isHumanPart, parseGoText, goAllows, isGuardedCommand, gateStoreReason, effectiveGate, opencodeGogateCommands, grantsCover, sessionKey, gateLog, hardBlockReason, setGateContext, setOpencodeServer, readBlockTs, markBlock, analyzeDeletes, COOLDOWN_MESSAGE, commandTooLong, TOO_LONG_MESSAGE } = gate;
@@ -487,6 +487,10 @@ async function bdbAosPlugin(input) {
         if (!contextHooks || s.rulesSent) throw 0; // profile without context hooks, or already sent
         const rules = rulesText();
         if (rules) { injectText(msgInput, msgOutput, rules); s.rulesSent = true; }
+      } catch {}
+      try {
+        const reminder = contextHooks ? planReminder(fullText) : '';
+        if (reminder) injectText(msgInput, msgOutput, reminder);
       } catch {}
 
       // Recognize and wire the AOS pipeline group

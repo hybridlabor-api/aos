@@ -253,8 +253,8 @@ test('install and update leave only dispatcher entries: no per-module entries of
   for (const event of ['PostToolUse', 'Stop', 'SessionStart', 'UserPromptSubmit', 'SessionEnd']) {
     assert.equal(all.filter((x) => x.event === event && x.command.includes('aos-hooks.mjs')).length, 1, `${event}: dispatcher entries`);
   }
-  // PreToolUse has 3 entries partitioned by matcher (Bash, file-write, Agent|Task)
-  assert.equal(all.filter((x) => x.event === 'PreToolUse' && x.command.includes('aos-hooks.mjs')).length, 3, 'PreToolUse: dispatcher entries');
+  // PreToolUse has 4 entries partitioned by matcher (Bash, file-write, Agent|Task, ExitPlanMode)
+  assert.equal(all.filter((x) => x.event === 'PreToolUse' && x.command.includes('aos-hooks.mjs')).length, 4, 'PreToolUse: dispatcher entries');
   assert.ok(all.some((x) => x.event === 'PreToolUse' && x.command.endsWith('|| exit 2')));
 
   // uninstall recognises the dispatcher command (and the old ones) by the script it runs
@@ -268,12 +268,12 @@ test('dropping a module (gate off, memory off, no context hooks) edits the dispa
   const tpl = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'claude-hooks.json'), 'utf8')).hooks;
   const cmd = (event, drop) => profile.dropContextHooks(tpl[event], drop).flatMap((e) => e.hooks.map((x) => x.command));
   assert.deepEqual(cmd('PostToolUse', profile.isContextCommand), [], 'a relay-only event disappears');
-  // PreToolUse has 3 entries partitioned by matcher; context-off drops trail-autostart (Agent|Task entry)
+  // PreToolUse has 4 entries partitioned by matcher; context-off drops trail-autostart (Agent|Task) and rules-inject (ExitPlanMode)
   const pre = cmd('PreToolUse', profile.isContextCommand);
-  assert.equal(pre.length, 3, 'context off: Bash entry (go-gate-hook + dispatcher) and file-write entry stay as commands, Agent|Task entry dropped');
+  assert.equal(pre.length, 3, 'context off: Bash entry (go-gate-hook + dispatcher) and file-write entry stay as commands, Agent|Task and ExitPlanMode entries dropped');
   const preCommands = pre.join(' ');
   assert.ok(preCommands.includes('go-gate-hook.mjs') && preCommands.includes('conventional-commits.mjs') && preCommands.includes('env-file-protection.mjs'));
-  assert.ok(!preCommands.includes('trail-relay.mjs') && !preCommands.includes('trail-autostart.mjs'));
+  assert.ok(!preCommands.includes('trail-relay.mjs') && !preCommands.includes('trail-autostart.mjs') && !preCommands.includes('rules-inject.mjs'));
   assert.ok(pre.some((c) => c.endsWith('|| exit 2')), 'Bash entry keeps exit 2');
   const gateOff = cmd('PreToolUse', (c) => profile.GATE_HOOKS.some((n) => c.includes(n)));
   // Gate off drops the go-gate hook entry (and go-gate.mjs modules); conventional-commits stays (not a GATE_HOOK) with its || exit 2 guard
