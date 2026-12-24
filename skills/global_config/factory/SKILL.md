@@ -109,6 +109,10 @@ For a bounded or overnight session, follow a clock protocol alongside the safety
 - Record `Started` and `Stop at` timestamps (for example in `BOARD.md` or run notes) and run `date` before starting each new step.
 - **Stuck limit:** if a step or worker makes no progress for more than 10 minutes, stop it and report.
 - **Wind-down:** start nothing new in the last quarter of the time box (or with fewer than 15 minutes remaining). Use that window to report status and pending decisions.
+- **One small job:** give each unattended slot one bounded task. Finish or drop it before the next; do not spread a short window across half-done steps.
+- **Nothing worth doing is a result:** if the scan finds no clear, in-scope improvement, end the job as `no-op` with what was checked. Never invent a change to fill the box.
+- **Fresh verdicts:** re-read current state at the start of each job; earlier run notes are context, not proof.
+- **Honest outcome line:** report each job as `done`, `no-op`, `blocked` or `pending GO`, with its evidence.
 - **Single permission ask:** ask permissions once up front for **non-gated local commands only** so unattended steps do not stall on routine prompts.
 - **No GO bypass:** overnight / time-boxed mode never overrides the AOS GO gate and never pre-approves `git push`, `gh pr merge`, `npm publish`, `gh release create`, releases, or destructive deletes. Those actions always wait for the literal word `GO` (or an explicit human-run `gogate grant`).
 
