@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.3.1] - 2026-12-24
+
+### Bug Fixes
+
+* **hooks:** put plans on plan-canvas again ([91bfe48](https://git.awsbdb.rcentry.pro/tim/aos/commit/91bfe48fc09236a8a632f51602e071e2f841aaf0))
+
 ## [6.3.0] - 2026-12-24
 
 ### Features
