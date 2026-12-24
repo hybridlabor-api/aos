@@ -1100,6 +1100,14 @@ Both are MIT; the full license text ships as `LICENSE` in each skill folder.
   in `skills/media-eventtech/social-media/references/`. The named scheduler is replaced by "the publishing tool", its
   API pages, the `scheduling-and-queue` skill and the evals are left out. `SKILL.md` is new.
 
+## jaisurya-dev-art/rigby2d (6.3)
+
+MIT OR Apache-2.0, Copyright (c) 2026 jaisurya-dev-art, <https://github.com/jaisurya-dev-art/rigby2d>, commit `b0133732`.
+The project's agent skill (`SKILL.md`, four reference pages, `scripts/rigby_file.py`) ships as
+`skills/media-eventtech/rig-2d/` with both license texts. **Changed for AOS:** the name, the frontmatter and the start of
+the `rigby` command (never through `npx`, where `rigby` is an unrelated package). The Rigby2D name, logos, mascots and
+demo art are trademarks and are not included; "for Rigby2D" describes the file format only.
+
 ## talsiach/take-one (6.3)
 
 MIT, Copyright (c) 2026 Tal Siach, <https://github.com/talsiach/take-one>, commit `501b38e1`. The license text ships as
