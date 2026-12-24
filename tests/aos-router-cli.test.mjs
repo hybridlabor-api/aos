@@ -29,6 +29,16 @@ function run(args, { home, cwd = ROOT } = {}) {
 }
 
 describe('aos-router CLI read-only commands', () => {
+  test('an unknown option is a usage error, not a stack trace', () => {
+    const plain = run(['show', '--nope']);
+    assert.strictEqual(plain.status, 2);
+    assert.match(plain.stderr, /^aos-router: /);
+    assert.doesNotMatch(plain.stderr, /\n\s+at /);
+    const json = run(['show', '--nope', '--json']);
+    assert.strictEqual(json.status, 2);
+    assert.strictEqual(JSON.parse(json.stdout).ok, false);
+  });
+
   test('show prints effective table and provenance', () => {
     const home = path.join(tmpBase, 'show-home');
     const projectRoot = path.join(tmpBase, 'show-project');

@@ -46,11 +46,9 @@ try {
     },
   }));
 } catch (error) {
-  if (process.argv.includes('--json')) {
-    console.log(JSON.stringify({ ok: false, error: error.message }));
-    process.exit(2);
-  }
-  throw error;
+  if (process.argv.includes('--json')) console.log(JSON.stringify({ ok: false, error: error.message }));
+  else console.error(`aos-router: ${error.message}`);
+  process.exit(2);
 }
 
 function routerPaths() {

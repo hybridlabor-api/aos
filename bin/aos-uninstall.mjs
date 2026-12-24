@@ -865,7 +865,7 @@ async function execute(p) {
   }
 
   // With a failed step the manifest stays, so a rerun sees the install and finishes the job.
-  if (!failures.length) for (const f of [MANIFEST, h('.agents', '.bdb-manifest.json')]) {
+  if (!failures.length) for (const f of [MANIFEST, h('.agents', '.bdb-manifest.json'), h('.agents', '.aos-version')]) {
     try { rmSync(f); } catch { /* already gone */ }
   }
   if (!failures.length) pm.retireState(HOME);
