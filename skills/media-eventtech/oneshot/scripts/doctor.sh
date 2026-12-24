@@ -5,7 +5,7 @@ ok()   { printf "  ok       %-18s %s\n" "$1" "$2"; }
 miss() { printf "  MISSING  %-18s %s\n" "$1" "$2"; }
 opt()  { printf "  optional %-18s %s\n" "$1" "$2"; }
 need=0
-echo "take-one: machine check"
+echo "oneshot: machine check"
 echo "Required (every film):"
 if command -v node >/dev/null 2>&1; then v=$(node -p "process.versions.node.split('.')[0]"); if [ "$v" -ge 18 ]; then ok node "$(node -v)"; else miss node "found $(node -v), needs 18 or later"; need=1; fi; else miss node "install Node 18 or later (nodejs.org)"; need=1; fi
 command -v npm >/dev/null 2>&1 && ok npm "$(npm -v)" || { miss npm "comes with Node; each film project installs playwright-core with it"; need=1; }

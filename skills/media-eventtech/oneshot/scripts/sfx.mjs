@@ -2,7 +2,7 @@
 // Changed for AOS, see THIRD_PARTY_NOTICES.md.
 // Adapted from anidoodle (github.com/alexgreensh/anidoodle), Apache License 2.0, Copyright 2026 Alex Greenshpun
 //
-// Procedural SFX kit for take-one films: every effect synthesized in code (no samples,
+// Procedural SFX kit for oneshot films: every effect synthesized in code (no samples,
 // no service), deterministic per seed, placed on exact film frames over a music bed.
 //
 //   node sfx.mjs list                                   # kinds, variants, levels, uses

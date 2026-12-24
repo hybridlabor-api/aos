@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// audio-check.mjs — AUDIO QUALITY METER for the take-one skill.
+// audio-check.mjs — AUDIO QUALITY METER for the oneshot skill.
 // Adapted from anidoodle (github.com/alexgreensh/anidoodle), Apache License 2.0, Copyright 2026 Alex Greenshpun
 //
 // Meters ANY audio or video file (decoded via ffmpeg, i.e. what a player would hear):

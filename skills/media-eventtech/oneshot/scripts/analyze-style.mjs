@@ -2,7 +2,7 @@
 // Adapted from anidoodle (github.com/alexgreensh/anidoodle), Apache License 2.0, Copyright 2026 Alex Greenshpun
 //
 // ANALYZE A STYLE. Read a reference image (or one frame of a video) and print what its HAND is
-// doing: palette, value, line, fill texture, speckle, edges, halftone. For the take-one
+// doing: palette, value, line, fill texture, speckle, edges, halftone. For the oneshot
 // skill's LEARN-A-STYLE workflow (references/adapt-a-style.md).
 //
 //   node scripts/analyze-style.mjs <image-or-video> [--frame N] [--crop x,y,w,h]

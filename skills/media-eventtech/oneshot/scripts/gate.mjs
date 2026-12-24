@@ -1,7 +1,7 @@
 // Changed for AOS, see THIRD_PARTY_NOTICES.md.
 // Adapted from anidoodle (github.com/alexgreensh/anidoodle), Apache License 2.0, Copyright 2026 Alex Greenshpun
 //
-// RENDER QUALITY GATE for take-one films (film.html exposing window.renderFrame(t), a pure
+// RENDER QUALITY GATE for oneshot films (film.html exposing window.renderFrame(t), a pure
 // function of time t in seconds, seeded randomness only). Run it BEFORE showing the user anything.
 //
 //   node gate.mjs <film.html> [--duration S] [--samples 12] [--mp4 out.mp4] [--holds "1.5-3,10-12"] [--cuts "4.5,9"] [--footage "13-18.5@30"]

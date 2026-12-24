@@ -1,5 +1,5 @@
 // "First Light", a gentle bed in G for piano and strings. Original composition for the
-// take-one code music engine (the engine is adapted from anidoodle, Apache-2.0).
+// oneshot code music engine (the engine is adapted from anidoodle, Apache-2.0).
 //
 // THE HOOK is a slow rise of a third that settles by step: G4 A4 B4, answered a chord later.
 // It opens the theme, climbs through Em and C in the build to a B5 over Am (the 9th, the piece's

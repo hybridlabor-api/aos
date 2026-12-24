@@ -1,5 +1,5 @@
 // "Night Drive", a 120 bpm half-time lofi groove loop, 8 bars of 4/4 = exactly 16.000 s.
-// Original composition for the take-one code music engine (engine adapted from anidoodle,
+// Original composition for the oneshot code music engine (engine adapted from anidoodle,
 // Apache-2.0). A seamless loop: plan.loop is set, so renderLoop folds the reverb/delay tail back
 // onto bar 1 and the CLI renders it loop-ready. The last bar ends on E (the v), not a cadence,
 // so the loop pulls back to Am forever.

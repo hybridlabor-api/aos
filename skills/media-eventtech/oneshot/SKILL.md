@@ -1,12 +1,12 @@
 ---
-name: take-one
+name: oneshot
 description: >-
   Make a directed short film in canvas code: idea, storyboard, build, sound, fresh review. Use for a story, music video, explainer or brand film with its own look. For a quick launch clip use brag; for a live URL use pb-launch-video.
 category: media-eventtech
 source: "talsiach/take-one (MIT)"
 ---
 
-# Take One
+# Oneshot
 
 Short films rendered from code. A web page draws every frame as a pure function of time, headless Chrome captures the frames, ffmpeg makes the MP4. The craft is in the process around it: one idea, a look that fits, a storyboard timed for the viewer, and an honest review by someone who did not make it.
 
@@ -16,14 +16,14 @@ Short films rendered from code. A web page draws every frame as a pure function 
 
 | Need | Use |
 |---|---|
-| A film with its own idea, story and hand-made look: story, music video, explainer, brand or launch film, with review rounds | `take-one` (this) |
+| A film with its own idea, story and hand-made look: story, music video, explainer, brand or launch film, with review rounds | `oneshot` (this) |
 | A fast launch video of the project in the current folder, HTML scenes in Hyperframes | `brag` |
 | A live app or landing page into a launch or walkthrough clip, with ffprobe check and hand-off | `pb-launch-video` |
 | Not sure which engine fits, or existing clips to cut and caption | `pb-code-video` (it routes) |
 | React scenes, data-driven or many variants | `remotion` |
 | A year-in-review from the user's data | `wrap-anything` |
 
-`take-one` costs the most time of these. If the user wants a clip in minutes, say so and use `brag`.
+`oneshot` costs the most time of these. If the user wants a clip in minutes, say so and use `brag`.
 
 ## Rules that hold on every run
 
