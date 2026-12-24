@@ -1105,7 +1105,7 @@ Both are MIT; the full license text ships as `LICENSE` in each skill folder.
 MIT, Copyright (c) 2026 Tom Granot and Browser Use, <https://github.com/TomGranot/watch-video>, commit `9492ba33`, a
 derivative of `browser-use/video-use`. Ships as `skills/media-eventtech/watch-video/` with its license and notice.
 **Changed for AOS:** the Python runtime lives in `~/.cache/aos-watch-video`, a frame run refuses a folder that holds
-someone else's output, the frontmatter; the packaging and smoke-test scripts and the agent manifest are left out.
+someone else's output, Pillow 13.0.0 instead of 12.3.0 (security fixes), the frontmatter; the packaging and smoke-test scripts and the agent manifest are left out.
 
 ## jaisurya-dev-art/rigby2d (6.3)
 

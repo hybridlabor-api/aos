@@ -11,7 +11,7 @@ import venv
 from pathlib import Path
 
 
-MINIMUM_PYTHON = (3, 10)
+MINIMUM_PYTHON = (3, 11)
 
 
 def environment_python(environment: Path) -> Path:
@@ -77,7 +77,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if sys.version_info < MINIMUM_PYTHON:
-        sys.exit("watch-video requires Python 3.10 or newer")
+        sys.exit("watch-video requires Python 3.11 or newer")
 
     skill_dir = Path(__file__).resolve().parent.parent
     environment = Path.home() / ".cache" / "aos-watch-video" / "venv"  # same path as RUNTIME in run.py

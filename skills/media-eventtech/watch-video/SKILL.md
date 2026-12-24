@@ -12,7 +12,7 @@ Build a timestamped account of what the video shows, says, and supports. Keep ob
 
 ## Requirements
 
-Local files require `ffmpeg`, `ffprobe`, Python 3.10+, and Pillow. Public URLs also require `yt-dlp`. Resolve `SKILL_DIR` to the directory containing this file. Run commands through `$SKILL_DIR/scripts/run.py` so they use the private runtime in `~/.cache/aos-watch-video/venv` when present. If it is missing, ask the user, then run `python3 "$SKILL_DIR/scripts/setup_runtime.py"` (installs Pillow and yt-dlp there; `--local-only` skips yt-dlp). Never sign in, load browser cookies, bypass DRM or paywalls, or work around access controls.
+Local files require `ffmpeg`, `ffprobe`, Python 3.11+, and Pillow. Public URLs also require `yt-dlp`. Resolve `SKILL_DIR` to the directory containing this file. Run commands through `$SKILL_DIR/scripts/run.py` so they use the private runtime in `~/.cache/aos-watch-video/venv` when present. If it is missing, ask the user, then run `python3 "$SKILL_DIR/scripts/setup_runtime.py"` (installs Pillow and yt-dlp there; `--local-only` skips yt-dlp). Never sign in, load browser cookies, bypass DRM or paywalls, or work around access controls.
 
 ## Workflow
 
