@@ -6,6 +6,10 @@ The five "Destructive Actions" bullets live in `lib/destructive-rules.js` (singl
 
 Prints the five bullets as context on the first prompt of a session, and again after `/clear` or compaction (a `SessionStart` hook with source `clear`/`compact` drops the session marker; the hook prints nothing itself). The marker is `~/.aos/state/rules-seen/<session_id>` (Antigravity: conversationId), pruned after 7 days. Without a session id the rules are printed every time. OpenCode keeps the flag in memory per session and resets it on the `session.compacted` event (event name unverified). Reads only the bundled text (repo `lib/`, else `~/.agents/lib/destructive-rules.js`, which the installer copies). Fails open: any error prints nothing and exits 0, the prompt is never blocked. Measured about 90 ms wall time, almost all of it Node startup.
 
+Skipped when a file the harness itself loads already holds both blocks: for Claude Code `CLAUDE.md` files and their `@imports` (a link to `AGENTS.md` does not load it), for Codex and Antigravity the instruction files from the working directory up to the project root.
+
+The same hook handles plans: a prompt that mentions a plan or roadmap gets a one-line plan-canvas reminder (Claude Code, Codex, OpenCode; Antigravity's payload is not known to carry the prompt). In Claude Code, `ExitPlanMode` is sent back once per session when no plan was opened with `aos-plan-canvas open`; it passes when plan-canvas is not installed or the transcript cannot be read.
+
 | Harness | Mechanism | Output shape |
 |---|---|---|
 | Claude Code | `UserPromptSubmit` hook in `settings.json` (`$HOME`-anchored, honours `CLAUDE_CONFIG_DIR`) | `hookSpecificOutput.additionalContext` |

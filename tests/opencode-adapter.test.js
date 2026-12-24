@@ -119,6 +119,16 @@ describe('OpenCode adapter', () => {
         assert.equal((await parts('s2', 'hi')).length, 1);
     });
 
+    test('a prompt about a plan gets the plan-canvas reminder, every time and only then', async () => {
+        const { hooks } = await load();
+        const reminders = async (text) => {
+            const out = { parts: [{ type: 'text', text }] };
+            await hooks['chat.message']({ sessionID: 'sp', messageID: 'm' }, out);
+            return out.parts.filter((p) => p.synthetic && p.text.includes('put the plan in plan-canvas')).length;
+        };
+        assert.deepEqual([await reminders('hi'), await reminders('mach einen Plan'), await reminders('another plan'), await reminders('thanks')], [0, 1, 1, 0]);
+    });
+
     test('F9: injected parts carry OpenCode-valid ids (prt_ part, the message id), never a made-up one', async () => {
         const { hooks } = await load();
         const out = { parts: [{ type: 'text', text: 'hello' }] };

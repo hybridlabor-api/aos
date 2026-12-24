@@ -130,46 +130,82 @@ test('a settings.json that cannot be parsed or has a non-array deny is left unto
     }
 });
 
-test('rules-inject: does not inject when AGENTS.md in cwd already holds the block', () => {
-    const dir = tmp('proj-agents');
-    fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# Repo\n\n' + BLOCK);
-    const r = runHook(HOOK, tmp('h'), JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: 'hi', cwd: dir }));
+const BOTH = `${BLOCK}\n\n${ROUTING_BLOCK}`;
+const DISPATCHER = path.join(ROOT, '.claude', 'hooks', 'aos-hooks.mjs');
+const event = (o) => JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: 'hi', ...o });
+const runClaude = (home, o, ev = 'UserPromptSubmit') => spawnSync(process.execPath, [DISPATCHER, ev, 'rules-inject.mjs'], { input: event(o), env: { PATH: process.env.PATH, HOME: home, USERPROFILE: home }, encoding: 'utf8' });
+const project = (files) => {
+    const dir = tmp('proj');
+    fs.mkdirSync(path.join(dir, '.git'));
+    for (const [name, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true }); fs.writeFileSync(path.join(dir, name), text); }
+    return dir;
+};
+
+test('Claude Code: a CLAUDE.md that only links to AGENTS.md does not count as loaded, so the rules are injected', () => {
+    const cwd = project({ 'AGENTS.md': BOTH, 'CLAUDE.md': '**Read [AGENTS.md](AGENTS.md) first.**\n' });
+    const home = tmp('h');
+    fs.writeFileSync(path.join(home, 'AGENTS.md'), BOTH);
+    fs.writeFileSync(path.join(home, 'CLAUDE.md'), 'See [AGENTS.md](AGENTS.md).\n');
+    const text = JSON.parse(runClaude(home, { cwd }).stdout).hookSpecificOutput.additionalContext;
+    assert.strictEqual(text, expectedRulesText());
+});
+
+test('Claude Code: rules in CLAUDE.md, an @import or a parent CLAUDE.md are not injected again', () => {
+    assert.strictEqual(runClaude(tmp('h'), { cwd: project({ 'CLAUDE.md': BOTH }) }).stdout, '');
+    assert.strictEqual(runClaude(tmp('h'), { cwd: project({ 'CLAUDE.md': '@AGENTS.md\n', 'AGENTS.md': BOTH }) }).stdout, '');
+    const home = tmp('h');
+    fs.mkdirSync(path.join(home, 'dev', 'x', '.git'), { recursive: true });
+    fs.writeFileSync(path.join(home, 'CLAUDE.md'), BOTH);
+    assert.strictEqual(runClaude(home, { cwd: path.join(home, 'dev', 'x') }).stdout, '');
+    assert.notStrictEqual(runClaude(tmp('h'), { cwd: project({ 'CLAUDE.md': BLOCK }) }).stdout, '', 'one of the two blocks is not enough');
+});
+
+test('Codex: AGENTS.md up to the project root counts, CLAUDE.md and a home file outside the project do not', () => {
+    const dir = project({ 'AGENTS.md': BOTH, 'src/deep/x.txt': '' });
+    assert.strictEqual(runHook(HOOK, tmp('h'), event({ cwd: dir })).stdout, '');
+    assert.strictEqual(runHook(HOOK, tmp('h'), event({ cwd: path.join(dir, 'src', 'deep') })).stdout, '');
+    assert.notStrictEqual(runHook(HOOK, tmp('h'), event({ cwd: project({ 'CLAUDE.md': BOTH }) })).stdout, '');
+    const home = tmp('h');
+    fs.writeFileSync(path.join(home, 'AGENTS.md'), BOTH);
+    fs.mkdirSync(path.join(home, 'dev'));
+    assert.strictEqual(runHook(HOOK, home, event({ cwd: home })).stdout, '');
+    assert.notStrictEqual(runHook(HOOK, home, event({ cwd: path.join(home, 'dev') })).stdout, '');
+});
+
+test('agy: RULES.md in the workspace counts', () => {
+    const r = runHook(HOOK, tmp('h'), JSON.stringify({ conversationId: 'c1', workspacePaths: [project({ 'RULES.md': BOTH })] }));
     assert.strictEqual(r.status, 0);
     assert.strictEqual(r.stdout, '');
 });
 
-test('rules-inject: does not inject when CLAUDE.md in cwd already holds the block', () => {
-    const dir = tmp('proj-claude');
-    fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '# Repo\n\n' + BLOCK);
-    const r = runHook(HOOK, tmp('h'), JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: 'hi', cwd: dir }));
-    assert.strictEqual(r.status, 0);
-    assert.strictEqual(r.stdout, '');
+test('a prompt about a plan gets the plan-canvas reminder on every such prompt, other prompts do not', async () => {
+    const { planReminder } = await import(require('url').pathToFileURL(HOOK).href);
+    for (const p of ['Plan', 'mach mir einen Plan', 'wir planen das morgen', 'Pläne?', 'give me a roadmap', 'plan: move the host']) assert.ok(planReminder(p), p);
+    for (const p of ['hi', 'explanation', 'planet', 'open plan-canvas', 'read docs/plan.mdx', 'planlos', '<task-notification> plan done', '[a2a from x] plan', undefined]) assert.strictEqual(planReminder(p), '', String(p));
+    const home = tmp('h');
+    runClaude(home, { session_id: 's', cwd: home });
+    for (let i = 0; i < 2; i++) assert.match(runClaude(home, { session_id: 's', cwd: home, prompt: 'neuer Plan bitte' }).stdout, /put the plan in plan-canvas/);
+    assert.strictEqual(runClaude(home, { session_id: 's', cwd: home }).stdout, '');
 });
 
-test('rules-inject: does not inject when RULES.md in cwd already holds the block (agy)', () => {
-    const dir = tmp('proj-rules');
-    fs.writeFileSync(path.join(dir, 'RULES.md'), '# Repo\n\n' + BLOCK);
-    const r = runHook(HOOK, tmp('h'), JSON.stringify({ conversationId: 'c1', workspacePaths: [dir] }));
-    assert.strictEqual(r.status, 0);
-    assert.strictEqual(r.stdout, '');
-});
-
-test('rules-inject: does not inject when home AGENTS.md holds the block and cwd is home', () => {
-    const home = tmp('home-agents');
-    fs.writeFileSync(path.join(home, 'AGENTS.md'), '# Home\n\n' + BLOCK);
-    const r = runHook(HOOK, home, JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: 'hi', cwd: home }));
-    assert.strictEqual(r.status, 0);
-    assert.strictEqual(r.stdout, '');
-});
-
-test('rules-inject: does not inject when ancestor project root AGENTS.md holds the block', () => {
-    const rootDir = tmp('proj-root');
-    fs.writeFileSync(path.join(rootDir, 'AGENTS.md'), '# Root\n\n' + BLOCK);
-    const subDir = path.join(rootDir, 'src', 'deep');
-    fs.mkdirSync(subDir, { recursive: true });
-    const r = runHook(HOOK, tmp('h'), JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: 'hi', cwd: subDir }));
-    assert.strictEqual(r.status, 0);
-    assert.strictEqual(r.stdout, '');
+test('ExitPlanMode is sent back once per session, and only when the plan is not on the canvas', () => {
+    const home = tmp('h');
+    const log = path.join(home, 'session.jsonl');
+    const exit = (id, lines, h = home) => {
+        fs.writeFileSync(log, lines.join('\n'));
+        return runClaude(h, { hook_event_name: 'PreToolUse', tool_name: 'ExitPlanMode', tool_input: {}, session_id: id, transcript_path: log }, 'PreToolUse');
+    };
+    const rulesOnly = JSON.stringify({ attachment: { content: ROUTING_BLOCK } });
+    const opened = JSON.stringify({ message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: 'cd "/x" && aos-plan-canvas open plan.md --await' } }] } });
+    assert.strictEqual(exit('a', [rulesOnly]).status, 0, 'plan-canvas not installed');
+    fs.mkdirSync(path.join(home, '.agents', 'skills', 'plan-canvas'), { recursive: true });
+    const first = exit('a', [rulesOnly]);
+    assert.strictEqual(first.status, 2);
+    assert.match(first.stderr, /aos-plan-canvas open/);
+    assert.strictEqual(exit('a', [rulesOnly]).status, 0, 'second try passes');
+    assert.strictEqual(exit('b', [rulesOnly, opened]).status, 0, 'canvas was opened');
+    const noLog = runClaude(home, { hook_event_name: 'PreToolUse', tool_name: 'ExitPlanMode', session_id: 'c' }, 'PreToolUse');
+    assert.strictEqual(noLog.status, 0, 'no transcript: fail open');
 });
 
 test('rules-inject: once per session; SessionStart clear/compact re-arms it; other sessions are independent', () => {

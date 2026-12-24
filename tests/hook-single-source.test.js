@@ -16,12 +16,13 @@ test('repo .claude/settings.json has no hooks key (installed hooks are the only 
 test('config/claude-hooks.json is the hook template: hooks only, matcher-partitioned entries per event', () => {
     const t = readJson('config/claude-hooks.json');
     assert.deepStrictEqual(Object.keys(t), ['hooks']);
-    // PreToolUse is partitioned by matcher: Bash, file writes, Agent|Task
-    assert.strictEqual(t.hooks.PreToolUse.length, 3, 'three PreToolUse entries partitioned by matcher');
-    const [preBash, preWrite, preAgent] = t.hooks.PreToolUse;
+    // PreToolUse is partitioned by matcher: Bash, file writes, Agent|Task, ExitPlanMode
+    assert.strictEqual(t.hooks.PreToolUse.length, 4, 'four PreToolUse entries partitioned by matcher');
+    const [preBash, preWrite, preAgent, prePlan] = t.hooks.PreToolUse;
     assert.strictEqual(preBash.matcher, 'Bash');
     assert.strictEqual(preWrite.matcher, 'Write|Edit|MultiEdit|NotebookEdit');
     assert.strictEqual(preAgent.matcher, 'Agent|Task');
+    assert.strictEqual(prePlan.matcher, 'ExitPlanMode');
     // PostToolUse only runs for Agent|Task (subagent completion)
     assert.strictEqual(t.hooks.PostToolUse.length, 1);
     assert.strictEqual(t.hooks.PostToolUse[0].matcher, 'Agent|Task');
