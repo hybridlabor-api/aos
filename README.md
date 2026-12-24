@@ -62,7 +62,7 @@ npx -y @hybridlabor-api/aos@latest
 <sub>Skills use the open <a href="https://agentskills.io">Agent Skills</a> format (<code>SKILL.md</code>). AOS installs them for <b>Claude Code, Google Antigravity, Codex CLI, OpenCode, Cursor, Windsurf, Roo Code / Cline, Aider and the AOS CLI</b>, so all of them behave the same way.</sub>
 
 <p align="center">
-  <img src="docs/assets/readme/architecture-hero.svg" alt="How AOS fits together: nine harnesses feed one kernel of 281 skills, 48 subagents, gate hooks and 21 MCP servers, which drives three pipelines, session-to-session messaging and local tools, with the GO gate in front of every release command" width="100%">
+  <img src="docs/assets/readme/architecture-hero.svg" alt="How AOS fits together: nine harnesses feed one kernel of 281 skills, 50 subagents, gate hooks and 21 MCP servers, which drives three pipelines, session-to-session messaging and local tools, with the GO gate in front of every release command" width="100%">
 </p>
 
 </div>
@@ -118,7 +118,7 @@ AOS knows 15 harness config targets (nine harnesses in the table below). It is o
 <table>
 <tr>
 <td width="33%" valign="top">🎯 <b>Skills</b><br/>281 shipped skills in eight categories, discoverable by every harness as <code>&lt;name&gt;/SKILL.md</code>.<br/>→ <a href="#skills-at-a-glance">Skills at a glance</a></td>
-<td width="33%" valign="top">👥 <b>Subagents</b><br/>48 subagents: Architect, TechLead, Reviewer, Godmodes and specialist reviewers.<br/>→ <a href="#the-dispatcher-graph">The dispatcher graph</a></td>
+<td width="33%" valign="top">👥 <b>Subagents</b><br/>50 subagents: Architect, TechLead, Reviewer, Godmodes and specialist reviewers.<br/>→ <a href="#the-dispatcher-graph">The dispatcher graph</a></td>
 <td width="33%" valign="top">🔌 <b>MCP servers</b><br/>21 servers for creative software, OS control, memory and cross-harness delegation.<br/>→ <a href="#mcp-servers">MCP servers</a></td>
 </tr>
 <tr>
@@ -134,7 +134,7 @@ AOS knows 15 harness config targets (nine harnesses in the table below). It is o
 <td width="20%" valign="top"><b>Design</b><br/>• UI/UX design system and brand discovery<br/>• Landing pages, app redesigns, Plan Canvas</td>
 <td width="20%" valign="top"><b>Management</b><br/>• Offers, invoices, budget tracking<br/>• Crew sheets, event planning, meeting actions</td>
 <td width="20%" valign="top"><b>Custom builds</b><br/>• PCB design and OpenSCAD enclosures<br/>• 3D assets, Rhino, Blender modeling</td>
-<td width="20%" valign="top"><b>General dev</b><br/>• Backend, frontend, testing, and shipping<br/>• 48 subagents, three pipelines, library skills</td>
+<td width="20%" valign="top"><b>General dev</b><br/>• Backend, frontend, testing, and shipping<br/>• 50 subagents, three pipelines, library skills</td>
 </tr>
 </table>
 
@@ -903,7 +903,7 @@ An unknown provider, or one unavailable on this platform, fails with the reason 
 
 ## Skill store
 
-The session starts with a small set of skills. Router skills know the rest. A router (`find-skill`, `ask-tim`) searches the store, which holds 300 store skills and 53 store subagents across the AOS, ECC and Scenario sources. This is the store count; the kernel ships 281 skills and 48 subagents. The session installs only what the task needs, then uses it at once.
+The session starts with a small set of skills. Router skills know the rest. A router (`find-skill`, `ask-tim`) searches the store, which holds 300 store skills and 53 store subagents across the AOS, ECC and Scenario sources. This is the store count; the kernel ships 281 skills and 50 subagents. The session installs only what the task needs, then uses it at once.
 
 - `aos store search <query>` (every word must match name, description or category)
 - `aos store install <name> [--project]`
