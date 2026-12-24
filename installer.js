@@ -6251,6 +6251,7 @@ const READ_ONLY_AGENT_SLUGS = new Set([
     'reviewer-1',
     'reviewer-2',
     'advisor',
+    'scout',
     'security-reviewer',
     'database-reviewer',
     'silent-failure-hunter',
@@ -7206,6 +7207,8 @@ function installGlobalBinaries(targetHome = (process.env.HOME || homeDir)) {
             fs.mkdirSync(path.join(targetHome, '.agents', 'config'), { recursive: true });
             copyDirRecursiveSync(routerSrc, path.join(targetHome, '.agents', 'config', 'router.json'));
         }
+        // The installed aos-router has no package.json next to it; `aos-router version` reads this file.
+        fs.writeFileSync(path.join(targetHome, '.agents', '.aos-version'), `${pkg.version}\n`);
         // lib/gate-profile.mjs is a re-export of the hook copy, which does not exist under ~/.agents: aos-gate needs the real file there.
         const profileSrc = path.join(srcDir, '.claude', 'hooks', 'gate-profile.mjs');
         if (fs.existsSync(profileSrc)) copyDirRecursiveSync(profileSrc, path.join(targetHome, '.agents', 'lib', 'gate-profile.mjs'));

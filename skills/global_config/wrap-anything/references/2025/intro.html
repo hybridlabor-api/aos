@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped 25 Intro (2025)</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js" integrity="sha384-rcP1CPdkMPs3RfZNrF0DgxdaFM1t5rcIw5CmGbe+Y/2EVHpXRuKoaRqnjQfkg8/a" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/p5.woff2@0.0.3/lib/p5.woff2.js" integrity="sha384-OamS09GLaEl3L/xvILGCRO/pW4w7TcScdSKIb9hopuFK7LPRIO/SxUTEBLiOJi+p" crossorigin="anonymous"></script>
+<style>body { margin: 0; padding: 16px; background: #222; color: #eee; font: 14px sans-serif; }</style>
+</head>
+<body>
+<script>
+/**
+ * Wrapped 25 Intro (2025)
+ * Full-frame intro: two scrolling concentric/stripe shader panels that slide
+ * apart at the end, a giant squished year scrolling across, and a wobbling
+ * accent line drawn on and off. Circle-clip reveal in the first second.
+ *
+ * Font: Archivo Narrow (italic)
+ *
+ * Techniques worth lifting: buildMaterialShader() with pixelInputs, clip(),
+ * text pre-rendered into a createGraphics() and slid across, noise-wobbled
+ * polyline for the line.
+ */
+const totalFrames = 300 // clip length in frames (60fps)
+const FONT_URL = 'https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital@1&display=swap'
+
+// Authored at 240x427; scaled up to fill the 360x640 canvas
+const SCALE = 1.5
+const W = 360 / SCALE
+const H = 640 / SCALE
+
+// Tweakable constants
+const c1 = '#000' // Foreground
+const c2 = '#EED' // Background
+const c3 = '#F50' // Accent
+const year = '2025'
+const squish = 71 // Letter spacing, 10-100
+
+let concentric
+let font
+let g
+
+function concentricBuilder() {
+  const size = uniformVec2()
+  const t = uniformFloat(() => millis() * 0.002)
+  pixelInputs.begin()
+  const coord = (pixelInputs.texCoord - 0.5) * size
+  const r = length(coord)
+  let s = 1
+  if (sin(r / 10 - t) > 0) {
+    s *= -1
+  }
+  if (sin(abs(coord.x / 20) - t) > 0) {
+    s *= -1
+  }
+  let c = color(c1)
+  if (s < 0) {
+    c = color(c2)
+  }
+  pixelInputs.color = c
+  pixelInputs.end()
+}
+
+async function setup() {
+  createCanvas(360, 640, WEBGL)
+  pixelDensity(3)
+  font = await loadFont(FONT_URL)
+  g = createGraphics(max(W,H), max(W,H))
+
+  redrawText()
+
+  concentric = buildMaterialShader(concentricBuilder)
+}
+
+function redrawText() {
+  g.clear()
+  g.push()
+  g.translate(g.width/2, g.height/2)
+  g.textFont(font)
+  g.textSize(50)
+  g.scale(0.8*g.width/g.fontWidth(year) / (squish/100))
+  g.textAlign(CENTER, CENTER)
+  const styles = [
+    () => {
+      g.stroke(c1)
+      g.strokeWeight(W * 0.0025)
+      g.fill(c1)
+    },
+    () => {
+      g.noStroke()
+      g.fill(c3)
+    }
+  ]
+  let x = 0
+  let positions = []
+  for (const c of year.split('')) {
+    positions.push({
+      c,
+      x: x + g.fontWidth(c)/2,
+    })
+    x += g.fontWidth(c)
+  }
+  positions = positions.map(p => ({
+    ...p,
+    x: (p.x - x/2) * (squish/100)
+  }))
+  for (const style of styles) {
+    style()
+    for (const p of positions) {
+      g.text(p.c, p.x, 0)
+    }
+  }
+  g.pop()
+}
+
+function easeInQuart(t) {
+  return t ** 4;
+}
+
+function easeOutQuart(t) {
+  return 1 - Math.abs((t - 1) ** 4);
+}
+
+function draw() {
+  push()
+  scale(SCALE)
+  background(c2)
+  noStroke()
+
+  push()
+    if (millis() < 1000) {
+      const inProgress = easeOutQuart(map(millis(), 0, 1000, 0, 1, true))
+      noStroke()
+      clip(() => circle(0, 0, inProgress*Math.hypot(W, H)))
+    }
+
+    const outProgress = easeInQuart(map(frameCount, totalFrames-65, totalFrames-5, 0, 1, true))
+
+    push()
+    translate(0, -H * lerp(0.5, 1, outProgress))
+    shader(concentric)
+    concentric.setUniform('size', [W, H])
+    plane(W, H)
+    pop()
+
+    push()
+    translate(0, H * lerp(0.5, 1, outProgress))
+    shader(concentric)
+    concentric.setUniform('size', [W, H])
+    plane(W, H)
+    pop()
+
+  pop()
+
+  imageMode(CENTER)
+  image(g, lerp(g.width, -g.width, frameCount/totalFrames), 0)
+
+  let toT = map(frameCount, 0, 90, 0, 1, true)
+  let fromT = map(frameCount, totalFrames-90, totalFrames, 0, 1, true)
+  const time = floor(frameCount / 6)*0.05
+  const pos = (t) => {
+    const angle = t * TWO_PI * 4 + PI/3
+    const r = 0.25 * W * map(noise(t*8, time), 0, 1, 0.5, 1) + 0.1 * W * sin(t * 2 * TWO_PI)
+    return {
+      x: r * cos(angle) + lerp(-0.25, 0.5, t)*W,
+      y: 0.7 * r * sin(angle) + lerp(-0.4, 0.2, t)*H,
+    }
+  }
+  const pts = max(1, ceil((toT - fromT) * 200))
+  noFill()
+  stroke(c1)
+  strokeWeight(2)
+  beginShape()
+  for (let i = 0; i <= pts; i++) {
+    const { x, y } = pos(lerp(fromT, toT, i/pts))
+    vertex(x, y)
+  }
+  endShape()
+  pop()
+}
+</script>
+</body>
+</html>

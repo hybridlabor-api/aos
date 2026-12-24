@@ -18,6 +18,8 @@ Each override file uses the same schema (usually only `preferences`) and is vali
 ```
 aos-router show [--json]                 effective table + source layer per value
 aos-router set <role> <t[,t]> [--project|--user]
+aos-router set-model <target> <model>|--default [--project|--user]
+aos-router version [--json]              AOS version, API level, roles and targets
 aos-router limits [--json]
 aos-router test <role> [--json]          what route would pick now, no network
 ```

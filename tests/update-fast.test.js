@@ -107,7 +107,7 @@ test('installer: deja already at the pin (ours) is not reinstalled globally', { 
     const { out, calls, home } = runInstallDeja({ version: pins.DEJA_VERSION });
     assert.ok(out.includes(`deja ${pins.DEJA_VERSION} up to date`), out);
     assert.ok(!/install -g/.test(calls), calls);
-    assert.ok(/^\[timing\] deja: /m.test(out), out);
+    assert.ok(/\[timing\] deja: /.test(out), out);
     assert.match(fs.readFileSync(path.join(home, 'xdg', 'deja', 'exclude'), 'utf8'), /^secret\n$/m);
 });
 

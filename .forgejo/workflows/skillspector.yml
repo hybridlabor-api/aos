@@ -19,11 +19,11 @@ env:
 
 jobs:
   scan:
-    name: Scan skills
+    name: scan-skills # no spaces: podman puts this name in its DNS config and a space breaks it
     runs-on: netcup-build
     timeout-minutes: 30
     container:
-      image: node:22-bookworm
+      image: node:22-trixie
     steps:
       # Shell steps only, no `uses:`. Full clone: the diff needs the PR base commit.
       - name: Checkout PR head
@@ -36,7 +36,7 @@ jobs:
           git clone "${FORGEJO_URL%%://*}://oauth2:${TOKEN}@${FORGEJO_URL#*://}/${REPO}.git" src
           cd src && git checkout "$HEAD_SHA"
 
-      # Debian bookworm ships Python 3.11 (GitHub job pinned 3.12). PEP 668 needs a venv.
+      # SkillSpector needs Python 3.12+: Debian trixie ships 3.13, bookworm only 3.11. PEP 668 needs a venv.
       - name: Install SkillSpector (pinned commit)
         working-directory: src
         run: |

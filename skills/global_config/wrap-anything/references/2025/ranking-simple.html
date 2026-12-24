@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped Ranking Simple (2025)</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js" integrity="sha384-rcP1CPdkMPs3RfZNrF0DgxdaFM1t5rcIw5CmGbe+Y/2EVHpXRuKoaRqnjQfkg8/a" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/p5.woff2@0.0.3/lib/p5.woff2.js" integrity="sha384-OamS09GLaEl3L/xvILGCRO/pW4w7TcScdSKIb9hopuFK7LPRIO/SxUTEBLiOJi+p" crossorigin="anonymous"></script>
+<style>body { margin: 0; padding: 16px; background: #222; color: #eee; font: 14px sans-serif; }</style>
+</head>
+<body>
+<script>
+/**
+ * Wrapped Ranking Simple (2025)
+ * A ranked list: a number column, then each entry on a filled bar with the
+ * text shrunk to fit, centered on the canvas. Empty entries are skipped.
+ *
+ * Font: Dela Gothic One (regular)
+ */
+const totalFrames = 300 // clip length in frames (60fps)
+const FONT_URL = 'https://fonts.googleapis.com/css2?family=Dela+Gothic+One&display=swap'
+
+// Tweakable constants
+const c1 = '#000' // Background
+const c2 = '#EED' // Foreground
+const items = ['Rock', 'Electronica', 'Dance', 'Kpop', 'Soundtrack']
+
+let font
+let maxSize = 50
+const padding = 10
+const numWidth = 40
+
+async function setup() {
+  font = await loadFont(FONT_URL)
+  createCanvas(360, 640, WEBGL)
+  pixelDensity(3)
+}
+
+function draw() {
+  push()
+  clear()
+  textAlign(LEFT, CENTER)
+  textSize(maxSize)
+  textFont(font)
+  const entries = items
+    .filter(v => !!v)
+    .map((value, i) => {
+      const w = fontWidth(value)
+      const size = min(1, (width-numWidth)/w) * maxSize
+      const index = i + 1
+      return { size, value, index }
+    })
+
+  if (items.length === 0) { pop(); return }
+  push()
+  const totalSize = entries.reduce((acc, next) => acc + next.size, 0) +
+    padding * (entries.length - 1)
+  translate(-width/2, -totalSize/2)
+  noStroke()
+
+  for (const entry of entries) {
+    translate(0, entry.size / 2)
+    textSize(maxSize * 0.7)
+    fill(c1)
+    text(entry.index, 0, 0)
+
+    rectMode(CORNER)
+    rect(numWidth, -entry.size/2, width - numWidth, entry.size)
+
+    fill(c2)
+    textSize(entry.size)
+    text(entry.value, numWidth, 0)
+
+    translate(0, entry.size/2 + padding)
+  }
+  pop()
+  pop()
+}
+</script>
+</body>
+</html>

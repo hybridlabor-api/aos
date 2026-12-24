@@ -332,6 +332,34 @@ function findProjectRoot(startDir, homeDir) {
 }
 
 const GENERIC_DIRS = new Set(['app', 'src', 'code', 'project', 'projects', 'repo', 'work', 'dev', 'test', 'tmp', 'web', 'api', 'main', 'desktop', 'documents', 'workspace']);
+const gitRepoNameCache = new Map();
+
+function gitCommonRepoName(projectRoot) {
+  if (gitRepoNameCache.has(projectRoot)) return gitRepoNameCache.get(projectRoot);
+  if (!existsSync(path.join(projectRoot, '.git'))) return null;
+
+  try {
+    const result = spawnSync('git', ['rev-parse', '--git-common-dir'], {
+      cwd: projectRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 500,
+      windowsHide: true,
+    });
+    if (result.status !== 0 || !result.stdout?.trim()) return null;
+
+    const commonDir = path.resolve(projectRoot, result.stdout.trim());
+    let name = path.basename(commonDir);
+    if (name.toLowerCase() === '.git') name = path.basename(path.dirname(commonDir));
+    if (name.toLowerCase().endsWith('.git')) name = name.slice(0, -4);
+    if (!name || GENERIC_DIRS.has(name.toLowerCase())) return null;
+
+    gitRepoNameCache.set(projectRoot, name);
+    return name;
+  } catch {
+    return null;
+  }
+}
 
 // Helper to extract candidate project identifiers
 function resolveProjectIdentifiers(projectRoot, homeDir) {
@@ -361,6 +389,9 @@ function resolveProjectIdentifiers(projectRoot, homeDir) {
     } catch {}
   }
 
+  const gitRepoName = gitCommonRepoName(projectRoot);
+  if (gitRepoName) ids.add(gitRepoName);
+
   // 3. Basename only as a last resort: never next to a declared id, never a generic folder name.
   let basenameOnly = false;
   const base = path.basename(projectRoot);
@@ -371,6 +402,8 @@ function resolveProjectIdentifiers(projectRoot, homeDir) {
 
   return Object.assign(Array.from(ids).filter(Boolean), { basenameOnly });
 }
+
+export { findProjectRoot, resolveProjectIdentifiers };
 
 // Nothing writes memB automatically; this line is the only prompt to do it.
 export const MEMB_WRITE_HINT = '- To keep a durable decision or convention, call memb_mcp add_memory (project_id = this project, category e.g. architecture_decisions). Nothing is saved automatically.';

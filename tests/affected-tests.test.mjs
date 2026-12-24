@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { selectTests, testsNamed } from '../scripts/affected-tests.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const select = ({ changed, existing = [], mentionMap = {} }) =>
   selectTests({
@@ -59,4 +60,11 @@ test('the lookup key is the file stem', () => {
     mentions: (name) => (asked.push(name), []),
   });
   assert.deepEqual(asked, ['tar-extract-args']);
+});
+
+test('every test file is part of npm test', () => {
+  const root = new URL('../', import.meta.url);
+  const script = JSON.parse(readFileSync(new URL('package.json', root), 'utf8')).scripts.test.split(/\s+/);
+  const missing = readdirSync(new URL('tests/', root)).filter((f) => /\.test\.[cm]?js$/.test(f) && !script.includes(`tests/${f}`));
+  assert.deepEqual(missing, []);
 });

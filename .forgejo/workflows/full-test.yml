@@ -7,7 +7,7 @@ on:
 
 jobs:
   full-test:
-    name: Full test suite (Linux, Node 24)
+    name: full-test-suite # no spaces, see skillspector.yml
     runs-on: netcup-build
     timeout-minutes: 120
     container:

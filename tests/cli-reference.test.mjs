@@ -55,6 +55,8 @@ const REVERSE = {
   'aos-mcp-env': [],
   'go-check': ['--help', '-h'],
   'aos-gogate': ['--help', '-h', '--status'],
+  'aos-memb': ['--help', '-h'],
+  'aos-skills': ['--help', '-h'],
 };
 for (const [name, ignore] of Object.entries(REVERSE)) {
   test(`${name}: every flag literal in the code is documented in the spec`, () => {

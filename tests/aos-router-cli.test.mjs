@@ -29,6 +29,16 @@ function run(args, { home, cwd = ROOT } = {}) {
 }
 
 describe('aos-router CLI read-only commands', () => {
+  test('an unknown option is a usage error, not a stack trace', () => {
+    const plain = run(['show', '--nope']);
+    assert.strictEqual(plain.status, 2);
+    assert.match(plain.stderr, /^aos-router: /);
+    assert.doesNotMatch(plain.stderr, /\n\s+at /);
+    const json = run(['show', '--nope', '--json']);
+    assert.strictEqual(json.status, 2);
+    assert.strictEqual(JSON.parse(json.stdout).ok, false);
+  });
+
   test('show prints effective table and provenance', () => {
     const home = path.join(tmpBase, 'show-home');
     const projectRoot = path.join(tmpBase, 'show-project');
@@ -55,6 +65,39 @@ describe('aos-router CLI read-only commands', () => {
     const data = JSON.parse(r.stdout);
     assert.strictEqual(data.sources.reviewer, 'project');
     assert.deepStrictEqual(data.table.preferences.reviewer, ['codex']);
+    assert.equal(data.schema, 1);
+    assert.match(data.paths.project, /[.]aos[/\\]router[.]json$/);
+    assert.equal(data.paths.user, path.join(home, '.aos', 'router.json'));
+  });
+
+  test('show --json skips the project path when it is the user path', () => {
+    const home = path.join(tmpBase, 'show-same-path-home');
+    fs.mkdirSync(path.join(home, '.aos'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.aos', 'router.json'), JSON.stringify({
+      preferences: { reviewer: ['codex'] },
+    }));
+    const r = run(['show', '--json'], { home, cwd: home });
+    assert.strictEqual(r.status, 0, r.stderr);
+    const data = JSON.parse(r.stdout);
+    assert.equal(data.paths.project, null);
+    assert.equal(data.sources.reviewer, 'user');
+  });
+
+  test('version returns the API, role and target list as JSON', () => {
+    const r = run(['version', '--json']);
+    assert.strictEqual(r.status, 0, r.stderr);
+    const data = JSON.parse(r.stdout);
+    assert.equal(data.ok, true);
+    assert.equal(data.api, 1);
+    assert.equal(typeof data.aos, 'string');
+    assert.ok(data.roles.includes('reviewer'));
+    assert.ok(data.targets.includes('opencode-go'));
+  });
+
+  test('--version is available with JSON output', () => {
+    const r = run(['--version', '--json']);
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.equal(JSON.parse(r.stdout).ok, true);
   });
 
   test('limits prints current limits', () => {
@@ -136,6 +179,70 @@ describe('aos-router CLI set command', () => {
     const r = run(['set', '--project', 'architect', 'agy'], { home, cwd: projectRoot });
     assert.notStrictEqual(r.status, 0);
     assert.match(r.stderr, /Unknown role "ninja"/);
+  });
+});
+
+describe('aos-router CLI set-model command', () => {
+  test('writes a bare model and preserves target metadata', () => {
+    const home = path.join(tmpBase, 'set-model-home');
+    fs.mkdirSync(path.join(home, '.aos'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.aos', 'router.json'), JSON.stringify({
+      targets: { 'opencode-go': { model: 'old-model', description: 'keep me', limits: { quota: 'daily' } } },
+      preferences: { builder: ['opencode-go'] },
+    }));
+
+    const r = run(['set-model', 'opencode-go', 'gemini-4-argon', '--json'], { home });
+    assert.equal(r.status, 0, r.stderr);
+    const result = JSON.parse(r.stdout);
+    assert.deepEqual(result, {
+      ok: true,
+      target: 'opencode-go',
+      model: 'gemini-4-argon',
+      layer: 'user',
+      path: path.join(home, '.aos', 'router.json'),
+    });
+    const layer = JSON.parse(fs.readFileSync(result.path, 'utf8'));
+    assert.deepEqual(layer.targets['opencode-go'], {
+      model: 'gemini-4-argon',
+      description: 'keep me',
+      limits: { quota: 'daily' },
+    });
+    assert.deepEqual(layer.preferences.builder, ['opencode-go']);
+  });
+
+  test('--default deletes only the selected layer model and falls through', () => {
+    const home = path.join(tmpBase, 'set-model-default-home');
+    const projectRoot = path.join(tmpBase, 'set-model-default-project');
+    fs.mkdirSync(path.join(home, '.aos'), { recursive: true });
+    fs.mkdirSync(path.join(projectRoot, '.aos'), { recursive: true });
+    fs.writeFileSync(path.join(home, '.aos', 'router.json'), JSON.stringify({
+      targets: { claude: { model: 'user-model' } },
+    }));
+    fs.writeFileSync(path.join(projectRoot, '.aos', 'router.json'), JSON.stringify({
+      targets: { claude: { model: 'project-model', description: 'keep me' } },
+    }));
+
+    const r = run(['set-model', 'claude', '--default', '--project', '--json'], { home, cwd: projectRoot });
+    assert.equal(r.status, 0, r.stderr);
+    const result = JSON.parse(r.stdout);
+    assert.equal(result.model, 'user-model');
+    assert.equal(result.layer, 'project');
+    assert.deepEqual(JSON.parse(fs.readFileSync(result.path, 'utf8')), {
+      targets: { claude: { description: 'keep me' } },
+    });
+  });
+
+  test('invalid models return JSON errors without writing a layer', () => {
+    const home = path.join(tmpBase, 'set-model-invalid-home');
+    const r = run(['set-model', 'opencode-go', 'bad model', '--json'], { home });
+    assert.notEqual(r.status, 0);
+    assert.equal(JSON.parse(r.stdout).ok, false);
+    assert.equal(fs.existsSync(path.join(home, '.aos', 'router.json')), false);
+
+    const prefixed = run(['set-model', 'opencode-go', 'provider/model', '--json'], { home });
+    assert.notEqual(prefixed.status, 0);
+    assert.match(JSON.parse(prefixed.stdout).error, /bare model id/);
+    assert.equal(fs.existsSync(path.join(home, '.aos', 'router.json')), false);
   });
 });
 

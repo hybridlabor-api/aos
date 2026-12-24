@@ -6,7 +6,7 @@ description: Entry point for BDB Agent OS suite. Routes 200+ skills, fabric suba
 
 # BDB Agent OS
 
-The full AOS suite: 200+ skills, 48 subagents, and the fabric pipelines.
+The full AOS suite: 200+ skills, 50 subagents, and the fabric pipelines.
 
 ## Where things live
 
@@ -55,7 +55,9 @@ Generated from `lib/cli-specs` (`node scripts/build-cli-reference.mjs`); full re
 | `aos-gogate` | Ask the human to grant or change the gate: print the preset text for them to type. It never records anything. | `aos-gogate preset release` |
 | `aos-go-ref` | Verify a GO reference a human forwarded over A2A before acting on it. It never issues or consumes anything. | `aos-go-ref verify --session w1 --ref 0123456789ab` |
 | `aos-a2a` | Talk to another agent session on this machine: `list` to find peers, `send` a task, `reply` to an incoming one. | `aos-a2a list --json` |
-| `aos-router` | See which worker target a role routes to, or set a role preference. | `aos-router show --json` |
+| `aos-router` | See which worker target a role routes to, set a role preference, or pin a target to a model. | `aos-router show --json` |
+| `aos-memb` | Read or store memB memories from a script or any harness. There is no delete command. | `aos-memb ids` |
+| `aos-skills` | Check how many skills are installed and which skill groups are active, without npx. | `aos-skills status --json` |
 | `aos-sessions` | See which sessions need input, are working or idle, and which ACP workers run. | `aos-sessions --json --section needs` |
 | `aos-team` | List teams, show one team, or create a team definition from a playbook. | `aos team list --json` |
 | `aos-fabric` | Run /fabric-graph or /factory work in any harness: get the next step, run it with your own executor, report the result back. drive does that loop headless. | `aos-fabric start --run demo --goal "add a status page"` |

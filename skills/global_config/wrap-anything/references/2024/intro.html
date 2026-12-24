@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped Intro (2024)</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js" integrity="sha384-rcP1CPdkMPs3RfZNrF0DgxdaFM1t5rcIw5CmGbe+Y/2EVHpXRuKoaRqnjQfkg8/a" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/p5.woff2@0.0.3/lib/p5.woff2.js" integrity="sha384-OamS09GLaEl3L/xvILGCRO/pW4w7TcScdSKIb9hopuFK7LPRIO/SxUTEBLiOJi+p" crossorigin="anonymous"></script>
+<style>body { margin: 0; padding: 16px; background: #222; color: #eee; font: 14px sans-serif; }</style>
+</head>
+<body>
+<script>
+/**
+ * Wrapped Intro (2024)
+ * Two big glyphs of the year ("24" -> "2" and "4"), each drawn as a spiral of
+ * repeated, shrinking, rotating copies filled with a 3-color gradient shader;
+ * a stack of rotating gradient frames wipes in at the start.
+ *
+ * Font: Archivo Black (regular)
+ *
+ * Techniques worth lifting: font.textToModel() -> p5.Geometry per glyph,
+ * custom GLSL shader for the gradient, model() repeated with a lerped
+ * transform for the spiral, beginContour() for a hollow frame.
+ *
+ * Port notes (the 2024 original was p5 1.x and used custom helper tabs):
+ * - The "p5.Font utils" + "textToGeom" tabs patched p5.Font internals, which
+ *   no longer exist. p5 2.x has font.textToModel() built in, so those tabs are
+ *   gone. textToModel() doesn't emit UVs, so we compute them from the glyph's
+ *   bounding box (the old textToGeom did the same).
+ * - The original source had two typos, fixed here: a missing comma in
+ *   `map(entrance, 0, 0.6, 0, 1, true)` and missing args in
+ *   `map(i, 0, numSteps-1, 1, 0, true)`.
+ * - Easing functions are inlined (only those used).
+ */
+const totalFrames = 300 // clip length in frames (60fps)
+const FONT_URL = 'https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap'
+
+const Ease = {
+  easeInCubic: (t) => t * t * t,
+  easeInOutCubic: (t) => t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1,
+}
+
+// Tweakable constants
+const rawColors = [
+  '#ff5cf1', // Highlight
+  '#eb4034', // Color
+  '#000000', // Background
+]
+const year = '24'
+const rotation = 317.5 // 0-360
+const steps = 39 // Repeats
+
+const vert = `precision highp float;
+
+attribute vec3 aPosition;
+attribute vec2 aTexCoord;
+attribute vec4 aVertexColor;
+
+uniform mat4 uModelViewMatrix;
+uniform mat4 uProjectionMatrix;
+
+varying vec2 vTexCoord;
+
+void main() {
+    // Apply the camera transform
+    vec4 viewModelPosition =
+      uModelViewMatrix *
+      vec4(aPosition, 1.0);
+
+    // Tell WebGL where the vertex goes
+    gl_Position =
+      uProjectionMatrix *
+      viewModelPosition;
+
+    // Pass along data to the fragment shader
+    vTexCoord = aTexCoord;
+}`
+
+const frag = `precision highp float;
+
+varying vec2 vTexCoord;
+
+uniform vec4 c0;
+uniform vec4 c1;
+uniform vec4 c2;
+uniform float colorRotation;
+
+vec2 rotate(vec2 v, float a) {
+  float s = sin(a);
+  float c = cos(a);
+  mat2 m = mat2(c, s, -s, c);
+  return m * v;
+}
+
+void main() {
+  vec2 coord = clamp(
+    rotate(vTexCoord - 0.5, colorRotation) + 0.5,
+    vec2(0.),
+    vec2(1.)
+  );
+  vec4 c = vec4(0.);
+  float total = 0.;
+
+  float d0 = 1./(0.01 + coord.x);
+  total += d0;
+  c += c0 * d0;
+
+  float d1 = 1./(0.01 + pow(abs(coord.x - 0.5), 1.5));
+  total += d1;
+  c += c1 * d1;
+
+  float d2 = 1./(0.01 + abs(coord.x - 1.));
+  total += d2;
+  c += c2 * d2;
+
+  c /= total;
+
+  gl_FragColor = c;
+}`
+
+let two
+let four
+let font
+
+let textShader
+
+async function setup() {
+  createCanvas(360, 640, WEBGL)
+  pixelDensity(3)
+
+  font = await loadFont(FONT_URL)
+
+  makeGeom()
+
+  textShader = createShader(vert, frag)
+}
+
+// One glyph -> normalized geometry with UVs spanning its bounding box.
+function glyphGeom(ch) {
+  const geom = font.textToModel(ch, 0, 0, { sampleFactor: 2 })
+  geom.clearColors()
+  geom.normalize()
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+  for (const v of geom.vertices) {
+    minX = min(minX, v.x); maxX = max(maxX, v.x)
+    minY = min(minY, v.y); maxY = max(maxY, v.y)
+  }
+  geom.uvs = []
+  for (const v of geom.vertices) {
+    geom.uvs.push(map(v.x, minX, maxX, 0, 1, true), map(v.y, minY, maxY, 0, 1, true))
+  }
+  return geom
+}
+
+function makeGeom() {
+  const str = year
+  if (two) {
+    freeGeometry(two)
+  }
+  if (four) {
+    freeGeometry(four)
+  }
+  textSize(100)
+  textFont(font)
+  two = glyphGeom(str[0] || ' ')
+  four = glyphGeom(str[1] || ' ')
+}
+
+function drawLetter(letter, progress, target, time, dir, colors) {
+  push()
+  noStroke()
+  shader(textShader)
+  textShader.setUniform('c0', [red(colors[0]), green(colors[0]), blue(colors[0]), alpha(colors[0])].map(v => v/255))
+  textShader.setUniform('c1', [red(colors[1]), green(colors[1]), blue(colors[1]), alpha(colors[1])].map(v => v/255))
+  textShader.setUniform('c2', [red(colors[2]), green(colors[2]), blue(colors[2]), alpha(colors[2])].map(v => v/255))
+  target.rotate(radians(rotation))
+  for (let i = 0; i < steps; i++) {
+    const t = lerp(1, (1 - i/(steps-1)), pow(progress, 0.5))
+    const loc = createVector(0,0).lerp(target, t)
+    push()
+    translate(loc.x, loc.y)
+    scale(pow(1 - t, 2) * Math.hypot(width, height) * 0.002)
+    rotate(time*0.00015*dir - dir*PI*0.2 - (1-progress) * t*5*PI)
+    textShader.setUniform('colorRotation', t*4*PI)
+    model(letter)
+    pop()
+  }
+  pop()
+}
+
+function drawRect(outer, inner) {
+  const [accentColor, fgColor, bgColor] = rawColors
+
+  const so = outer
+  const si = inner
+  const w = max(width, height)
+  const h = w * (height / width)
+
+  noStroke()
+  beginShape()
+  fill(accentColor)
+  vertex(-w/2*so, -h/2*so)
+  vertex(-w/2*so, h/2*so)
+  fill(bgColor)
+  vertex(w/2*so, h/2*so)
+  fill(fgColor)
+  vertex(w/2*so, -h/2*so)
+
+  if (si > 0) {
+    beginContour()
+    fill(fgColor)
+    vertex(w/2*si, -h/2*si)
+    vertex(w/2*si, h/2*si)
+    vertex(-w/2*si, h/2*si)
+    vertex(-w/2*si, -h/2*si)
+    endContour()
+  }
+
+  endShape()
+}
+
+function draw() {
+  push()
+  background(rawColors[2])
+
+  const colors = rawColors.map(v => color(v))
+
+  const t = millis()
+  const totalTime = totalFrames * 1000 / 60
+
+  const TRANSITION_TIME = 2000
+  const entrance = map(t, 0, TRANSITION_TIME, 0, 1, true)
+  const exit = map(t, totalTime - TRANSITION_TIME, totalTime, 1, 0, true)
+  const progress = Ease.easeInOutCubic(entrance * exit)
+
+  push()
+  translate(-width/6, -height/6)
+  drawLetter(two, progress, createVector(Math.hypot(width, height), 0), t, 1, colors)
+  pop()
+
+  push()
+  translate(width/6, height/6)
+  drawLetter(four, progress, createVector(-Math.hypot(width, height), 0), t, -1, colors)
+  pop()
+
+  const e2 = map(entrance, 0, 0.6, 0, 1, true)
+  const entranceStart = map(Ease.easeInCubic(e2), 0, 0.55, 0, 1, true)
+  const entranceEnd = map(Ease.easeInCubic(e2), 0.1, 1, 0, 1, true)
+  const numSteps = ceil(steps * 0.4)
+  if (entranceEnd < 1) {
+    for (let i = 0; i < numSteps; i++) {
+      const s = map(i, 0, numSteps-1, 1, 0, true)
+      push()
+      translate(0, -height/2 * lerp(
+        1,
+        0,
+        map(e2, s*0.5, s*0.5+0.5, 0, 1, true)
+      ))
+      rotate(map(i, 0, numSteps-1, e2*PI+PI, TWO_PI, true) * (1-e2))
+      scale(map(i, 0, numSteps-1, 1, 1.5, true))
+      drawRect(entranceStart, entranceEnd)
+      pop()
+    }
+  }
+  pop()
+}
+</script>
+</body>
+</html>

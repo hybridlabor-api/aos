@@ -1012,3 +1012,131 @@ Implemented 2026-12-16; all screened with NVIDIA SkillSpector beforehand.
   checklist). The upstream 39 MB skill corpus and its scripts were not
   vendored or copied. All three were SkillSpector-screened (static pass)
   before use; see `scan-results.md` in the integration artifacts.
+
+## Butter-Creatives/wrap-anything
+
+- **Upstream:** <https://github.com/Butter-Creatives/wrap-anything>
+- **Pinned commit:** 27480153e841393d169950477009d77a64a96970
+- **License:** MIT (`SPDX-License-Identifier: MIT`)
+- **Copyright:** Copyright (c) 2026 Butter
+
+Vendored as `skills/global_config/wrap-anything/`: `SKILL.md`, `assets/template/index.html`, `assets/template/timeline.js`, `references/ease.js`, `references/2024/*`, `references/2025/*`, and `references/2026/{year-card,ripple-background,stat-counter,ranked-list}.html`.
+
+**Changes made:** frontmatter added (`category`, `source`); brand references removed; the third-party sales link and the scraping instructions removed; SRI added to the CDN script tags. Album artwork, the Stretchy Wrapped templates and the example renders are not included.
+
+Full licence text:
+
+MIT License
+
+Copyright (c) 2026 Butter
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Nyxera0x/cutaway
+
+- **Upstream:** <https://github.com/Nyxera0x/cutaway>
+- **Pinned commit:** 5d8f1c6efe0ed65a8fc7647a7a2a3ee9fbb4d20a
+- **License:** MIT (`SPDX-License-Identifier: MIT`)
+- **Copyright:** Copyright (c) 2026 Nyxera0x; Copyright (c) 2026 whaleyxbt
+- **Derived parts:** the runtime, frame capture, sound engine and review rules come from
+  [whaleyxbt/claude-motion](https://github.com/whaleyxbt/claude-motion) (MIT).
+
+Vendored as `skills/global_config/teardown-3d/` with one example (wasp). Recorded samples, renders, the
+other examples and the music path are not included. npm packages are installed by the user, not vendored.
+
+**Changes made:** AOS frontmatter; neutral names; story text is set as text only; prototype keys in
+`?config` ignored; `external` and `files` removed from the build; path checks for `--name` and swap
+targets; ffmpeg and fonts resolved on every platform.
+
+MIT License
+
+Copyright (c) 2026 Nyxera0x
+Copyright (c) 2026 whaleyxbt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## openslop/nightshift and pavelhov/social-media-skills (6.3)
+
+Both are MIT; the full license text ships as `LICENSE` in each skill folder.
+
+- **openslop/nightshift** (Copyright (c) 2026 Nightshift contributors, <https://github.com/openslop/nightshift>,
+  commit `c9b4e51d`): the 16 job files in `skills/global_config/nightshift/references/jobs/`, edited so that a job ends
+  with a local branch and a report. `_common.md` and `SKILL.md` are rewritten. Runner scripts, console and settings
+  that turn off permission prompts are not included.
+- **pavelhov/social-media-skills** (Copyright (c) 2026 Frank Heijdenrijk,
+  <https://github.com/pavelhov/social-media-skills>, commit `1680b37b`): 106 of 107 skills as guides and 19 tool guides
+  in `skills/media-eventtech/social-media/references/`. The named scheduler is replaced by "the publishing tool", its
+  API pages, the `scheduling-and-queue` skill and the evals are left out. `SKILL.md` is new.
+
+## TomGranot/watch-video (6.3)
+
+MIT, Copyright (c) 2026 Tom Granot and Browser Use, <https://github.com/TomGranot/watch-video>, commit `9492ba33`, a
+derivative of `browser-use/video-use`. Ships as `skills/media-eventtech/watch-video/` with its license and notice.
+**Changed for AOS:** the Python runtime lives in `~/.cache/aos-watch-video`, a frame run refuses a folder that holds
+someone else's output, Pillow 13.0.0 instead of 12.3.0 (security fixes), the frontmatter; the packaging and smoke-test scripts and the agent manifest are left out.
+
+## jaisurya-dev-art/rigby2d (6.3)
+
+MIT OR Apache-2.0, Copyright (c) 2026 jaisurya-dev-art, <https://github.com/jaisurya-dev-art/rigby2d>, commit `b0133732`.
+The project's agent skill (`SKILL.md`, four reference pages, `scripts/rigby_file.py`) ships as
+`skills/media-eventtech/rig-2d/` with both license texts. **Changed for AOS:** the name, the frontmatter and the start of
+the `rigby` command (never through `npx`, where `rigby` is an unrelated package). The Rigby2D name, logos, mascots and
+demo art are trademarks and are not included; "for Rigby2D" describes the file format only.
+
+## talsiach/take-one (6.3)
+
+MIT, Copyright (c) 2026 Tal Siach, <https://github.com/talsiach/take-one>, commit `501b38e1`. The license text ships as
+`LICENSE` in `skills/media-eventtech/oneshot/`, the texts for the parts below in its `LICENSES/` folder.
+
+- **Changed for AOS:** `SKILL.md`, `references/services.md` and `references/captions.md` are rewritten; product, model and
+  sign-up links are removed from the other pages; the review room has no network mode; scripts delete only their own scratch
+  files. Not included: gallery, preview images and their sources, logo, examples index, overnight mode, toolbox and
+  video-model notes. The upstream README keeps the Take One name and logo out of its license and asks that changed copies
+  do not use them; the skill is therefore called `oneshot`, no logo ships here, and it says that it is a changed copy.
+- **anidoodle** (Apache-2.0, Copyright 2026 Alex Greenshpun, <https://github.com/alexgreensh/anidoodle>):
+  `scripts/music/`, `scripts/music.mjs`, `scripts/audio-check.mjs` as shipped by take-one; `scripts/sfx.mjs`,
+  `scripts/gate.mjs`, `scripts/analyze-style.mjs`, `references/music-engine.md`, `references/adapt-a-style.md` and parts of
+  `references/styles/ink-wash.md` changed again for AOS. NOTICE file included.
+- **ClaudeAnimationBase** (MIT, Copyright (c) 2026 John Heibel, <https://github.com/JohnHeibel/ClaudeAnimationBase>): timing
+  rules adapted in `references/timing.md`.
+- **Ideas credited by take-one, no code copied:** howseen-ai/claude-motion-design (MIT), rossark0/rossark-motion-skill (MIT),
+  Tejashmakwana/motionmaxxing (Apache-2.0).
+
+## Ideas adapted without copied text
+
+- **openslop/nightshift** (MIT, <https://github.com/openslop/nightshift>): one small job per unattended run and
+  "nothing worth doing" as a valid result, in the `factory` skill.
+- **pavelhov/social-media-skills** (MIT, <https://github.com/pavelhov/social-media-skills>): platform limit, AI
+  disclosure and newsletter consent checks in `pb-social-pack`, `pb-content-studio` and `pb-newsletter`.

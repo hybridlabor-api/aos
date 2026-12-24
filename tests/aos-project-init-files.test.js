@@ -8,7 +8,7 @@ const { spawnSync } = require('node:child_process');
 const INSTALLER = path.join(__dirname, '..', 'installer.js');
 
 test('aos project init --files creates project rule files correctly', () => {
-    const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-project-init-'));
+    const cwd = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'aos-project-init-'))); // macOS: the tmpdir is a symlink
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'aos-project-init-home-'));
 
     // Write fake AGENTS.template.md for test since it depends on srcDir

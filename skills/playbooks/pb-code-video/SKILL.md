@@ -7,7 +7,7 @@ kind: playbook
 trigger: ["make a video", "create a demo", "generate a video", "render a reel", "edit a video", "animate a motion graphic", "screen recording", "launch film", "promo", "walkthrough", "explainer"]
 inputs: [goal, audience, duration, source_assets]
 requires:
-  skills: [pb-launch-video, pb-content-studio, remotion, brag, creative-direction, bdbdesignpro]
+  skills: [pb-launch-video, pb-content-studio, remotion, brag, oneshot, creative-direction, bdbdesignpro]
   agents: []
   mcps: []
   store: []
@@ -37,6 +37,7 @@ The single entry point for making, creating, generating, editing or animating a 
    | Task / source | Route |
    |---|---|
    | HTML/CSS motion, titles, typography, designed scenes | Hyperframes (`brag` for a project-folder launch film) |
+   | Story film, music video or directed brand film with its own look | `oneshot` (canvas code, longest route) |
    | React or data-driven scenes, exact frame timing, batched variants | Remotion, Shotcraft recipes when shot-driven |
    | Existing clips, screens, audio: cut, crop, captions, format | ffmpeg edit path |
    | Live URL product or app demo | `pb-launch-video` |

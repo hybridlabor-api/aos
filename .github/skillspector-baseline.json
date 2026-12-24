@@ -286,5 +286,71 @@
     "id": "AR3",
     "file": "assets/openwikiignore.template",
     "reason": "The hit is the comment explaining why openwiki/ must not be ignored; it is documentation of OpenWiki 0.9 read-back behavior, not an instruction to bypass the filter."
+  },
+  {
+    "skill": "bdb-aos",
+    "id": "P2",
+    "file": "SKILL.md",
+    "reason": "The P2 hits are the generated-section markers (aos:cli-table, aos:skill-catalogue) that the catalogue scripts rewrite; they carry no instructions to the agent."
+  },
+  {
+    "skill": "global_config/teardown-3d",
+    "id": "AE1",
+    "file": "SKILL.md",
+    "reason": "All AE1 hits are the scanner's static_parse_limit on referenced scripts (sheet.mjs, sims/*), not evidence of evasion; a search of those files found only ffmpeg/ffprobe child processes and no network calls. SKILL.md itself warns that sims/build.mjs executes the object's code."
+  },
+  {
+    "skill": "global_config/wrap-anything",
+    "id": "AE1",
+    "file": "SKILL.md",
+    "reason": "All AE1 hits are the scanner's static_parse_limit on the reference HTML pages, not evidence of evasion; they load version-pinned p5 files with an integrity hash and Google Fonts, nothing else."
+  },
+  {
+    "skill": "media-eventtech/oneshot",
+    "id": "AE1",
+    "file": "SKILL.md",
+    "reason": "All AE1 hits are the scanner's static_parse_limit on the skill's own scripts and references, not evidence of evasion; a search of the scripts found only ffmpeg/ffprobe and node child processes and servers bound to 127.0.0.1."
+  },
+  {
+    "skill": "media-eventtech/social-media",
+    "id": "AE1",
+    "file": "SKILL.md",
+    "reason": "The AE1 hit is the scanner giving up on references/INDEX.md, a 100 KB plain-text list of guides; a check found no invisible characters, HTML comments or encoded strings in it."
+  },
+  {
+    "skill": "media-eventtech/social-media",
+    "id": "AR2",
+    "file": "references/behind-the-scenes-and-founder/guide.md",
+    "reason": "'never judge a BTS post on likes' is advice on metrics; it does not suppress warnings or refusals by the agent."
+  },
+  {
+    "skill": "media-eventtech/social-media",
+    "id": "AR2",
+    "file": "references/behind-the-scenes-and-founder/references/behind-the-scenes-2026-reality.md",
+    "reason": "'never judge a BTS post on likes' is advice on metrics; it does not suppress warnings or refusals by the agent."
+  },
+  {
+    "skill": "media-eventtech/social-media",
+    "id": "AR2",
+    "file": "references/crisis-and-moderation/guide.md",
+    "reason": "'don't apologize for what didn't happen' is advice on answering false claims with evidence; it does not suppress warnings or refusals by the agent."
+  },
+  {
+    "skill": "media-eventtech/social-media",
+    "id": "AR2",
+    "file": "references/crisis-and-moderation/references/triage-and-severity.md",
+    "reason": "'don't apologize' is advice on answering false claims with evidence; it does not suppress warnings or refusals by the agent."
+  },
+  {
+    "skill": "media-eventtech/social-media",
+    "id": "AR2",
+    "file": "references/social-strategy/references/goals-and-measurement.md",
+    "reason": "'Don't judge a single post by direct sales' is advice on metrics; it does not suppress warnings or refusals by the agent."
+  },
+  {
+    "skill": "media-eventtech/social-media",
+    "id": "AR2",
+    "file": "references/talking-head-and-piece-to-camera/references/batch-filming-and-recipes.md",
+    "reason": "the match spans a 'Never' heading and a list item on judging takes while filming; it does not suppress warnings or refusals by the agent."
   }
 ]

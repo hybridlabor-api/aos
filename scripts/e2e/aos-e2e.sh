@@ -58,7 +58,7 @@ set_settings() {
 
 grep_exit() {
     # grep_exit <file> <pattern> — 0 when found
-    grep -q "$2" "$1" 2>/dev/null
+    grep -Eq "$2" "$1" 2>/dev/null
 }
 
 echo "── AOS release E2E ──" > "$SUMMARY"
@@ -98,10 +98,10 @@ else
 fi
 
 # ── Step 4: hooks registered per harness, go-gate on ──
-CLAUDE_OK=$(grep_exit "$E2E_HOME/.claude/settings.json" "go-gate\.mjs" && echo "1" || echo "0")
+CLAUDE_OK=$(grep_exit "$E2E_HOME/.claude/settings.json" "go-gate(-hook)?\.mjs" && echo "1" || echo "0")
 MEMB_OK=$(grep_exit "$E2E_HOME/.claude/settings.json" "memb-inject" && echo "1" || echo "0")
 AGY_OK=$(grep_exit "$E2E_HOME/.gemini/config/hooks.json" "aos-go-gate" && echo "1" || echo "0")
-CODEX_OK=$(grep_exit "$E2E_HOME/.codex/config.toml" "go-gate\\.mjs" && echo "1" || echo "0")
+CODEX_OK=$(grep_exit "$E2E_HOME/.codex/config.toml" "go-gate(-hook)?\\.mjs" && echo "1" || echo "0")
 GATE_SETTING=$(node -e '
     try { const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(d.gate || "on"); }
     catch { console.log("on"); }
@@ -124,7 +124,7 @@ fi
 # ── Step 5: Settings gate toggle off/on round trip ──
 set_settings gate off
 if HOME="$E2E_HOME" aos repair -y >/dev/null 2>&1 && \
-   ! grep_exit "$E2E_HOME/.claude/settings.json" "go-gate\\.mjs" && \
+   ! grep_exit "$E2E_HOME/.claude/settings.json" "go-gate(-hook)?\\.mjs" && \
    [ -f "$E2E_HOME/.claude/hooks/go-gate.mjs" ]; then
     GATE_OFF_PASS=1
 else
@@ -132,7 +132,7 @@ else
 fi
 set_settings gate on
 if HOME="$E2E_HOME" aos repair -y >/dev/null 2>&1 && \
-   grep_exit "$E2E_HOME/.claude/settings.json" "go-gate\\.mjs"; then
+   grep_exit "$E2E_HOME/.claude/settings.json" "go-gate(-hook)?\\.mjs"; then
     GATE_ON_PASS=1
 else
     GATE_ON_PASS=0
@@ -187,7 +187,7 @@ if [ "${AOS_E2E_WITH_UPDATE:-0}" = "1" ]; then
     set_settings gate off
     if npm install -g "@hybridlabor-api/aos@latest" >/dev/null 2>&1 && \
        HOME="$E2E_HOME" aos update -y >/dev/null 2>&1 && \
-       ! grep_exit "$E2E_HOME/.claude/settings.json" "go-gate\\.mjs"; then
+       ! grep_exit "$E2E_HOME/.claude/settings.json" "go-gate(-hook)?\\.mjs"; then
         step_pass "10 update" "update from the previous version kept gate off and did not re-register go-gate"
     else
         step_fail "10 update" "update re-registered the gate or failed — see the updater output in the sandbox"

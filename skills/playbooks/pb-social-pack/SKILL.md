@@ -21,7 +21,7 @@ est_time: 30-60 min
 ---
 
 # Release social pack
-Part of pb-content-studio (step f: social pack).
+Part of pb-content-studio (step f: social pack). For the craft of one post, hook or platform, open the matching guide in the `social-media` skill.
 What you get: posts per platform and clip cut-downs from your release recap, every claim traceable to a fact, handed off for publishing after your GO.
 
 ## Inputs
@@ -51,5 +51,6 @@ Run log: `production_artifacts/pb-social-pack-<date>.md` in the start directory,
 Rules
 - Anything other than the literal GO (case-insensitive) is not a GO; a GO covers only that one step, one time.
 - A failed check stops the run: write the failure into the run log and report. No silent retries.
+- Before the step 6 GO, check each post against its platform's text limit and media rules (for example the YouTube title length in the upload reference); a violation stops the run, and the agent never trims a post silently.
 - GO is by contract in every harness. The go-gate hook is only a backstop on Claude Code, OpenCode and agy (Codex: unverified; Cursor, Kimi: none). A missing hook is never permission to proceed.
 - Write one run-log line per step as it completes (`N. done|skipped|failed — artifact — check result`) and `WAITING FOR GO: <step>` at each gate.

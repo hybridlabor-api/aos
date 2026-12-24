@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wrapped Stat Counter (2026)</title>
+<script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js" integrity="sha384-rcP1CPdkMPs3RfZNrF0DgxdaFM1t5rcIw5CmGbe+Y/2EVHpXRuKoaRqnjQfkg8/a" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/p5.woff2@0.0.3/lib/p5.woff2.js" integrity="sha384-OamS09GLaEl3L/xvILGCRO/pW4w7TcScdSKIb9hopuFK7LPRIO/SxUTEBLiOJi+p" crossorigin="anonymous"></script>
+<style>body { margin: 0; padding: 16px; background: #222; color: #eee; font: 14px sans-serif; }</style>
+</head>
+<body>
+<script>
+/**
+ * Wrapped Stat Counter (2026)
+ * Stat Counter: one big number that counts up, a headline that changes as it climbs, and a label underneath. Tinted glow + grain.
+ *
+ * Edit CONFIG below to change the text, colors, fonts and timing.
+ */
+const totalFrames = 420 // clip length in frames (60fps)
+const BACKGROUND = '#141218' // preview background behind the component
+
+const FPS = 60
+const clamp01 = (x) => Math.min(1, Math.max(0, x))
+const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3)
+const easeOutExpo = (x) => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x)
+// Fonts are { family, weight, italic } and load from Google Fonts
+function loadFontSpec({ family, weight = 400, italic = false }) {
+  const axis = italic ? `:ital,wght@1,${weight}` : `:wght@${weight}`
+  return loadFont(`https://fonts.googleapis.com/css2?family=${family.replace(/ /g, '+')}${axis}&display=swap`)
+}
+// Film grain, applied as the last step of a draw. amount is 0-100.
+let grainAmount = 0
+let grainFx
+function applyGrain(amount) {
+  if (!(amount > 0)) return
+  if (!grainFx) {
+    grainFx = buildFilterShader(() => {
+      const gamt = uniformFloat(() => grainAmount / 100)
+      filterColor.begin()
+      const src = getTexture(filterColor.canvasContent, filterColor.texCoord)
+      const gpx = floor(filterColor.texCoord * filterColor.canvasSize)
+      const g = fract(sin(dot(gpx, [12.9898, 78.233])) * 43758.5453) - 0.5
+      filterColor.set([src.rgb + g * gamt * 0.3 * src.a, src.a])
+      filterColor.end()
+    })
+  }
+  grainAmount = amount
+  filter(grainFx)
+}
+// Draw a component's framebuffer centered on the canvas
+function blit(fbo, w, h) {
+  push()
+  imageMode(CENTER)
+  noTint()
+  image(fbo, 0, 0, w, h)
+  pop()
+}
+
+const CONFIG = {
+  width: 340,
+  height: 280,
+
+  startValue: 0,
+  endValue: 48210,
+  label: 'minutes listened', // small text under the number ('' to hide)
+  // The headline/color changes through these stages as the count progresses.
+  stages: [
+    { headline: 'Nice start', color: '#7fe0ff' },
+    { headline: 'Impressive', color: '#b7a8ff' },
+    { headline: 'Legendary', color: '#c6f432' }
+  ],
+
+  numberFont: { family: 'Unbounded', weight: 800 },
+  labelFont: { family: 'Unbounded', weight: 700 },
+
+  countStyle: 'Stepped', // 'Stepped' | 'Ease out' | 'Linear'
+  countSeconds: 3.5,
+  delaySeconds: 0.4,
+  thousandsSeparator: true,
+
+  numberSize: 55, // % of component height
+  headlineSize: 6.5, // % of component width
+  labelSize: 7.5, // % of component width
+  glow: 55, // 0-100
+  grain: 35 // 0-100
+}
+
+async function createStatCounter() {
+  const cfg = CONFIG
+  const W = cfg.width, H = cfg.height
+  const numFont = await loadFontSpec(cfg.numberFont)
+  const lblFont = await loadFontSpec(cfg.labelFont)
+  const fbo = createFramebuffer({ width: W, height: H })
+  const glowFbo = createFramebuffer({ width: W, height: H })
+
+  const parseNum = (s) => { const v = parseFloat(String(s).replace(/[^0-9.\-]/g, '')); return isNaN(v) ? 0 : v }
+  const fmt = (v) => {
+    const s = String(Math.round(v))
+    return cfg.thousandsSeparator ? s.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : s
+  }
+  const niceRound = (v) => {
+    if (v < 10) return Math.round(v)
+    const mag = Math.pow(10, Math.floor(Math.log10(v)) - 1)
+    return Math.round(v / mag) * mag
+  }
+
+  function draw(frame) {
+    const t = frame / FPS
+    const dur = cfg.countSeconds, delay = cfg.delaySeconds
+    const p = clamp01((t - delay) / dur)
+    const s0 = parseNum(cfg.startValue), s1 = parseNum(cfg.endValue)
+    let f = p
+    if (cfg.countStyle === 'Ease out') f = easeOutExpo(p)
+    if (cfg.countStyle === 'Stepped') f = easeOutCubic(p)
+    let val = s0 + (s1 - s0) * f
+    if (cfg.countStyle === 'Stepped' && p < 0.82) val = niceRound(val)
+    if (p >= 1) val = s1
+
+    const list = cfg.stages
+    const n = list.length
+    const si = p >= 1 ? n - 1 : Math.min(n - 1, Math.floor(p * n))
+    const ts = delay + dur * si / n
+    const popK = 1 + 0.1 * clamp01(1 - (t - ts) / 0.3) * (t >= delay ? 1 : 0)
+    const tone = color(list[si].color)
+    const intro = easeOutCubic(clamp01(t / 0.45))
+
+    // Size the number from the widest string it will ever show.
+    const finalStr = fmt(Math.max(Math.abs(s0), Math.abs(s1))).replace(/[0-9]/g, '0')
+    push()
+    textFont(numFont)
+    textSize(100)
+    const fw = fontWidth(finalStr)
+    pop()
+    const numSz = Math.min(H * cfg.numberSize / 100, W * 0.84 * 100 / Math.max(fw, 1))
+    const headSz = W * cfg.headlineSize / 100
+    const lblSz = W * cfg.labelSize / 100
+    const headline = list[si].headline
+    const lbl = cfg.label
+    const gap = numSz * 0.18
+    const total = (headline ? headSz + gap : 0) + numSz * 0.78 + (lbl ? gap + lblSz : 0)
+    let y = -total / 2
+    const yHead = y + headSz / 2
+    if (headline) y += headSz + gap
+    const yNum = y + numSz * 0.39
+    y += numSz * 0.78 + gap
+    const yLbl = y + lblSz / 2
+
+    const drawNum = (alpha) => {
+      push()
+      noStroke()
+      fill(red(tone), green(tone), blue(tone), alpha)
+      textFont(numFont)
+      textSize(numSz)
+      textAlign(CENTER, CENTER)
+      translate(0, yNum)
+      scale(popK)
+      text(fmt(val), 0, 0)
+      pop()
+    }
+
+    if (cfg.glow > 0) {
+      glowFbo.draw(() => { clear(); drawNum(255); filter(BLUR, 12) })
+    }
+    fbo.draw(() => {
+      clear()
+      if (cfg.glow > 0) {
+        push()
+        imageMode(CENTER)
+        blendMode(ADD)
+        tint(255, 255 * intro * cfg.glow / 100)
+        image(glowFbo, 0, 0, W, H)
+        pop()
+      }
+      push()
+      noStroke()
+      translate(0, (1 - intro) * 12)
+      drawNum(255 * intro)
+      textAlign(CENTER, CENTER)
+      textFont(lblFont)
+      fill(red(tone), green(tone), blue(tone), 255 * intro)
+      if (headline) { textSize(headSz); text(headline, 0, yHead) }
+      if (lbl) { textSize(lblSz); text(lbl, 0, yLbl) }
+      pop()
+      applyGrain(cfg.grain)
+    })
+    return fbo
+  }
+
+  return { w: W, h: H, draw }
+}
+
+let comp
+
+async function setup() {
+  createCanvas(360, 640, WEBGL)
+  pixelDensity(3)
+  comp = await createStatCounter()
+}
+
+function draw() {
+  background(BACKGROUND)
+  const frame = (frameCount - 1) % totalFrames // 0..totalFrames-1
+  blit(comp.draw(frame), comp.w, comp.h)
+}
+</script>
+</body>
+</html>
