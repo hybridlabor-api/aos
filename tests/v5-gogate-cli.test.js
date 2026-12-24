@@ -19,9 +19,12 @@ function cli(args, env = {}) {
   return { status: r.status, out: r.stdout.trim(), err: r.stderr };
 }
 
-function fakeGrant(claudeDir) {
+function fakeGrant(claudeDir, output, exitCode = 7) {
   fs.mkdirSync(path.join(claudeDir, 'hooks'), { recursive: true });
-  fs.writeFileSync(path.join(claudeDir, 'hooks', 'go-grant.mjs'), "console.log('FAKE:' + process.argv.slice(2).join('|')); process.exit(7)\n");
+  const source = output === undefined
+    ? "console.log('FAKE:' + process.argv.slice(2).join('|'));"
+    : `console.log(${JSON.stringify(output)});`;
+  fs.writeFileSync(path.join(claudeDir, 'hooks', 'go-grant.mjs'), `${source} process.exit(${exitCode})\n`);
 }
 
 test('presets print the exact text to type', () => {
@@ -55,6 +58,53 @@ test('status without go-gate installed exits 2 and writes nothing', () => {
   assert.equal(r.status, 2);
   assert.match(r.err, /go-gate is not installed/);
   assert.deepEqual(tree(home), before);
+});
+
+test('status --json returns structured status for the selected session', () => {
+  const home = tmp();
+  fakeGrant(path.join(home, '.claude'), [
+    'AOS go-gate, session abc: mode hard',
+    '  grant push-feature until 2026-12-23T19:00:00.000Z (4 min left)',
+    '  grant github-write until 2026-12-23T19:10:00.000Z (14 min left; session = this session id, max 24h, survives --resume)',
+    '  ignored: unverified grant',
+  ].join('\n'), 0);
+
+  const r = cli(['status', '--session', 'abc', '--json'], { HOME: home, USERPROFILE: home });
+  assert.equal(r.status, 0, r.err);
+  assert.deepEqual(JSON.parse(r.out), {
+    ok: true,
+    sessions: [{
+      session: 'abc',
+      mode: 'hard',
+      grants: [
+        { scope: 'push-feature', until: '2026-12-23T19:00:00.000Z', minutesLeft: 4, sessionBound: false },
+        { scope: 'github-write', until: '2026-12-23T19:10:00.000Z', minutesLeft: 14, sessionBound: true },
+      ],
+      ignored: ['unverified grant'],
+    }],
+  });
+});
+
+test('status --json reports the no-session-state case', () => {
+  const home = tmp();
+  const noState = 'AOS go-gate: no session state; every session runs in soft mode with no grants (behaves like hard).';
+  fakeGrant(path.join(home, '.claude'), noState, 0);
+
+  const r = cli(['status', '--json'], { HOME: home, USERPROFILE: home });
+  assert.equal(r.status, 0, r.err);
+  assert.deepEqual(JSON.parse(r.out), { ok: true, sessions: [], message: noState });
+});
+
+test('status --json reports missing installation and invalid sessions as JSON errors', () => {
+  const home = tmp();
+  const missing = cli(['status', '--json'], { HOME: home, USERPROFILE: home });
+  assert.equal(missing.status, 2);
+  assert.deepEqual(JSON.parse(missing.out), { ok: false, error: 'aos-gogate: go-gate is not installed' });
+
+  fakeGrant(path.join(home, '.claude'));
+  const invalid = cli(['status', '--session', '--json'], { HOME: home, USERPROFILE: home });
+  assert.equal(invalid.status, 1);
+  assert.equal(JSON.parse(invalid.out).ok, false);
 });
 
 test('status runs go-grant.mjs --status, forwards only --session, writes nothing', () => {

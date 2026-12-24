@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { routes as routerRoutes } from '../lib/hub/routes-router.mjs';
 const require = createRequire(import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -18,6 +19,7 @@ const {
   resetRouterTableCache,
   validateRouterTable,
   DEFAULT_CONFIG_PATH,
+  layerPath,
 } = require(path.join(ROOT, 'lib', 'router', 'table.js'));
 
 const { routeFor } = require(path.join(ROOT, 'lib', 'router', 'route.js'));
@@ -33,6 +35,52 @@ function writeJson(p, data) {
 }
 
 describe('loadLayeredRouterTable layering order', () => {
+  test('same user and project path skips the project layer', () => {
+    const home = path.join(tmpBase, 'same-home');
+    writeJson(path.join(home, '.aos', 'router.json'), {
+      preferences: { architect: ['agy'] },
+    });
+
+    assert.deepStrictEqual(layerPath(home, home), {
+      user: path.join(home, '.aos', 'router.json'),
+      project: null,
+    });
+    const table = loadLayeredRouterTable({ home, projectRoot: home });
+    assert.deepStrictEqual(table.preferences.architect, ['agy']);
+  });
+
+  test('same-path hub reads report only the user layer and reject project writes', async () => {
+    const home = path.join(tmpBase, 'same-hub-home');
+    const getRouter = routerRoutes.find((route) => route.method === 'GET').handler;
+    const postRouter = routerRoutes.find((route) => route.method === 'POST').handler;
+    const ctx = { root: ROOT, home, cwd: home };
+
+    const result = await getRouter({ ctx });
+    assert.equal(result.status, 200);
+    assert.equal(result.json.paths.project, null);
+
+    const write = await postRouter({ body: { role: 'architect', targets: ['agy'], layer: 'project' }, ctx });
+    assert.equal(write.status, 400);
+    assert.match(write.json.error, /resolves to the user layer/);
+    assert.equal(fs.existsSync(path.join(home, '.aos', 'router.json')), false);
+  });
+
+  test('model names are validated and opencode-go accepts only bare ids', () => {
+    const home = path.join(tmpBase, 'model-validation-home');
+    const projectRoot = path.join(tmpBase, 'model-validation-project');
+    writeJson(path.join(home, '.aos', 'router.json'), {
+      targets: { claude: { model: 'model:v1@stable[fast]' } },
+    });
+    assert.equal(loadLayeredRouterTable({ home, projectRoot }).targets.claude.model, 'model:v1@stable[fast]');
+
+    for (const model of ['bad model', '-invalid', 'a'.repeat(129), 'opencode-go/model-id']) {
+      writeJson(path.join(home, '.aos', 'router.json'), {
+        targets: { 'opencode-go': { model } },
+      });
+      assert.throws(() => loadLayeredRouterTable({ home, projectRoot }), /Model for target|bare model id/);
+    }
+  });
+
   test('shipped config loads when no layers exist', () => {
     const home = path.join(tmpBase, 'no-user');
     const projectRoot = path.join(tmpBase, 'no-project');
