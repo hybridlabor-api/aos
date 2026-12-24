@@ -1100,6 +1100,25 @@ Both are MIT; the full license text ships as `LICENSE` in each skill folder.
   in `skills/media-eventtech/social-media/references/`. The named scheduler is replaced by "the publishing tool", its
   API pages, the `scheduling-and-queue` skill and the evals are left out. `SKILL.md` is new.
 
+## talsiach/take-one (6.3)
+
+MIT, Copyright (c) 2026 Tal Siach, <https://github.com/talsiach/take-one>, commit `501b38e1`. The license text ships as
+`LICENSE` in `skills/media-eventtech/take-one/`, the texts for the parts below in its `LICENSES/` folder.
+
+- **Changed for AOS:** `SKILL.md`, `references/services.md` and `references/captions.md` are rewritten; product, model and
+  sign-up links are removed from the other pages; the review room has no network mode; scripts delete only their own scratch
+  files. Not included: gallery, preview images and their sources, logo, examples index, overnight mode, toolbox and
+  video-model notes. The upstream README keeps the Take One name and logo out of its license and asks that changed copies
+  do not use them; no logo ships here, and the skill says that it is a changed copy.
+- **anidoodle** (Apache-2.0, Copyright 2026 Alex Greenshpun, <https://github.com/alexgreensh/anidoodle>):
+  `scripts/music/`, `scripts/music.mjs`, `scripts/audio-check.mjs` as shipped by take-one; `scripts/sfx.mjs`,
+  `scripts/gate.mjs`, `scripts/analyze-style.mjs`, `references/music-engine.md`, `references/adapt-a-style.md` and parts of
+  `references/styles/ink-wash.md` changed again for AOS. NOTICE file included.
+- **ClaudeAnimationBase** (MIT, Copyright (c) 2026 John Heibel, <https://github.com/JohnHeibel/ClaudeAnimationBase>): timing
+  rules adapted in `references/timing.md`.
+- **Ideas credited by take-one, no code copied:** howseen-ai/claude-motion-design (MIT), rossark0/rossark-motion-skill (MIT),
+  Tejashmakwana/motionmaxxing (Apache-2.0).
+
 ## Ideas adapted without copied text
 
 - **openslop/nightshift** (MIT, <https://github.com/openslop/nightshift>): one small job per unattended run and
