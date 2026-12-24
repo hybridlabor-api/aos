@@ -228,6 +228,9 @@ const sha256 = (file) => {
   catch { return null; }
 };
 
+const stripRuleBlocks = (text) => stripRoutingBlock(stripDestructiveBlock(stripHarnessRulesBlock(text)));
+const isShippedAgentsMd = (stripped) => ['', '# Global Agent Rules'].includes(stripped.trim());
+
 // --------------------------------------------------------------------- plan
 function plan(opts = {}) {
   const home = opts.home || HOME;
@@ -245,7 +248,9 @@ function plan(opts = {}) {
     const why = sweep.refuseManifestPath({ home, p, entry, platform });
     if (why) { refused.push({ path: p, why }); continue; }
     if (!existsSync(p)) { gone.push(p); continue; }
-    (sha256(p) === entry.sha256 ? ours : edited).push(p);
+    // The recorded hash of ~/AGENTS.md covers the user's own text plus our blocks: unchanged does not mean ours.
+    const holdsUserText = p === path.join(home, 'AGENTS.md') && !isShippedAgentsMd(stripRuleBlocks(readFileSync(p, 'utf8')));
+    (sha256(p) === entry.sha256 && !holdsUserText ? ours : edited).push(p);
   }
 
   const keptCommands = ur.editedOpencodeCommands(manifest, HOME);
@@ -633,15 +638,15 @@ async function execute(p) {
       // The harness-rules block is the outermost one for ~/.gemini/RULES.md and
       // GEMINI.md — strip it first so the inner blocks go with it; the inner
       // strips still cover older installs that carried only those blocks.
-      const stripped = stripRoutingBlock(stripDestructiveBlock(stripHarnessRulesBlock(text)));
+      const stripped = stripRuleBlocks(text);
       if (stripped === text) continue;
 
       const fileHash = sha256(f);
 
       if (f === h('AGENTS.md')) {
-        const isShippedEmpty = stripped.trim() === '# Global Agent Rules' || stripped.trim() === '';
-        // If it matches exactly the original empty file, or it's manifest-owned and completely unchanged:
-        if ((entry && fileHash === entry.sha256) || (!entry && isShippedEmpty) || (!entry && fileHash === 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855') || (fileHash === 'ce5a4f79db9cefb029ac50033baaa7c9541b4613220a53890a89107e2dd9e7bd')) {
+        const isShippedEmpty = isShippedAgentsMd(stripped);
+        // If it matches exactly the original empty file, or it's manifest-owned, unchanged and holds no user text:
+        if ((entry && fileHash === entry.sha256 && isShippedEmpty) || (!entry && isShippedEmpty) || (!entry && fileHash === 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855') || (fileHash === 'ce5a4f79db9cefb029ac50033baaa7c9541b4613220a53890a89107e2dd9e7bd')) {
           rmSync(f); console.log(`  ${tilde(f)} removed (no user content left)`); continue;
         } else {
           // If we reach here, it is edited.
