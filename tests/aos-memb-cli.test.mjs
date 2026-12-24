@@ -59,10 +59,10 @@ test.after(() => {
   for (const d of tmpDirs) fs.rmSync(d, { recursive: true, force: true });
 });
 
-function runCli(args, { home, env = {}, cwd, input = '' } = {}) {
+function runCli(args, { home, env = {}, cwd, input = '', bin = BIN } = {}) {
   return new Promise((resolve) => {
     const started = Date.now();
-    const child = spawn(process.execPath, [BIN, ...args], { cwd: cwd || home, env: { PATH: process.env.PATH, HOME: home, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [bin, ...args], { cwd: cwd || home, env: { PATH: process.env.PATH, HOME: home, ...env }, stdio: ['pipe', 'pipe', 'pipe'] });
     let out = '';
     let err = '';
     child.stdout.on('data', (d) => { out += d; });
@@ -157,6 +157,28 @@ test('ids returns the same project ids as the memb-inject hook', async () => {
     const r = await runCli(['ids'], { home, cwd: project });
     assert.equal(r.code, 0);
     const hook = await import(pathToFileURL(HOOK).href);
+    const root = hook.findProjectRoot(project, home);
+    assert.equal(r.json.root, root);
+    assert.deepEqual(r.json.projectIds, [...hook.resolveProjectIdentifiers(root, home)]);
+    assert.ok(r.json.projectIds.includes('shop-service'));
+});
+
+test('ids finds the memb-inject hook when only the Codex hook dir is installed', async () => {
+    const home = newHome();
+    // Installed layout: bin and lib under ~/.agents, so the repo's own .claude/hooks cannot be the source.
+    const agents = path.join(home, '.agents');
+    fs.mkdirSync(path.join(agents, 'bin'), { recursive: true });
+    fs.copyFileSync(BIN, path.join(agents, 'bin', 'aos-memb.mjs'));
+    fs.cpSync(path.join(ROOT, 'lib'), path.join(agents, 'lib'), { recursive: true });
+    const hookDir = path.join(home, '.codex', 'hooks');
+    fs.mkdirSync(hookDir, { recursive: true });
+    fs.copyFileSync(HOOK, path.join(hookDir, 'memb-inject.mjs'));
+    const project = path.join(home, 'dev', 'shop');
+    fs.mkdirSync(project, { recursive: true });
+    fs.writeFileSync(path.join(project, 'package.json'), JSON.stringify({ name: '@acme/shop-service' }));
+    const r = await runCli(['ids'], { home, cwd: project, bin: path.join(agents, 'bin', 'aos-memb.mjs') });
+    assert.equal(r.code, 0, r.err);
+    const hook = await import(pathToFileURL(path.join(hookDir, 'memb-inject.mjs')).href);
     const root = hook.findProjectRoot(project, home);
     assert.equal(r.json.root, root);
     assert.deepEqual(r.json.projectIds, [...hook.resolveProjectIdentifiers(root, home)]);

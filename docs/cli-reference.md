@@ -24,7 +24,9 @@ Every AOS CLI answers `--help`, `-h` and `help` without side effects (exit 0). `
 | `aos-gogate` | Ask the human to grant or change the gate: print the preset text for them to type. It never records anything. | `aos-gogate preset release` |
 | `aos-go-ref` | Verify a GO reference a human forwarded over A2A before acting on it. It never issues or consumes anything. | `aos-go-ref verify --session w1 --ref 0123456789ab` |
 | `aos-a2a` | Talk to another agent session on this machine: `list` to find peers, `send` a task, `reply` to an incoming one. | `aos-a2a list --json` |
-| `aos-router` | See which worker target a role routes to, or set a role preference. | `aos-router show --json` |
+| `aos-router` | See which worker target a role routes to, set a role preference, or pin a target to a model. | `aos-router show --json` |
+| `aos-memb` | Read or store memB memories from a script or any harness. There is no delete command. | `aos-memb ids` |
+| `aos-skills` | Check how many skills are installed and which skill groups are active, without npx. | `aos-skills status --json` |
 | `aos-sessions` | See which sessions need input, are working or idle, and which ACP workers run. | `aos-sessions --json --section needs` |
 | `aos-team` | List teams, show one team, or create a team definition from a playbook. | `aos team list --json` |
 | `aos-fabric` | Run /fabric-graph or /factory work in any harness: get the next step, run it with your own executor, report the result back. drive does that loop headless. | `aos-fabric start --run demo --goal "add a status page"` |
@@ -683,20 +685,21 @@ Read-only go-gate helper: show gate status and print the exact text a human type
 - **Entry:** `bin/aos-gogate.mjs`
 
 ```text
-aos-gogate status [--session <id>]
+aos-gogate status [--session <id>] [--json]
 aos-gogate preset <name>
 aos-gogate presets
 ```
 
 | Command | Usage | What it does |
 |---|---|---|
-| `status` | `aos-gogate status [--session <id>]` | Status of one session, or of all without --session. |
+| `status` | `aos-gogate status [--session <id>] [--json]` | Status of one session, or of all without --session. |
 | `preset` | `aos-gogate preset <release\|feature\|soft\|hard\|status>` | Print the exact text to type. |
 | `presets` | `aos-gogate presets` | Print all presets. |
 
 | Option | What it does |
 |---|---|
 | `--session ID` | status: one session. |
+| `--json` | status: JSON output instead of text. |
 
 | Environment | What it does |
 |---|---|
@@ -705,13 +708,14 @@ aos-gogate presets
 | Exit code | Meaning |
 |---|---|
 | 0 | ok |
-| 1 | unknown command or preset, or a bad --session |
+| 1 | unknown command or preset, a bad --session, or go-grant failed |
 | 2 | go-gate is not installed |
 
-**JSON:** None (text passthrough).
+**JSON:** status --json prints {"ok":true,"sessions":[{"session","mode","grants":[{"scope","until","minutesLeft","sessionBound"}],"ignored"}]} (plus "message" when there is no session state); errors are {"ok":false,"error"}. Other commands print text.
 
 ```sh
 aos-gogate preset release
+aos-gogate status --json
 ```
 
 ## aos-go-ref
@@ -822,42 +826,135 @@ aos-a2a reply <taskId> "done"
 
 ## aos-router
 
-Inspect and edit the layered role-to-target routing table (shipped, user, project).
+Inspect and edit the layered routing table (shipped, user, project): role preferences and per-target models.
 
-- **When to use:** See which worker target a role routes to, or set a role preference.
-- **Agent safety:** safe to call. set writes ~/.aos/router.json (--user) or ./.aos/router.json (--project); show, limits and test are read-only.
+- **When to use:** See which worker target a role routes to, set a role preference, or pin a target to a model.
+- **Agent safety:** has side effects, call only when the task needs it. set and set-model write ~/.aos/router.json (--user) or ./.aos/router.json (--project); version, show, limits and test are read-only.
 - **Entry:** `bin/aos-router.mjs`
 
 ```text
+aos-router version [--json]
 aos-router show [--json]
 aos-router set <role> <target[,target...]> [--project|--user] [--json]
+aos-router set-model <target> <model>|--default [--project|--user] [--json]
 aos-router limits [--json]
 aos-router test <role> [--json]
 ```
 
 | Command | Usage | What it does |
 |---|---|---|
+| `version` | `aos-router version [--json]` | AOS version, known roles and targets. |
 | `show` | `aos-router show [--json]` | Effective table and which layer owns each part. |
 | `set` | `aos-router set <role> <target[,target...]> [--project\|--user]` | Write a role preference list. |
+| `set-model` | `aos-router set-model <target> <model>\|--default [--project\|--user]` | Pin a target to a model, or remove the pin with --default. |
 | `limits` | `aos-router limits [--json]` | Current window and weekly limits. |
 | `test` | `aos-router test <role> [--json]` | Which target would be picked for a role now. |
 
 | Option | What it does |
 |---|---|
 | `--json` | JSON output. |
-| `--project` | set: write the project layer. |
-| `--user` | set: write the user layer. |
+| `--project` | set, set-model: write the project layer. |
+| `--user` | set, set-model: write the user layer. |
+| `--default` | set-model: remove the model pin of the target. |
+| `--version` | Same as the version command. |
 
 | Exit code | Meaning |
 |---|---|
 | 0 | ok |
 | 2 | usage error or failure |
 
-**JSON:** --json on all four commands.
+**JSON:** Every command takes --json. show prints {schema,table,sources,paths}; version {ok,aos,api,roles,targets}; set-model {ok,target,model,layer,path}; set {written,role,targets}; limits the limits object; test the route result. Errors: {"ok":false,"error"}.
 
 ```sh
 aos-router show --json
 aos-router test builder --json
+aos-router set-model <target> --default --user
+```
+
+## aos-memb
+
+JSON client of the shared memB daemon: daemon status, project ids, list, search and add memories.
+
+- **When to use:** Read or store memB memories from a script or any harness. There is no delete command.
+- **Agent safety:** has side effects, call only when the task needs it. status and ids are read-only; status never starts the daemon. list and search start the shared daemon when it is down. add stores the given text verbatim (no LLM inference).
+- **Entry:** `bin/aos-memb.mjs`
+
+```text
+aos-memb status
+aos-memb ids
+aos-memb list [--project <id>]... [--limit <n>]
+aos-memb search --stdin [--project <id>]... [--limit <n>]
+aos-memb add --project <id> [--category <c>] --stdin
+```
+
+| Command | Usage | What it does |
+|---|---|---|
+| `status` | `aos-memb status` | Installed, running and version of memB. Never starts the daemon. |
+| `ids` | `aos-memb ids` | memB project ids for the current directory (same as the memb-inject hook). |
+| `list` | `aos-memb list [--project <id>]... [--limit <n>]` | List memories for up to 10 projects, merged and de-duplicated. |
+| `search` | `aos-memb search --stdin [--project <id>]... [--limit <n>]` | Search memories; the query is read from stdin. |
+| `add` | `aos-memb add --project <id> [--category <c>] --stdin` | Store the stdin text verbatim in one project. |
+
+| Option | What it does |
+|---|---|
+| `--project ID` | list, search: memB project id, repeatable (max 10). add: exactly one. |
+| `--limit N` | list: 1-200 (default 50). search: 1-100 (default 10). |
+| `--category C` | add: memory category. |
+| `--stdin` | search: the query. add: the text. Read from stdin, at most 64 kB. |
+| `--json` | Accepted on every command; output is always JSON. |
+
+| Environment | What it does |
+|---|---|
+| `AOS_MEMB_TIMEOUT_MS` | Per-request timeout in ms (default 30000). |
+| `AOS_MEMB_SHARED` | 0 disables the shared daemon; list, search and add then report unsupported. |
+| `CLAUDE_PROJECT_DIR` | ids: project directory to resolve first. |
+| `CODEX_PROJECT_DIR` | ids: used when CLAUDE_PROJECT_DIR is unset. |
+
+| Exit code | Meaning |
+|---|---|
+| 0 | ok |
+| 1 | daemon or memB failure, or the text was rejected |
+| 2 | usage error (unknown command or option, bad value) |
+
+**JSON:** One JSON object on stdout: status {ok,api,mode,installed,running,version}; ids {ok,root,projectIds}; list and search {ok,memories:[{id,text,category,projectId,createdAt}]} (search adds score); add {ok:true}. Errors: {"ok":false,"error"}. The token and raw daemon errors are never printed.
+
+```sh
+aos-memb ids
+aos-memb list --project <id> --limit 20
+echo "<query>" | aos-memb search --stdin --project <id>
+printf "%s" "<text>" | aos-memb add --project <id> --stdin
+```
+
+## aos-skills
+
+Read-only status of the installed skill library as JSON: mode, groups, skill counts, estimated tokens.
+
+- **When to use:** Check how many skills are installed and which skill groups are active, without npx.
+- **Agent safety:** safe to call. None; read-only.
+- **Entry:** `bin/aos-skills.mjs`
+
+```text
+aos-skills status --json
+```
+
+| Command | Usage | What it does |
+|---|---|---|
+| `status` | `aos-skills status --json` | Mode, groups, installed and library skill counts, estimated tokens, available groups. |
+
+| Option | What it does |
+|---|---|
+| `--json` | Required: the output is always JSON; other forms are a usage error. |
+
+| Exit code | Meaning |
+|---|---|
+| 0 | ok |
+| 1 | status failed |
+| 2 | usage error |
+
+**JSON:** status prints {"ok":true,"mode","groups","installed","library","tokens","availableGroups"}; errors are {"ok":false,"error"}.
+
+```sh
+aos-skills status --json
 ```
 
 ## aos-sessions
