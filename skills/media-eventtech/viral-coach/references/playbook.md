@@ -208,7 +208,7 @@ Three phases. Name the phase in the strategy output and say why.
 **Rules:**
 - Bring the craft to a solid level first, then scale the format that works.
 - A steady schedule you can keep beats a burst you cannot. The exact number of posts per week is your choice; consistency is the lever.
-- A new account needs a short run of on-topic videos before its signals are clear. Do not judge the account on one post.
+- A new account needs a short run of on-topic videos before its signals are clear. One post says little about the account.
 - Early on, treat each video as an experiment with one variable changed. Once a format wins again and again, stop testing it and repeat it with new topics.
 - Short video brings strangers in. Longer content builds trust. A list, a group or a site keeps the people you own. Move engaged viewers toward owned channels when an offer exists.
 
