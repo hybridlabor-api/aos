@@ -1057,7 +1057,7 @@ SOFTWARE.
 - **Derived parts:** the runtime, frame capture, sound engine and review rules come from
   [whaleyxbt/claude-motion](https://github.com/whaleyxbt/claude-motion) (MIT).
 
-Vendored as `skills/global_config/cutaway/` with one example (wasp). Recorded samples, renders, the
+Vendored as `skills/global_config/teardown-3d/` with one example (wasp). Recorded samples, renders, the
 other examples and the music path are not included. npm packages are installed by the user, not vendored.
 
 **Changes made:** AOS frontmatter; neutral names; story text is set as text only; prototype keys in

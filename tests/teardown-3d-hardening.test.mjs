@@ -1,4 +1,4 @@
-// Hardening checks for skills/global_config/cutaway. No browser, no npm packages, no network: the fixes are proven
+// Hardening checks for skills/global_config/teardown-3d. No browser, no npm packages, no network: the fixes are proven
 // with a stubbed DOM, a fake esbuild and plain child processes. The skill's own code is copied to a temp folder when
 // it has to be loaded as an ES module (the repo root has no "type" field).
 import { test, after } from 'node:test';
@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..');
-const cutaway = join(repo, 'skills', 'global_config', 'cutaway');
+const skill = join(repo, 'skills', 'global_config', 'teardown-3d');
 const cleanup = [];
 after(() => { for (const d of cleanup) rmSync(d, { recursive: true, force: true }); });
 const tmp = (prefix) => {
@@ -24,7 +24,7 @@ const tmp = (prefix) => {
 const esmCopy = (dir, files) => {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-  for (const f of files) copyFileSync(join(cutaway, 'sims', 'kit', f), join(dir, f));
+  for (const f of files) copyFileSync(join(skill, 'sims', 'kit', f), join(dir, f));
   return dir;
 };
 
@@ -37,7 +37,7 @@ for (const bad of ['../x', 'a/b', '..', '.']) {
     writeFileSync(join(media, 'clip.mp4'), '');
     mkdirSync(join(t, 'x'));
     writeFileSync(join(t, 'x', 'keep.txt'), 'keep');
-    const r = spawnSync(process.execPath, [join(cutaway, 'sheet.mjs'), '--video', join(media, 'clip.mp4'), '--name', bad], {
+    const r = spawnSync(process.execPath, [join(skill, 'sheet.mjs'), '--video', join(media, 'clip.mp4'), '--name', bad], {
       cwd: media, encoding: 'utf8',
     });
     assert.equal(r.status, 1, r.stdout + r.stderr);
@@ -132,7 +132,7 @@ test('director puts story text in text nodes only', async () => {
 });
 
 test('director.js never assigns innerHTML', () => {
-  const src = readFileSync(join(cutaway, 'sims', 'kit', 'director.js'), 'utf8');
+  const src = readFileSync(join(skill, 'sims', 'kit', 'director.js'), 'utf8');
   assert.equal(/\.innerHTML\s*=/.test(src), false);
 });
 
@@ -174,9 +174,9 @@ const makeBuildEnv = () => {
   writeFileSync(join(fontDirs[1], 'inter-latin-wght-normal.woff2'), 'x');
   return { t, deps, out: join(t, 'out') };
 };
-const runBuild = (env, objDir) => spawnSync(process.execPath, [join(cutaway, 'sims', 'build.mjs'), objDir], {
+const runBuild = (env, objDir) => spawnSync(process.execPath, [join(skill, 'sims', 'build.mjs'), objDir], {
   encoding: 'utf8',
-  env: { ...process.env, CUTAWAY_DEPS: env.deps, CUTAWAY_OUT: env.out },
+  env: { ...process.env, TEARDOWN_DEPS: env.deps, TEARDOWN_OUT: env.out },
 });
 
 test('build copies no file outside the sim folder and writes no assets.json', () => {
@@ -227,7 +227,7 @@ const denylist = [
 const allowedCredit = /whaleyxbt\/claude-motion|Nyxera0x\/cutaway|^source:/;
 const walk = (dir, out = []) => {
   for (const name of readdirSync(dir)) {
-    if (name === 'node_modules' || name === 'cutaway-out' || name === 'package-lock.json' || name === 'LICENSE') continue;
+    if (name === 'node_modules' || name === 'teardown-out' || name === 'package-lock.json' || name === 'LICENSE') continue;
     const p = join(dir, name);
     if (statSync(p).isDirectory()) walk(p, out);
     else out.push(p);
@@ -236,7 +236,7 @@ const walk = (dir, out = []) => {
 };
 test('the vendored tree carries no project, vendor or person names', () => {
   const hits = [];
-  for (const file of walk(cutaway)) {
+  for (const file of walk(skill)) {
     const buf = readFileSync(file);
     if (buf.includes(0)) continue;
     const lines = buf.toString('utf8').split('\n');
@@ -244,7 +244,7 @@ test('the vendored tree carries no project, vendor or person names', () => {
       if (allowedCredit.test(line.trim())) return;
       const low = line.toLowerCase();
       for (const word of denylist) {
-        if (low.includes(word.toLowerCase())) hits.push(`${relative(cutaway, file)}:${i + 1} [${word}]`);
+        if (low.includes(word.toLowerCase())) hits.push(`${relative(skill, file)}:${i + 1} [${word}]`);
       }
     });
   }

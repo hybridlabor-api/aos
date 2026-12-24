@@ -1,22 +1,22 @@
 ---
-name: cutaway
+name: teardown-3d
 description: >-
   Build a robotic cutaway or exploded view of a machine from one reference image: three.js code that takes it apart on camera, with a 60 fps teardown film. Not for meshes or CAD (godmode-3d-creation) or .glb export (pb-image-to-3d).
 category: media-eventtech
 source: "Nyxera0x/cutaway (MIT)"
 ---
 
-# Cutaway
+# Teardown 3D
 
 One picture in, one object out: built from code, opened part by part, filmed. A visitor sees the object move, presses a button, and that part comes apart under its own camera while live cards react. The same code records the film frame by frame, with a score built on the same timeline.
 
-`<skill-dir>` below is the folder this file lives in. Builds and renders go to `./cutaway-out` in the folder you run from.
+`<skill-dir>` below is the folder this file lives in. Builds and renders go to `./teardown-out` in the folder you run from.
 
 ## How it differs from the neighbours
 
 | Skill | Method | Output |
 |---|---|---|
-| `cutaway` (this) | Hand-written three.js code: the agent models every part procedurally and tunes it against a reference picture | Interactive HTML page and a 60 fps MP4 with a score. No mesh file. |
+| `teardown-3d` (this) | Hand-written three.js code: the agent models every part procedurally and tunes it against a reference picture | Interactive HTML page and a 60 fps MP4 with a score. No mesh file. |
 | `godmode-3d-creation` | Generative 3D: text or image to mesh or CAD through local engines | Mesh or CAD model |
 | `pb-image-to-3d` | Playbook: ComfyUI image-to-3D, then Blender cleanup | `.glb` |
 
@@ -46,7 +46,7 @@ The one shipped example is a robotic wasp:
 Build it and open the HTML. It takes itself apart.
 
 ```
-node "<skill-dir>/sims/build.mjs" wasp-film        # → cutaway-out/dist/wasp-film.html, offline
+node "<skill-dir>/sims/build.mjs" wasp-film        # → teardown-out/dist/wasp-film.html, offline
 ```
 
 Start a new object from this example: copy its body and keep its tour, its beat times and its camera rules.
@@ -87,7 +87,7 @@ One folder per object, split by job. The example follows this layout:
 | `../green/` | The page around the object (title, pill buttons the cursor presses, a section list, metric cards, labels with leaders) and the green look. |
 | `score.py` | The sound on the film's timeline. |
 
-For an object outside this skill, make a folder with a `main.js` and import the kit by name: `import {runSim} from 'cutaway-kit/runtime.js'`. Build it with `node "<skill-dir>/sims/build.mjs" ./my-object`.
+For an object outside this skill, make a folder with a `main.js` and import the kit by name: `import {runSim} from 'teardown-kit/runtime.js'`. Build it with `node "<skill-dir>/sims/build.mjs" ./my-object`.
 
 `build.json` in an object folder may hold `{"swap": {"heavy.glb": "light.glb"}}`: every import of `heavy.glb` is served from `light.glb` in the same folder. Swap targets may not leave that folder.
 
@@ -126,26 +126,26 @@ runSim(DEFAULTS, async ({cfg, canvas, capture}) => {
 
 ## Commands
 
-Run from the folder that holds `cutaway-out`. Replace `wasp-film` with another entry for your own object.
+Run from the folder that holds `teardown-out`. Replace `wasp-film` with another entry for your own object.
 
 ```
 node "<skill-dir>/sims/build.mjs" wasp-film
-node "<skill-dir>/sims/capture.mjs" wasp-film --size 1600x900 --dpr 1.2 --stills beats --timeline "<skill-dir>/sims/wasp-film/timeline.json" --cols 4 --out cutaway-out/wasp-beats.png
-node "<skill-dir>/sims/capture.mjs" wasp-film --size 1600x900 --dpr 1.2 --still 9.4 --out cutaway-out/wasp-9.4.png
-node "<skill-dir>/sims/capture.mjs" wasp-film --size 1600x900 --dpr 2.4 --out cutaway-out/wasp-4k.mp4
+node "<skill-dir>/sims/capture.mjs" wasp-film --size 1600x900 --dpr 1.2 --stills beats --timeline "<skill-dir>/sims/wasp-film/timeline.json" --cols 4 --out teardown-out/wasp-beats.png
+node "<skill-dir>/sims/capture.mjs" wasp-film --size 1600x900 --dpr 1.2 --still 9.4 --out teardown-out/wasp-9.4.png
+node "<skill-dir>/sims/capture.mjs" wasp-film --size 1600x900 --dpr 2.4 --out teardown-out/wasp-4k.mp4
 TL="<skill-dir>/sims/wasp-film/timeline.json" python "<skill-dir>/run_sfx.py" "<skill-dir>/sims/wasp-shared/score.py"
-ffmpeg -y -i cutaway-out/wasp-4k.mp4 -i cutaway-out/wasp-score.wav -map 0:v -map 1:a -vf scale=1920:1080:flags=lanczos -c:v libx264 -crf 16 -pix_fmt yuv420p -c:a aac -b:a 256k -shortest -movflags +faststart cutaway-out/wasp.mp4
+ffmpeg -y -i teardown-out/wasp-4k.mp4 -i teardown-out/wasp-score.wav -map 0:v -map 1:a -vf scale=1920:1080:flags=lanczos -c:v libx264 -crf 16 -pix_fmt yuv420p -c:a aac -b:a 256k -shortest -movflags +faststart teardown-out/wasp.mp4
 ```
 
 `--size` is the CSS layout and `--dpr` multiplies it: 1600 x 900 at 1.2 gives 1920 x 1080, at 2.4 gives 4K to bring down to 1080p (thin veins stay sharp). Capture prints the GPU it got; a software renderer means the GPU flags in `paths.mjs` did not take. The header of `sims/capture.mjs` lists every option.
 
-The score writes to `OUT`, which defaults to `cutaway-out/wasp-score.wav`.
+The score writes to `OUT`, which defaults to `teardown-out/wasp-score.wav`.
 
 For a short version whose scene runs faster than its film, score the scene and stretch the sound by the same factor:
 
 ```
-TL="<skill-dir>/sims/wasp-film/timeline.json" OUT=cutaway-out/scene.wav python "<skill-dir>/run_sfx.py" "<skill-dir>/sims/wasp-shared/score.py"
-ffmpeg -y -i cutaway-out/scene.wav -af atempo=1.12 cutaway-out/score.wav
+TL="<skill-dir>/sims/wasp-film/timeline.json" OUT=teardown-out/scene.wav python "<skill-dir>/run_sfx.py" "<skill-dir>/sims/wasp-shared/score.py"
+ffmpeg -y -i teardown-out/scene.wav -af atempo=1.12 teardown-out/score.wav
 ```
 
 ## Review loop
@@ -157,7 +157,7 @@ You cannot watch the video; you can look at frames. Never report an object as do
 3. Zoom in: `--stills every:0.2 --from A --to B` for a transition, `--still T` for one full frame.
 4. `node sims/green/cam_track.mjs <entry> <global>` prints the camera every 0.5 s. `node sims/green/anchors_dump.mjs <entry> <global>` prints the anchor table `A` the close-up cameras aim at; the entry must expose `A` on its global.
 5. Fix, rebuild, go back to 1. Stop when a full pass finds nothing.
-6. Final: `node "<skill-dir>/sheet.mjs" --video cutaway-out/wasp.mp4 --timeline "<skill-dir>/sims/wasp-film/timeline.json"` and read that sheet too. `sheet.mjs` takes `--name` for the sheet's file name; it must be a plain name, not a path.
+6. Final: `node "<skill-dir>/sheet.mjs" --video teardown-out/wasp.mp4 --timeline "<skill-dir>/sims/wasp-film/timeline.json"` and read that sheet too. `sheet.mjs` takes `--name` for the sheet's file name; it must be a plain name, not a path.
 
 Checklist:
 

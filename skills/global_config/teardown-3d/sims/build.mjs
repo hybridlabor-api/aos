@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Bundles <folder>/main.js into one self-contained HTML file: cutaway-out/dist/<name>.html (three.js, fonts and CSS
+// Bundles <folder>/main.js into one self-contained HTML file: teardown-out/dist/<name>.html (three.js, fonts and CSS
 // inlined). Opens from file://, works offline, can be published as-is.
 //
 //   node sims/build.mjs                 every folder in sims/ that has a main.js
 //   node sims/build.mjs wasp-film       one of them
-//   node sims/build.mjs ./my-object     your own folder with a main.js. Import the kit as 'cutaway-kit/runtime.js',
-//                                       'cutaway-kit/util.js' and so on.
+//   node sims/build.mjs ./my-object     your own folder with a main.js. Import the kit as 'teardown-kit/runtime.js',
+//                                       'teardown-kit/util.js' and so on.
 //
 // build.json in the folder may hold {"swap": {"heavy.glb": "light.glb"}}: every import of heavy.glb is served from
 // light.glb in the same folder. Swap targets may not leave that folder.
@@ -38,11 +38,11 @@ const names = process.argv.slice(2).length
       .readdirSync(HERE)
       .filter((d) => fs.existsSync(path.join(HERE, d, 'main.js')));
 
-// `cutaway-kit/x.js` resolves to sims/kit/x.js, so a sim outside this folder can use the kit.
+// `teardown-kit/x.js` resolves to sims/kit/x.js, so a sim outside this folder can use the kit.
 const kitPlugin = {
-  name: 'cutaway-kit',
+  name: 'teardown-kit',
   setup(b) {
-    b.onResolve({filter: /^cutaway-kit\//}, (args) => ({path: path.join(HERE, 'kit', args.path.slice('cutaway-kit/'.length))}));
+    b.onResolve({filter: /^teardown-kit\//}, (args) => ({path: path.join(HERE, 'kit', args.path.slice('teardown-kit/'.length))}));
   },
 };
 

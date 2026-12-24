@@ -2,7 +2,7 @@
 // Frame-accurate capture of a sim page to mp4: steps window.SIM.render(t) for
 // every frame in headless Chromium, screenshots, pipes to ffmpeg.
 //
-//   node sims/capture.mjs <name> [--config post.json] [--out cutaway-out/x.mp4]
+//   node sims/capture.mjs <name> [--config post.json] [--out teardown-out/x.mp4]
 //        [--size 1080x1350] [--dpr 1.3333] [--fps 60] [--from 0] [--to <duration>]
 //        (--size is the layout in CSS px; --dpr multiplies the output: 1080x1350
 //         at the default 4/3 gives a 1440x1800 video. Default 60 fps, crf 16.)
@@ -12,7 +12,7 @@
 //        [--stills beats [--timeline f.json]]       (one tile per timeline beat, +0.3 s so motion settles)
 //        [--stills every:0.2 --from 3 --to 5]       (scrub a transition)
 //
-//   <name> is a sim built into cutaway-out/dist, or a path to any .html
+//   <name> is a sim built into teardown-out/dist, or a path to any .html
 //   that exposes window.seek(seconds) and freezes its clock on ?render.
 //   An .html needs --to <seconds> unless it sets window.DURATION.
 import {spawn} from 'node:child_process';

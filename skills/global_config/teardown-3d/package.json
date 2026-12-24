@@ -1,5 +1,5 @@
 {
-  "name": "cutaway",
+  "name": "teardown-3d",
   "version": "1.0.0",
   "private": true,
   "description": "A skill that builds a robotic cutaway of an object from one reference image: a 3D simulator that takes itself apart, recorded to 60 fps video.",

@@ -18,7 +18,7 @@ from sfx.score_kit import airy, bed, chords, hz  # noqa: E402
 from sfx.synth import blip, click, envelope, pad  # noqa: E402
 
 TIMELINE = os.environ.get("TL", "../wasp-film/timeline.json")
-OUT = os.environ.get("OUT", os.path.join(os.environ.get("CUTAWAY_OUT", "cutaway-out"), "wasp-score.wav"))
+OUT = os.environ.get("OUT", os.path.join(os.environ.get("TEARDOWN_OUT", "teardown-out"), "wasp-score.wav"))
 TARGET_LUFS = -14.0
 SEED = 29
 
