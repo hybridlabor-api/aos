@@ -64,6 +64,21 @@ or publish is a separate step guarded by `go-gate.mjs`; a run never grants a GO.
 **Reviewer discipline.** The Reviewer's brief carries no goal and no reasoning of any
 build node, only the plan and the artifacts. Keep it that way if you write briefs by hand.
 
+**Dual-pass merge gate.** Both `tester` and `reviewer` must pass the exact same commit SHA.
+Changing even one line after a pass invalidates both passes and requires re-running both
+on the new commit.
+
+**Hand-off sentinel (prose/subagent runs).** End prose or subagent hand-offs with
+`DONE <task-id> <commit>` (or `DONE <task-id>` for `scout` with no commit). No `DONE` line
+means the task is not finished — ask what is running or blocked. For `aos-fabric`, the JSON
+report (`aos.fabric.report/1`) remains authoritative.
+
+**Worktree ownership and failure cap.** Give parallel workers disjoint file lists ("one
+file, one owner") inside dispatcher-managed git worktrees; workers verify
+`git rev-parse --git-dir` contains `worktrees` and stop if not (workers never delete
+worktrees). Same failure after two fixes: stop and report; start with the lower-cost
+executor and escalate to planning after two failures (models come from `aos-router`).
+
 ## Injecting a specific skill
 
 `aos-fabric start --skill <name>` (repeatable, also `--skill=<name>`) forces that skill
@@ -147,6 +162,20 @@ from the card. Review the HTML in plan-canvas alongside the plan:
 ## Advisor checkpoints (optional, auxiliary)
 
 The dispatcher may call the read-only `advisor` agent (subagent; the `/advisor` skill's contract) at exactly three points: before a plan or schema is locked, when the same test or build error occurs a second time, and before "done" (pre-flight diff review). This is an optional, auxiliary step, not a graph node: it adds no edge and changes neither the required node set nor the `state.json` schema. Its verdict is advice only and never a GO; the dispatcher decides what to do with it.
+
+## Coordination board and charter (optional)
+
+- **`BOARD.md` (optional, single-writer):** for overnight or multi-worktree team sessions,
+  the lead/dispatcher may maintain a human-facing `BOARD.md` with sections: **Rules**,
+  **Announce** (`Goal`, `Done means`, `Off limits`, `Base commit`, `Started` / `Stop at`),
+  **Assign** (`Task | Owner | Files | Status`), **Notes**, **Subtasks**, **Landed**
+  (`Task | Commit | Tester | Reviewer`), and **Waiting for the human**. Workers never write
+  it. `production_artifacts/state.json` remains authoritative for `aos-fabric`; keep
+  `BOARD.md` local (`.gitignore` or `.git/info/exclude`) unless a repo opts in.
+- **Project charter (optional):** a repo may keep a short `CHARTER.md` (or a
+  "Mistakes we already made" section in `BOARD.md` or repo notes) distinct from global
+  rules, capturing recurring local pitfalls and linking durable lessons to memB for
+  cross-session persistence.
 
 ## Available tools
 
