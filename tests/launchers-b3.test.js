@@ -40,7 +40,7 @@ test('installGlobalBinaries wires aos, aos-hub, aos-gogate, aos-sessions, aos-tr
 
         const bin = path.join(home, '.local', 'bin');
         const read = (n) => fs.readFileSync(path.join(bin, n), 'utf8');
-        for (const n of ['aos-hub', 'aos-gogate', 'aos-sessions', 'aos-gate', 'aos-gateway']) assert.match(read(n), new RegExp(`\\.agents/bin/${n}\\.mjs`));
+        for (const n of ['aos-hub', 'aos-gogate', 'aos-sessions', 'aos-gate', 'aos-gateway', 'aos-memb', 'aos-skills']) assert.match(read(n), new RegExp(`\\.agents/bin/${n}\\.mjs`));
         assert.ok(read('aos-trail').includes(trail));
         const tag = aosDistTag(require('../package.json').version);
         assert.strictEqual(read('aos'), `#!/bin/sh\n# aos-launcher\nexec npx -y @hybridlabor-api/aos@${tag} "$@"\n`);
@@ -52,7 +52,7 @@ test('installGlobalBinaries wires aos, aos-hub, aos-gogate, aos-sessions, aos-tr
 
         const lines = ur.reverseRegistrations({ home, dryRun: false });
         assert.ok(lines.some((l) => l.startsWith('Launchers removed from')), lines.join('\n'));
-        for (const n of ['aos', 'aos.cmd', 'aos-hub', 'aos-hub.ps1', 'aos-gogate', 'aos-sessions', 'aos-trail']) assert.ok(!fs.existsSync(path.join(bin, n)), `${n} removed`);
+        for (const n of ['aos', 'aos.cmd', 'aos-hub', 'aos-hub.ps1', 'aos-gogate', 'aos-sessions', 'aos-trail', 'aos-memb', 'aos-skills']) assert.ok(!fs.existsSync(path.join(bin, n)), `${n} removed`);
         assert.ok(fs.existsSync(path.join(bin, 'aos.ps1')), 'a foreign aos.ps1 stays');
     } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });

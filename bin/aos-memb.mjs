@@ -98,8 +98,17 @@ async function status(home, env, daemonLib) {
     return { ok: true, api: API, mode: shared ? 'shared' : 'unsupported', installed: fs.existsSync(py) && fs.existsSync(runPy), running, version: readVersion(dir) };
 }
 
+// Each harness installer copies memb-inject.mjs into its own hook dir; any one install is enough.
+const HOOK_DIRS = (home) => [
+    path.join(home, '.claude', 'hooks'),
+    path.join(home, '.codex', 'hooks'),
+    path.join(home, '.config', 'opencode', 'plugins', 'aos-hooks'),
+    path.join(home, '.gemini', 'config', 'hooks'),
+    path.join(home, '.gemini', 'antigravity-cli', 'hooks'),
+];
+
 async function ids(home) {
-    const candidates = [path.join(HERE, '..', '.claude', 'hooks', 'memb-inject.mjs'), path.join(home, '.claude', 'hooks', 'memb-inject.mjs')];
+    const candidates = [path.join(HERE, '..', '.claude', 'hooks', 'memb-inject.mjs'), ...HOOK_DIRS(home).map((d) => path.join(d, 'memb-inject.mjs'))];
     for (const file of candidates) {
         if (!fs.existsSync(file)) continue;
         const hook = await import(pathToFileURL(file).href);
