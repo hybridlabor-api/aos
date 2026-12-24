@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -39,5 +39,19 @@ test('rig-2d: starts rigby from a clone, and its script refuses a broken project
     const good = check(0), bad = check(99);
     assert.equal(good.status, 0, good.stdout + good.stderr);
     assert.equal(bad.status, 1, bad.stdout + bad.stderr);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('watch-video: does not delete folders it did not make, and loads no cookies', () => {
+  assert.match(read('watch-video'), /Never sign in, load browser cookies/);
+  const dir = mkdtempSync(join(tmpdir(), 'watch-video-test-'));
+  const script = fileURLToPath(new URL('../skills/media-eventtech/watch-video/scripts/sample_frames.py', import.meta.url));
+  try {
+    mkdirSync(join(dir, 'scenes'));
+    writeFileSync(join(dir, 'scenes', 'mine.txt'), 'keep');
+    writeFileSync(join(dir, 'v.mp4'), '');
+    const r = spawnSync('python3', [script, join(dir, 'v.mp4'), '--output-dir', dir], { encoding: 'utf8' });
+    assert.notEqual(r.status, 0);
+    assert.ok(existsSync(join(dir, 'scenes', 'mine.txt')));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

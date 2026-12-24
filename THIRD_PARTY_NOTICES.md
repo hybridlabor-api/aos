@@ -1100,6 +1100,13 @@ Both are MIT; the full license text ships as `LICENSE` in each skill folder.
   in `skills/media-eventtech/social-media/references/`. The named scheduler is replaced by "the publishing tool", its
   API pages, the `scheduling-and-queue` skill and the evals are left out. `SKILL.md` is new.
 
+## TomGranot/watch-video (6.3)
+
+MIT, Copyright (c) 2026 Tom Granot and Browser Use, <https://github.com/TomGranot/watch-video>, commit `9492ba33`, a
+derivative of `browser-use/video-use`. Ships as `skills/media-eventtech/watch-video/` with its license and notice.
+**Changed for AOS:** the Python runtime lives in `~/.cache/aos-watch-video`, a frame run refuses a folder that holds
+someone else's output, the frontmatter; the packaging and smoke-test scripts and the agent manifest are left out.
+
 ## jaisurya-dev-art/rigby2d (6.3)
 
 MIT OR Apache-2.0, Copyright (c) 2026 jaisurya-dev-art, <https://github.com/jaisurya-dev-art/rigby2d>, commit `b0133732`.

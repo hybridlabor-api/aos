@@ -14,7 +14,7 @@
 [![last commit](https://img.shields.io/github/last-commit/hybridlabor-api/aos.svg)](https://github.com/hybridlabor-api/aos/commits/main)
 [![license](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D20-blue.svg)](package.json)
-[![skills](https://img.shields.io/badge/skills-289%20curated-brightgreen.svg)](#skills)
+[![skills](https://img.shields.io/badge/skills-290%20curated-brightgreen.svg)](#skills)
 [![MCPs](https://img.shields.io/badge/local%20MCPs-21-brightgreen.svg)](#mcp-server)
 [![harnesses](https://img.shields.io/badge/harnesses-9%20supported-blueviolet.svg)](#unterst%C3%BCtzte-harnesses)
 [![skills.sh](https://img.shields.io/badge/skills.sh-listed-black.svg)](https://skills.sh/hybridlabor-api/aos)
@@ -64,7 +64,7 @@ npx -y @hybridlabor-api/aos@latest
 <sub>Skills nutzen das offene <a href="https://agentskills.io">Agent-Skills</a>-Format (<code>SKILL.md</code>). AOS installiert sie für <b>Claude Code, Google Antigravity, Codex CLI, OpenCode, Cursor, Windsurf, Roo Code / Cline, Aider und die AOS CLI</b> — alle verhalten sich dadurch gleich.</sub>
 
 <p align="center">
-  <img src="docs/assets/readme/architecture-hero.svg" alt="Wie AOS zusammenspielt: neun Harnesses speisen einen Kernel aus 289 Skills, 50 Subagents, Gate-Hooks und 21 MCP-Servern, der drei Pipelines, Session-zu-Session-Nachrichten und lokale Tools antreibt — mit dem GO-Gate vor jedem Release-Befehl" width="100%">
+  <img src="docs/assets/readme/architecture-hero.svg" alt="Wie AOS zusammenspielt: neun Harnesses speisen einen Kernel aus 290 Skills, 50 Subagents, Gate-Hooks und 21 MCP-Servern, der drei Pipelines, Session-zu-Session-Nachrichten und lokale Tools antreibt — mit dem GO-Gate vor jedem Release-Befehl" width="100%">
 </p>
 
 </div>
@@ -92,7 +92,7 @@ Die Schleife hat sechs Schritte:
 
 | | Harness-Standard | Mit AOS |
 |---|---|---|
-| **Skills** | Jeder Harness hat seinen eigenen Skill-Ordner und seine eigenen Kopien. | <!-- count:skills -->289<!-- /count --> Skills in acht Kategorien, geschrieben als `<name>/SKILL.md` in jeden Harness, den du hast. Ein Quellbaum. |
+| **Skills** | Jeder Harness hat seinen eigenen Skill-Ordner und seine eigenen Kopien. | <!-- count:skills -->290<!-- /count --> Skills in acht Kategorien, geschrieben als `<name>/SKILL.md` in jeden Harness, den du hast. Ein Quellbaum. |
 | **Subagents** | Agentendateien von Hand, pro Harness, im Format dieses Harness. | <!-- count:agents -->46<!-- /count --> Subagents, kompiliert ins native Agentenformat jedes Harness (Claude Code, Antigravity, Codex, OpenCode; die anderen nutzen Regeln in AGENTS.md). |
 | **Release-Sicherheit** | Eine Regel im Prompt, die der Agent respektieren soll. | Ein `PreToolUse`-Hook (Claude Code, Antigravity, Codex, OpenCode) oder Regeln in AGENTS.md (die anderen), der `git push`, `npm publish`, `npm version` und rekursives `rm` blockiert, bis deine eigene Nachricht das wörtliche Wort **GO** ist. |
 | **Multi-Agent-Builds** | Agenten, die Agenten aufrufen, mit der Routenlogik in ihren Prompts. | Ein Dispatcher-Graph: Nodes rufen einander nie auf, State ist persistent, ein Repair-Loop hat einen No-Progress-Guard, Eskalation geht an dich. |
@@ -105,7 +105,7 @@ Die Schleife hat sechs Schritte:
 
 <table>
 <tr>
-<td width="33%" valign="top">🎯 <b>Skills</b><br/>289 kuratierte Skills in acht Kategorien, von jedem Harness als <code>&lt;name&gt;/SKILL.md</code> auffindbar.<br/>→ <a href="#skills-auf-einen-blick">Skills auf einen Blick</a></td>
+<td width="33%" valign="top">🎯 <b>Skills</b><br/>290 kuratierte Skills in acht Kategorien, von jedem Harness als <code>&lt;name&gt;/SKILL.md</code> auffindbar.<br/>→ <a href="#skills-auf-einen-blick">Skills auf einen Blick</a></td>
 <td width="33%" valign="top">👥 <b>Subagents</b><br/>50 Subagents: Architect, TechLead, Reviewer, Godmodes und Spezial-Reviewer.<br/>→ <a href="#der-dispatcher-graph">Der Dispatcher-Graph</a></td>
 <td width="33%" valign="top">🔌 <b>MCP-Server</b><br/>21 Server für Creative Software, OS-Steuerung, Memory und Harness-übergreifende Delegation.<br/>→ <a href="#mcp-server">MCP-Server</a></td>
 </tr>
@@ -931,7 +931,7 @@ Der Claude-Marketplace `bdb-marketplace` bietet vier Plugins: `bdb-aos` (Skills 
 npx skills add hybridlabor-api/aos
 ```
 
-Das findet alle <!-- count:skills -->289<!-- /count --> kuratierten Skills und installiert sie in das universelle `~/.agents/skills`-Verzeichnis (genutzt von allen Harnesses und der AOS CLI).
+Das findet alle <!-- count:skills -->290<!-- /count --> kuratierten Skills und installiert sie in das universelle `~/.agents/skills`-Verzeichnis (genutzt von allen Harnesses und der AOS CLI).
 
 ---
 
@@ -981,7 +981,7 @@ Als optionale Module vom Installer installiert; `aos doctor` verifiziert sie und
 
 ### Skills nach Kategorie
 
-**Kategorien.** <!-- count:skills -->289<!-- /count --> kuratierte Skills, von jedem Harness auffindbar (der volle generierte Katalog folgt in der nächsten Sektion). Acht Kategorien, durchgesetzt von `npm run validate`:
+**Kategorien.** <!-- count:skills -->290<!-- /count --> kuratierte Skills, von jedem Harness auffindbar (der volle generierte Katalog folgt in der nächsten Sektion). Acht Kategorien, durchgesetzt von `npm run validate`:
 
 - **bdb-core**: AOS-Core-Infrastruktur, Pipelines, Tools und Utilities: `fabric`, `fabric-graph`, `fabric-multigraph`, `fabric-teamwork`, `fabric-swarm`, `fabric-loop`, `agenttrail`, `plan-canvas`, `aos-a2a`, `aos-gateway`, `aos-store`, `master-session`, `codebase-memory` und mehr.
 - **design-ui-ux**: Frontend, UI-Design, Accessibility, Tokens, Motion, Anti-Slop: `senior-frontend`, `ui-ux-pro-max`, `tailwind-patterns`, `shadcn`, `wcag-audit-patterns` und mehr.
@@ -1063,7 +1063,7 @@ Als optionale Module vom Installer installiert; `aos doctor` verifiziert sie und
 </details>
 
 <details>
-<summary><b>Skills (251)</b></summary>
+<summary><b>Skills (252)</b></summary>
 
 <details>
 <summary><b>library (85)</b></summary>
@@ -1290,7 +1290,7 @@ Als optionale Module vom Installer installiert; `aos doctor` verifiziert sie und
 </details>
 
 <details>
-<summary><b>media-eventtech (28)</b></summary>
+<summary><b>media-eventtech (29)</b></summary>
 
 | Skill | What it does |
 |---|---|
@@ -1321,6 +1321,7 @@ Als optionale Module vom Installer installiert; `aos doctor` verifiziert sie und
 | `threejs-skills` | Create 3D scenes, interactive experiences, and visual effects using Three.js. |
 | `video-to-skill` | Turn a tutorial or demo video into an installable AOS skill by reading its frames, transcript and on-screen text. |
 | `viral-coach` | Blunt coach for short videos: writes hooks, scores a script or caption, rewrites it, finds video ideas. |
+| `watch-video` | Watch a local or public video on this machine: captions plus timestamped frames. |
 | `wrap-anything` | Create year-in-review videos from the user's own data and style: a p5.js sketch exported as a 1080x1920 video. |
 
 </details>
@@ -1517,7 +1518,7 @@ Als optionale Module vom Installer installiert; `aos doctor` verifiziert sie und
 
 ## Skills
 
-<!-- count:skills -->289<!-- /count --> Skills, kuratiert aus Open-Source- und proprietären Sammlungen, die die komplette Softwareentwicklungs- und Creative-Pipeline abdecken. Jeder Skill ist ein Verzeichnis mit einer `SKILL.md`, deren Frontmatter `name`, `description` und eine `category` deklariert: `bdb-core`, `design-ui-ux`, `engineering-method`, `engineering-hardware`, `media-eventtech`, `library`, `saas-ops`, `business-ops`.
+<!-- count:skills -->290<!-- /count --> Skills, kuratiert aus Open-Source- und proprietären Sammlungen, die die komplette Softwareentwicklungs- und Creative-Pipeline abdecken. Jeder Skill ist ein Verzeichnis mit einer `SKILL.md`, deren Frontmatter `name`, `description` und eine `category` deklariert: `bdb-core`, `design-ui-ux`, `engineering-method`, `engineering-hardware`, `media-eventtech`, `library`, `saas-ops`, `business-ops`.
 
 **Persona-Schicht.** Die **Godmode**-Skills sind spezialisierte Personas, die direkt auf die Build- und Ship-Nodes des Dispatcher-Graphen mappen.
 
