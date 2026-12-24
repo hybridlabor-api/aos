@@ -1,5 +1,49 @@
 # Changelog
 
+## [6.3.0] - 2026-12-24
+
+### Features
+
+* **skills:** add watch-video ([b923f3d](https://git.awsbdb.rcentry.pro/tim/aos/commit/b923f3d03e00aa00fe9ea8cfa0d7513e30fe2923))
+* **skills:** add rig-2d and rewrite viral-coach with a playbook ([5d76e92](https://git.awsbdb.rcentry.pro/tim/aos/commit/5d76e92a8e4db145f608740150f86d748cf064cb))
+* **skills:** add splat-to-video and viral-coach, rename take-one to oneshot ([49bb26d](https://git.awsbdb.rcentry.pro/tim/aos/commit/49bb26ded5f608f5ff167fca5e8ffe1ba9fa221e))
+* **skills:** add take-one ([84c1e5a](https://git.awsbdb.rcentry.pro/tim/aos/commit/84c1e5a0244207efabb3758a3819349e24f2d4b5))
+* **skills:** add social-media and nightshift ([9d0bd81](https://git.awsbdb.rcentry.pro/tim/aos/commit/9d0bd8170defb9a3f3cf1ee4a65de4081e5b9fef))
+* **skills:** add cutaway and wrap-anything to the counts and notices ([f38466e](https://git.awsbdb.rcentry.pro/tim/aos/commit/f38466e12f4c75a15349dbfa05fe9c2232b66206))
+* **skills:** add cutaway skill, hardened vendor copy ([c3f3712](https://git.awsbdb.rcentry.pro/tim/aos/commit/c3f3712358d5ce95727864e9f5ef41355b8e79d9))
+* **cli:** record the installed AOS version and report router usage errors cleanly ([b58c420](https://git.awsbdb.rcentry.pro/tim/aos/commit/b58c4206501e96fec3ecea6859aa8c3195da7f85))
+* **cli:** wire aos-memb and aos-skills launchers and specs ([ce2802f](https://git.awsbdb.rcentry.pro/tim/aos/commit/ce2802f390aa7ee8df040952d3bcf4da18aaa8ce))
+* **skills:** vendor wrap-anything as a media-eventtech skill ([0fb0472](https://git.awsbdb.rcentry.pro/tim/aos/commit/0fb047243539336963c60958b740dee3238c86cd))
+* **memb:** add aos-memb thin client of the shared daemon ([37ac92c](https://git.awsbdb.rcentry.pro/tim/aos/commit/37ac92c53580985bd18476484e2ac523ba6f067b))
+* **agents:** ship scout and tester in every harness ([121df86](https://git.awsbdb.rcentry.pro/tim/aos/commit/121df8633ddbdf612994f7e51d96d6bfe9130ee0))
+* add skills and gogate status JSON ([8e2ca7c](https://git.awsbdb.rcentry.pro/tim/aos/commit/8e2ca7cef05413fbfb818aa8b528ebceec16e599))
+* add brief headers, worktree guard and two-fix cap to fabric briefs ([4a82774](https://git.awsbdb.rcentry.pro/tim/aos/commit/4a82774b6cdde38915fd7da0d6a83e35914d8479))
+* add scout and tester roles, routing rule, board/charter and overnight docs ([ce1ccde](https://git.awsbdb.rcentry.pro/tim/aos/commit/ce1ccde9e833951246935a1184d78b24ae059f11))
+* add router model and version commands ([6e19411](https://git.awsbdb.rcentry.pro/tim/aos/commit/6e19411012e77d7b0607fa9a99722ab5dc511474))
+
+### Bug Fixes
+
+* **uninstall:** keep a user's own ~/AGENTS.md ([07d38a1](https://git.awsbdb.rcentry.pro/tim/aos/commit/07d38a1dfa2e434111581c8fd2c832bddd2c8029))
+* **skills:** raise Pillow to 13.0.0 in watch-video ([c7695ff](https://git.awsbdb.rcentry.pro/tim/aos/commit/c7695fff184ad75f3e66a926f093feeaba189062))
+* **doctor:** recognise the go-gate-hook.mjs wiring in Codex and the e2e script ([73db5ea](https://git.awsbdb.rcentry.pro/tim/aos/commit/73db5eaa60bf71b58518285c8bddddbb43390dc1))
+* **skills:** pin wrap-anything muxers to the published package files and add the notice ([35c3429](https://git.awsbdb.rcentry.pro/tim/aos/commit/35c3429285354366c277da60e24d4c0ff0a07139))
+* include git repository name in memB project IDs ([cef1b99](https://git.awsbdb.rcentry.pro/tim/aos/commit/cef1b99ee372a6af3d3b62957ea81ab8bf4b9dc6))
+
+### Other
+
+* make the SkillSpector check run on Forgejo ([55252e1](https://git.awsbdb.rcentry.pro/tim/aos/commit/55252e1274e34be418be3e1e30eafdd43305101c))
+* run every test file in npm test ([d31c9fa](https://git.awsbdb.rcentry.pro/tim/aos/commit/d31c9fa45c13c4b8a86e584582ecd669ade143e4))
+* release 6.3.0 ([4f5b199](https://git.awsbdb.rcentry.pro/tim/aos/commit/4f5b199da5444ccfc0deba2d726cae04545e752d))
+* **skills:** rename the vendored cutaway skill to teardown-3d ([f2e9388](https://git.awsbdb.rcentry.pro/tim/aos/commit/f2e93886220edde19d661eb05111ba6fd7b641fa))
+* run the new 6.3 tests in npm test ([6f45a63](https://git.awsbdb.rcentry.pro/tim/aos/commit/6f45a638872a1a78b6623678e903c6e0a0173877))
+* **skills:** cover cutaway hardening fixes without a browser ([e42852b](https://git.awsbdb.rcentry.pro/tim/aos/commit/e42852bcea2a4c481c53a097dbf339520e423e7d))
+* small leftovers from unmerged branches ([f0f2487](https://git.awsbdb.rcentry.pro/tim/aos/commit/f0f24873430abc410e935c986f70998b81ab0741))
+* **rules:** let the user explicitly allow a retry of a blocked command ([2e5b03d](https://git.awsbdb.rcentry.pro/tim/aos/commit/2e5b03de3bb354a5905963e59af17acc3e954020))
+* **agents:** count 50 subagents and refresh the generated harness copies ([8388004](https://git.awsbdb.rcentry.pro/tim/aos/commit/83880042cf074d30609e6664231104e48800fd6b))
+* **playbooks:** add pre-GO checks to social, content-studio and newsletter playbooks ([e7b676a](https://git.awsbdb.rcentry.pro/tim/aos/commit/e7b676acbbca0d3c0bd8ad70287fa87d8202fba0))
+* **factory:** add one-job and honest no-op rules to overnight run ([4f036bd](https://git.awsbdb.rcentry.pro/tim/aos/commit/4f036bd9bfb88832efdedd21d44497b150a85f0e))
+* sync the routing block into the instruction templates ([831701b](https://git.awsbdb.rcentry.pro/tim/aos/commit/831701b883dfbe496137570c59d1933470b06e7f))
+
 ## [6.2.1] - 2026-12-23
 
 ### Bug Fixes
