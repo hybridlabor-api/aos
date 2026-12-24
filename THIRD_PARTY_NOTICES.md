@@ -1047,3 +1047,49 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Nyxera0x/cutaway
+
+- **Upstream:** <https://github.com/Nyxera0x/cutaway>
+- **Pinned commit:** 5d8f1c6efe0ed65a8fc7647a7a2a3ee9fbb4d20a
+- **License:** MIT (`SPDX-License-Identifier: MIT`)
+- **Copyright:** Copyright (c) 2026 Nyxera0x; Copyright (c) 2026 whaleyxbt
+- **Derived parts:** the runtime, frame capture, sound engine and review rules come from
+  [whaleyxbt/claude-motion](https://github.com/whaleyxbt/claude-motion) (MIT).
+
+Vendored as `skills/global_config/cutaway/` with one example (wasp). Recorded samples, renders, the
+other examples and the music path are not included. npm packages are installed by the user, not vendored.
+
+**Changes made:** AOS frontmatter; neutral names; story text is set as text only; prototype keys in
+`?config` ignored; `external` and `files` removed from the build; path checks for `--name` and swap
+targets; ffmpeg and fonts resolved on every platform.
+
+MIT License
+
+Copyright (c) 2026 Nyxera0x
+Copyright (c) 2026 whaleyxbt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Ideas adapted without copied text
+
+- **openslop/nightshift** (MIT, <https://github.com/openslop/nightshift>): one small job per unattended run and
+  "nothing worth doing" as a valid result, in the `factory` skill.
+- **pavelhov/social-media-skills** (MIT, <https://github.com/pavelhov/social-media-skills>): platform limit, AI
+  disclosure and newsletter consent checks in `pb-social-pack`, `pb-content-studio` and `pb-newsletter`.

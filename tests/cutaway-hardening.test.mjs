@@ -1,4 +1,4 @@
-// Hardening checks for skills/media-eventtech/cutaway. No browser, no npm packages, no network: the fixes are proven
+// Hardening checks for skills/global_config/cutaway. No browser, no npm packages, no network: the fixes are proven
 // with a stubbed DOM, a fake esbuild and plain child processes. The skill's own code is copied to a temp folder when
 // it has to be loaded as an ES module (the repo root has no "type" field).
 import { test, after } from 'node:test';
@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..');
-const cutaway = join(repo, 'skills', 'media-eventtech', 'cutaway');
+const cutaway = join(repo, 'skills', 'global_config', 'cutaway');
 const cleanup = [];
 after(() => { for (const d of cleanup) rmSync(d, { recursive: true, force: true }); });
 const tmp = (prefix) => {
